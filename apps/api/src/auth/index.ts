@@ -1,15 +1,18 @@
 import { expo } from '@better-auth/expo';
-import { BRAND } from '@tuval/shared';
+import { BRAND, signupConsentsSchema } from '@tuval/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import type { Logger } from '../lib/logger';
 import type { Mail, Mailer } from '../lib/mailer';
+import { ensureProfile } from '../modules/profiles/service';
 import { resetPasswordEmail, verificationEmail } from './emails';
 
 const ONE_HOUR = 60 * 60;
+const EMAIL_SIGN_UP_PATH = '/sign-up/email';
 
 export interface AuthConfig {
   db: Db;
@@ -97,6 +100,45 @@ export function createAuth(config: AuthConfig) {
           },
         }
       : {},
+
+    hooks: {
+      // Email sign-up must carry the mandatory declarations (terms, privacy notice and,
+      // for minors, guardian consent). Google sign-ups give them on the welcome step.
+      before: createAuthMiddleware((ctx) => {
+        if (ctx.path !== EMAIL_SIGN_UP_PATH) return Promise.resolve();
+        if (!signupConsentsSchema.safeParse(ctx.body).success) {
+          throw new APIError('BAD_REQUEST', {
+            code: 'CONSENTS_REQUIRED',
+            message: 'Terms and privacy notice must be accepted; minors need guardian consent.',
+          });
+        }
+        return Promise.resolve();
+      }),
+    },
+
+    databaseHooks: {
+      user: {
+        create: {
+          // Every new account gets a profile and a portfolio right away.
+          after: async (user, ctx) => {
+            const declared =
+              ctx?.path === EMAIL_SIGN_UP_PATH
+                ? signupConsentsSchema.safeParse(ctx.body)
+                : undefined;
+            try {
+              await ensureProfile(db, {
+                userId: user.id,
+                name: user.name,
+                ...(declared?.success ? { consents: declared.data } : {}),
+              });
+            } catch (error) {
+              // Do not fail the sign-up: GET /me repairs a missing profile with ensureProfile().
+              logger.error({ err: error, userId: user.id }, 'failed to create profile on sign-up');
+            }
+          },
+        },
+      },
+    },
 
     // Server side of the mobile integration. The app itself arrives in Phase 8.
     plugins: [expo()],

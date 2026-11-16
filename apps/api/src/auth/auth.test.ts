@@ -51,6 +51,8 @@ describe('auth', () => {
     email: 'ayse@example.com',
     password: 'cok-gizli-sifre-1',
     name: 'Ayşe Demir',
+    acceptTerms: true,
+    acceptPrivacy: true,
   };
 
   /** Pulls the verification or reset link out of a sent email. */

@@ -390,7 +390,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 2. Better Auth `databaseHooks.user.create.after` → tek transaction'da:
    - `profiles` satırı: `firstName/lastName` Google'dan veya formdan; `username` = `slugify(ad + soyad)` → çakışırsa `efsunyilmaz`, `efsun.yilmaz`, `efsunyilmaz2`... Rezerve adlar (`admin`, `api`, `kesfet`, `magazin`, `kulupler`, `panel`, `giris`, `kayit`, `davet`, `m`, `u`, `ara`, `yardim`, `tuval`...) reddedilir.
    - `portfolios` satırı: varsayılan blok verisi (Hero, Gallery, About, Contact; duvar `gesso`, asma `salon`).
-   - `consents` kayıtları.
+   - `consents` kayıtları. E-posta kaydında onaylar istekle birlikte gelir (yoksa kayıt reddedilir); Google kaydında `/hosgeldin` adımında alınır ve portfolyo o zamana kadar `draft` kalır.
 3. Hook başarısız olursa `GET /me` eksik profili tespit edip `ensureProfile()` ile oluşturur (idempotent).
 4. Google avatarı `profile.image` URL'si olarak kalmaz: `profile.import-avatar` işi görseli indirip kendi depolamamıza alır (kırık link olmaz).
 5. Yönlendirme: `/hosgeldin` → kullanıcı adını onayla, unvan yaz, avatar, duvar rengi seç → `/@kullaniciadi`. Portfolyo boşken boş durum: "İlk eserini telefonundan ekle" + QR.

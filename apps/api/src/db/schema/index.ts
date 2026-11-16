@@ -1,2 +1,3 @@
 // Drizzle tables. Each domain adds its own file here and re-exports it.
 export * from './auth';
+export * from './profiles';
