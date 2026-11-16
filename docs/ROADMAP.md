@@ -306,3 +306,4 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 | 2026-11-16 | 0.3 | Google Cloud projesi, onay ekranı (External, Testing) ve Web Client ID oluşturuldu; yönlendirme URI'si tarayıcı testiyle doğrulandı. Secret kullanıcıda, `.env` Faz 1.3'te. Not: lokalde 3000 portunu başka bir projenin Docker konteyneri kullanıyor, Faz 1.6 öncesi boşaltılmalı. |
 | 2026-11-16 | 0.4 | GitHub ve Expo hesapları mevcut (kullanıcı teyidi). Neon, Cloudflare, Resend, Sentry, Vercel, Render Faz 10'a bırakıldı. |
 | 2026-11-16 | 0.5 | 7 referans görseli adlandırma kuralına göre yeniden adlandırıldı, `DESIGN.md §10` tablosu dolduruldu. Kullanıcının hareket isteği (referanslardaki GSAP + Lenis animasyonları, tutarlı örüntü olarak) §10'a not edildi; §7 ile uzlaştırma Faz 3.0'da. |
+| 2026-11-16 | — | Port 3000 boşaltıldı: `agent-aegis` konteynerleri durduruldu (silinmedi). Kullanıcı kararı: referans animasyon verilmeyecek, görsel ve animasyon seçimi Claude'da (`DESIGN.md §10`). |

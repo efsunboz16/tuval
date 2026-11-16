@@ -315,7 +315,9 @@ Referans sitelerin ekran görüntülerini `docs/design/refs/` klasörüne koy (`
 
 Kaynak URL'ler bilinmiyor (görseller ekran görüntüsü olarak geldi). "Ne alıyoruz / almıyoruz" sütunları görsellerden çıkarılmış taslaktır; kullanıcı 2026-11-16'da onayladı, Faz 3.0'da yeniden gözden geçirilir.
 
-**Hareket yönü (kullanıcı isteği, 2026-11-16):** Referans siteler GSAP + Lenis ile hareketli. Bu sitelerdeki animasyonlar web sitesinde dağınık değil, tutarlı bir örüntü olarak kullanılacak; yalnızca ücretsiz araçlarla (GSAP ve Lenis ücretsiz, bkz. `ARCHITECTURE.md §14`). Bu istek §7.2'deki kapalı hareket listesini genişletebilir: Faz 3.0'da hangi referans hareketinin hangi sayfada kullanılacağı çıkarılır, §7.2 ve "Yapılmayacaklar" ile çelişkiler listelenir, kullanıcı onayıyla §7 güncellenir. Elimizdeki referanslar durağan ekran görüntüsü; hareketin kendisi için site adresi veya 3–4 karelik seri gerekir.
+**Hareket yönü (kullanıcı isteği, 2026-11-16):** Referans siteler GSAP + Lenis ile hareketli. Bu sitelerdeki animasyonlar web sitesinde dağınık değil, tutarlı bir örüntü olarak kullanılacak; yalnızca ücretsiz araçlarla (GSAP ve Lenis ücretsiz, bkz. `ARCHITECTURE.md §14`). Bu istek §7.2'deki kapalı hareket listesini genişletebilir: Faz 3.0'da hangi referans hareketinin hangi sayfada kullanılacağı çıkarılır, §7.2 ve "Yapılmayacaklar" ile çelişkiler listelenir, kullanıcı onayıyla §7 güncellenir.
+
+**Seçim yetkisi (kullanıcı kararı, 2026-11-16):** Kullanıcı referans animasyon veya ek örnek görsel vermeyecek. Elimizdeki referanslar durağan ekran görüntüsü olduğundan, sitede kullanılacak modern örnek görselleri (seed için §11 kuralları geçerli) ve animasyonları Claude seçer: referansların havasına ve §1 ilkelerine uygun, tutarlı bir örüntü olarak. Seçimler Faz 3.0 planında liste halinde sunulur.
 
 Referanslar eklendikten sonra Claude'a: *"docs/design/refs içindeki referanslara ve tabloya bak; DESIGN.md'yi bunlara göre revize et. Çelişen yerleri bana listele, sonra güncelle."*
 
