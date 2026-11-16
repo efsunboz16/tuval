@@ -131,7 +131,8 @@ tuval/
 │  │  └─ app.config.ts
 │  ├─ api/
 │  │  ├─ src/
-│  │  │  ├─ index.ts            # Hono app, middleware, route mount
+│  │  │  ├─ index.ts            # sunucuyu başlatır (env, logger, havuz, kapanış)
+│  │  │  ├─ app.ts              # Hono app, middleware, route mount, `export type AppType`
 │  │  │  ├─ worker.ts           # pg-boss worker girişi (aynı süreçte de çalışabilir)
 │  │  │  ├─ env.ts              # Zod ile env doğrulama
 │  │  │  ├─ auth/               # Better Auth config + hooks
@@ -564,6 +565,8 @@ APP_URL=http://localhost:3000            # web origin (QR ve e-posta linkleri bu
 API_URL=http://localhost:4000            # web sunucusunun API'ye iç adresi (rewrite hedefi)
 
 # --- api ---
+PORT=4000
+LOG_LEVEL=info                           # fatal | error | warn | info | debug | trace | silent
 DATABASE_URL=postgres://tuval:tuval@localhost:5432/tuval
 BETTER_AUTH_SECRET=                      # openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000    # auth'un dışarıdan görünen adresi (web origin)
