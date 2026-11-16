@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "description": "Sanatçıların portfolyosunu kurduğu, eserlerini telefonla dijitalleştirip sergilediği platform."
+  },
+  "home": {
+    "lead": "Portfolyon, galerin ve kulübün tek yerde.",
+    "underConstruction": "Site hazırlanıyor.",
+    "status": {
+      "label": "Sunucu durumu",
+      "checking": "Kontrol ediliyor…",
+      "up": "Çalışıyor",
+      "dbDown": "Sunucu açık, veritabanına ulaşılamıyor",
+      "down": "Sunucuya ulaşılamıyor",
+      "retry": "Yeniden dene"
+    }
+  }
+}

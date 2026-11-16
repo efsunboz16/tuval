@@ -1,0 +1,28 @@
+import './globals.css';
+
+import { BRAND } from '@tuval/shared';
+import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta');
+
+  return {
+    title: { default: BRAND.name, template: `%s · ${BRAND.name}` },
+    description: t('description'),
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+
+  return (
+    <html lang={locale}>
+      <body className="min-h-dvh antialiased">
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}
