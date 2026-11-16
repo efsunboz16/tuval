@@ -2,7 +2,7 @@ import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
 import { env } from './env';
-import { createPool, pingDb } from './lib/db';
+import { createPool, pingDb } from './db/client';
 import { createLogger } from './lib/logger';
 
 const logger = createLogger({

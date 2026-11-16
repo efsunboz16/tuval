@@ -138,6 +138,9 @@ tuval/
 │  │  │  ├─ auth/               # Better Auth config + hooks
 │  │  │  ├─ db/schema/*.ts      # Drizzle tabloları
 │  │  │  ├─ db/migrations/
+│  │  │  ├─ db/client.ts        # havuz, createDb(), `Db` tipi · db/migrate.ts: runMigrations()
+│  │  │  ├─ scripts/            # CLI girişleri (migrate)
+│  │  │  ├─ test/               # global-setup (tuval_test), useTestDb() (transaction + rollback)
 │  │  │  ├─ modules/
 │  │  │  │  ├─ profiles/        # route.ts, service.ts, repository.ts, *.test.ts
 │  │  │  │  ├─ portfolios/

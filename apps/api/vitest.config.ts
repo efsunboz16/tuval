@@ -1,14 +1,16 @@
 import { defineConfig } from 'vitest/config';
 
+import { TEST_DATABASE_URL } from './src/test/config.ts';
+
 export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
-    // Defaults match docker-compose.yml; CI overrides DATABASE_URL.
+    globalSetup: ['./src/test/global-setup.ts'],
     env: {
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
       APP_URL: 'http://localhost:3000',
-      DATABASE_URL: process.env.DATABASE_URL ?? 'postgres://tuval:tuval@localhost:5432/tuval',
+      DATABASE_URL: TEST_DATABASE_URL,
     },
   },
 });

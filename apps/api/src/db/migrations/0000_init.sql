@@ -1,0 +1,1 @@
+-- Baseline migration: intentionally empty. Tables start with the auth schema.

@@ -14,7 +14,11 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @tuval/api db:generate",
+    "db:migrate": "pnpm --filter @tuval/api db:migrate",
+    "db:seed": "pnpm --filter @tuval/api db:seed",
+    "db:studio": "pnpm --filter @tuval/api db:studio"
   },
   "prettier": "@tuval/config/prettier",
   "devDependencies": {

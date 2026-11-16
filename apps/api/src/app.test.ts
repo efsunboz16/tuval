@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { createApp } from './app';
 import { env } from './env';
-import { createPool, pingDb } from './lib/db';
+import { createPool, pingDb } from './db/client';
 import { AppError } from './lib/errors';
 import { createLogger } from './lib/logger';
 
