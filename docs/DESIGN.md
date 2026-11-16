@@ -305,9 +305,17 @@ Referans sitelerin ekran görüntülerini `docs/design/refs/` klasörüne koy (`
 
 | # | Site / URL | Hangi sayfa | Ne alıyoruz (yerleşim, tipografi, hareket, renk) | Ne almıyoruz |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+| 1 | Patta (`01-topluluk-seridi-patta.jpg`) | "Let's connect" topluluk bölümü | Kavisli yatay görsel şeridi; kulüpler veya yeni sanatçılar bölümü için | Görsellerin kırpılması (eserlerde yasak) |
+| 2 | Numéro (`02-magazin-numero.jpg`) | Magazin ana sayfası | Dev başlığın üstüne binen kapaklar; tarih + görsel + başlık satır listesi | Eğik serpiştirilmiş küçük görseller |
+| 3 | FYLLA (`03-blog-fylla.jpg`) | Blog listesi | Krem zemin, ince çizgili bölmeler, 2+3 kart ızgarası, küçük mono etiketler | Yuvarlatılmış köşeli kırpılmış kartlar |
+| 4 | Iskusstvo Kino (`04-etkinlikler-iskusstvo-kino.jpg`) | Etkinlikler listesi | Çizgili ızgara, büyük tarih rakamları, kategori rozeti; duyuru ve yarışma listeleri için | Siyah-beyaz soğukluk, reklam alanı |
+| 5 | sunsetlovercs (`05-editoryal-izgara-sunsetlovercs.jpg`) | Editoryal tek sayfa | Çerçeveli hücre ızgarası, dev bölüm numaraları; portfolyo blokları için | Tamamı büyük harf metin |
+| 6 | WeTransfer Paper (`06-sayfa-yelpazesi-wetransfer.jpg`) | Defter sayfaları görünümü | Koyu mavi zeminde yelpaze gibi açılan sayfalar; sergi veya mobil eser geçişi için | Kolaj kesimleri |
+| 7 | Shelter Skin (`07-profil-karti-shelter-skin.jpg`) | Ekip tanıtım kartı | Form alanlı kart + ataçlı fotoğraf; profil kartı ve künye için | El yazısı font |
+
+Kaynak URL'ler bilinmiyor (görseller ekran görüntüsü olarak geldi). "Ne alıyoruz / almıyoruz" sütunları görsellerden çıkarılmış taslaktır; kullanıcı 2026-11-16'da onayladı, Faz 3.0'da yeniden gözden geçirilir.
+
+**Hareket yönü (kullanıcı isteği, 2026-11-16):** Referans siteler GSAP + Lenis ile hareketli. Bu sitelerdeki animasyonlar web sitesinde dağınık değil, tutarlı bir örüntü olarak kullanılacak; yalnızca ücretsiz araçlarla (GSAP ve Lenis ücretsiz, bkz. `ARCHITECTURE.md §14`). Bu istek §7.2'deki kapalı hareket listesini genişletebilir: Faz 3.0'da hangi referans hareketinin hangi sayfada kullanılacağı çıkarılır, §7.2 ve "Yapılmayacaklar" ile çelişkiler listelenir, kullanıcı onayıyla §7 güncellenir. Elimizdeki referanslar durağan ekran görüntüsü; hareketin kendisi için site adresi veya 3–4 karelik seri gerekir.
 
 Referanslar eklendikten sonra Claude'a: *"docs/design/refs içindeki referanslara ve tabloya bak; DESIGN.md'yi bunlara göre revize et. Çelişen yerleri bana listele, sonra güncelle."*
 

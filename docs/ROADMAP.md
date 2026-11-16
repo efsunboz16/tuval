@@ -87,9 +87,9 @@ Yetki matrisi: `ARCHITECTURE.md §6`.
 
 - [x] **0.1 Araçlar:** Node LTS, pnpm, Docker Desktop, Git, VS Code + Claude Code, Android Studio. `node -v`, `pnpm -v`, `docker compose version` çalışıyor.
 - [x] **0.2 Repo:** klasör + kit dosyaları + `git init` + GitHub private repo + `.gitignore` (node, next, expo, python, `.env*` hariç `.env.example`).
-- [ ] **0.3 Google OAuth:** Google Cloud'da proje → OAuth onay ekranı (External, test kullanıcısı olarak kendi hesabın) → **Web** Client ID. Yetkili JavaScript kaynağı `http://localhost:3000`, yönlendirme URI'si `http://localhost:3000/api/auth/callback/google`. Android/iOS Client ID'leri Faz 8'de.
-- [ ] **0.4 Hesaplar (şimdi aç, sonra kullan):** Expo, GitHub. Faz 10'a kadar bekleyebilir: Neon, Cloudflare (R2), Resend, Sentry, Vercel, Render.
-- [ ] **0.5 Tasarım referansları:** `docs/design/refs/` + `DESIGN.md §10` tablosu.
+- [x] **0.3 Google OAuth:** Google Cloud'da proje → OAuth onay ekranı (External, test kullanıcısı olarak kendi hesabın) → **Web** Client ID. Yetkili JavaScript kaynağı `http://localhost:3000`, yönlendirme URI'si `http://localhost:3000/api/auth/callback/google`. Android/iOS Client ID'leri Faz 8'de.
+- [x] **0.4 Hesaplar (şimdi aç, sonra kullan):** Expo, GitHub. Faz 10'a kadar bekleyebilir: Neon, Cloudflare (R2), Resend, Sentry, Vercel, Render.
+- [x] **0.5 Tasarım referansları:** `docs/design/refs/` + `DESIGN.md §10` tablosu.
 
 ---
 
@@ -303,3 +303,6 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 |---|---|---|
 | 2026-11-16 | 0.1 | Node 24.12, pnpm 12.21 (corepack, shim kullanıcı npm dizininde), Docker 29.2 + Compose 5.0, Git 2.53, Python 3.12 doğrulandı. Android Studio (SDK, adb, JDK) kullanıcı kararıyla Faz 8 öncesine ertelendi. |
 | 2026-11-16 | 0.2 | `.gitignore` (node, next, expo, python, `.env*` hariç `.env.example`) ve `.gitattributes` (LF) eklendi; kit dosyalarıyla ilk commit. GitHub repo private (kullanıcı teyidi). |
+| 2026-11-16 | 0.3 | Google Cloud projesi, onay ekranı (External, Testing) ve Web Client ID oluşturuldu; yönlendirme URI'si tarayıcı testiyle doğrulandı. Secret kullanıcıda, `.env` Faz 1.3'te. Not: lokalde 3000 portunu başka bir projenin Docker konteyneri kullanıyor, Faz 1.6 öncesi boşaltılmalı. |
+| 2026-11-16 | 0.4 | GitHub ve Expo hesapları mevcut (kullanıcı teyidi). Neon, Cloudflare, Resend, Sentry, Vercel, Render Faz 10'a bırakıldı. |
+| 2026-11-16 | 0.5 | 7 referans görseli adlandırma kuralına göre yeniden adlandırıldı, `DESIGN.md §10` tablosu dolduruldu. Kullanıcının hareket isteği (referanslardaki GSAP + Lenis animasyonları, tutarlı örüntü olarak) §10'a not edildi; §7 ile uzlaştırma Faz 3.0'da. |
