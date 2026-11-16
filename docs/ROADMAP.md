@@ -96,7 +96,7 @@ Yetki matrisi: `ARCHITECTURE.md §6`.
 ## Faz 1 — Monorepo ve altyapı
 Okunacak: `ARCHITECTURE.md §1, §4, §12, §13`
 
-- [ ] **1.1 Monorepo iskeleti** — pnpm workspace, Turborepo (`dev`, `build`, `lint`, `typecheck`, `test` görevleri), `packages/config` (tsconfig strict + paylaşılan eslint flat config + prettier).
+- [x] **1.1 Monorepo iskeleti** — pnpm workspace, Turborepo (`dev`, `build`, `lint`, `typecheck`, `test` görevleri), `packages/config` (tsconfig strict + paylaşılan eslint flat config + prettier).
   - Kabul: `pnpm lint`, `pnpm typecheck` boş paketlerde geçiyor.
 - [ ] **1.2 Docker Compose** — postgres (güncel sürüm), minio + bucket oluşturma (`tuval-public` anonim okumalı, `tuval-private` kapalı), mailpit. Sağlık kontrolleri.
   - Kabul: `docker compose up -d` sonrası MinIO konsolu ve Mailpit arayüzü açılıyor, bucket'lar mevcut.
@@ -307,3 +307,4 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 | 2026-11-16 | 0.4 | GitHub ve Expo hesapları mevcut (kullanıcı teyidi). Neon, Cloudflare, Resend, Sentry, Vercel, Render Faz 10'a bırakıldı. |
 | 2026-11-16 | 0.5 | 7 referans görseli adlandırma kuralına göre yeniden adlandırıldı, `DESIGN.md §10` tablosu dolduruldu. Kullanıcının hareket isteği (referanslardaki GSAP + Lenis animasyonları, tutarlı örüntü olarak) §10'a not edildi; §7 ile uzlaştırma Faz 3.0'da. |
 | 2026-11-16 | — | Port 3000 boşaltıldı: `agent-aegis` konteynerleri durduruldu (silinmedi). Kullanıcı kararı: referans animasyon verilmeyecek, görsel ve animasyon seçimi Claude'da (`DESIGN.md §10`). |
+| 2026-11-16 | 1.1 | pnpm workspace + Turborepo 2.11 (dev, build, lint, typecheck, test), `@tuval/config` (tsconfig strict, tip-duyarlı ESLint 10 flat config, Prettier), boş `@tuval/shared` ve `@tuval/tokens`. TypeScript 6.0.3'te sabit: typescript-eslint 8.72 TS 7'yi desteklemiyor, destek gelince yükseltilecek. |

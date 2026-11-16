@@ -1,0 +1,11 @@
+# Lockfile and generated output
+pnpm-lock.yaml
+dist/
+.next/
+.turbo/
+coverage/
+
+# Hand-written project docs keep their own table and list formatting
+docs/
+.claude/
+CLAUDE.md
