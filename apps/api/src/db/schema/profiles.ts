@@ -1,4 +1,9 @@
-import { CONSENT_TYPES, PORTFOLIO_SCHEMA_VERSION, type PortfolioData } from '@tuval/shared';
+import {
+  CONSENT_TYPES,
+  PORTFOLIO_SCHEMA_VERSION,
+  type PortfolioData,
+  type ProfileLink,
+} from '@tuval/shared';
 import {
   boolean,
   index,
@@ -13,11 +18,6 @@ import {
 
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
-
-export interface ProfileLink {
-  label: string;
-  url: string;
-}
 
 export const profiles = pgTable('profiles', {
   userId: uuid()

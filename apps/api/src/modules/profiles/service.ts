@@ -6,17 +6,32 @@ import {
   normalize,
   shortId,
   splitName,
+  USERNAME_CHANGE_INTERVAL_DAYS,
   usernameCandidates,
+  usernameSchema,
+  type ConsentType,
+  type Me,
+  type OwnProfile,
   type SignupConsents,
+  type UpdateProfileInput,
+  type UsernameAvailability,
 } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
+import { AppError } from '../../lib/errors';
+import { assertCan } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
+import type { Actor } from '../../lib/session';
 import {
+  findPortfolioStatus,
   findProfileByUserId,
+  findProfileByUsername,
   insertConsents,
   insertPortfolioIfMissing,
   insertProfile,
+  listConsentTypes,
+  updateProfileByUserId,
+  updateUserName,
   type Profile,
 } from './repository';
 
@@ -103,4 +118,169 @@ async function createProfile(
 
     return profile;
   });
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MANDATORY_CONSENTS: readonly ConsentType[] = ['terms', 'privacy'];
+
+function usernameChangeAvailableAt(profile: Profile): Date | null {
+  if (!profile.usernameChangedAt) return null;
+  return new Date(profile.usernameChangedAt.getTime() + USERNAME_CHANGE_INTERVAL_DAYS * DAY_MS);
+}
+
+/** Output DTO: only what the owner may see; storage keys and search text stay internal. */
+function toOwnProfile(profile: Profile, now: Date): OwnProfile {
+  const availableAt = usernameChangeAvailableAt(profile);
+  return {
+    username: profile.username,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    title: profile.title,
+    bio: profile.bio,
+    city: profile.city,
+    school: profile.school,
+    links: profile.links,
+    isMinor: profile.isMinor,
+    usernameChangeAvailableAt: availableAt && availableAt > now ? availableAt.toISOString() : null,
+  };
+}
+
+export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me> {
+  assertCan(actor, 'profile.read', { type: 'profile', ownerId: actor.userId });
+
+  // Repairs accounts whose sign-up hook did not complete.
+  const profile = await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  const [portfolioStatus, consentTypes] = await Promise.all([
+    findPortfolioStatus(db, actor.userId),
+    listConsentTypes(db, actor.userId, CONSENT_VERSION),
+  ]);
+
+  return {
+    user: {
+      id: actor.userId,
+      email: actor.email,
+      emailVerified: actor.emailVerified,
+      platformRole: actor.platformRole,
+      status: actor.status,
+    },
+    profile: toOwnProfile(profile, now),
+    portfolio: { status: portfolioStatus ?? 'draft' },
+    consentsPending: MANDATORY_CONSENTS.some((type) => !consentTypes.includes(type)),
+    // Filled in with clubs and notifications (Phase 6).
+    clubs: [],
+    unreadNotifications: 0,
+  };
+}
+
+export async function updateProfile(
+  db: Db,
+  actor: Actor,
+  input: UpdateProfileInput,
+  now = new Date(),
+): Promise<OwnProfile> {
+  assertCan(actor, 'profile.update', { type: 'profile', ownerId: actor.userId });
+
+  const current = await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  const firstName = input.firstName ?? current.firstName;
+  const lastName = input.lastName ?? current.lastName;
+  const nameChanged = firstName !== current.firstName || lastName !== current.lastName;
+
+  const updated = await db.transaction(async (tx) => {
+    const profile = await updateProfileByUserId(tx, actor.userId, {
+      ...input,
+      ...(nameChanged
+        ? { searchText: normalize(`${firstName} ${lastName} ${current.username}`) }
+        : {}),
+    });
+    if (nameChanged) await updateUserName(tx, actor.userId, `${firstName} ${lastName}`.trim());
+    return profile;
+  });
+
+  return toOwnProfile(updated, now);
+}
+
+/** Lowercases the way a Turkish keyboard user expects before validating. */
+function normalizeUsernameInput(raw: string): string {
+  return raw.trim().toLocaleLowerCase('tr-TR');
+}
+
+async function suggestUsername(db: Db, base: string): Promise<string | null> {
+  let checked = 0;
+  for (const candidate of usernameCandidates(base, '')) {
+    if (!(await findProfileByUsername(db, candidate))) return candidate;
+    checked += 1;
+    if (checked >= 10) break;
+  }
+  return null;
+}
+
+export async function checkUsername(
+  db: Db,
+  actor: Actor,
+  raw: string,
+): Promise<UsernameAvailability> {
+  assertCan(actor, 'profile.read', { type: 'profile', ownerId: actor.userId });
+
+  const username = normalizeUsernameInput(raw);
+  const parsed = usernameSchema.safeParse(username);
+
+  if (!parsed.success) {
+    const reserved = parsed.error.issues.some((issue) => issue.message === 'USERNAME_RESERVED');
+    return {
+      username,
+      available: false,
+      reason: reserved ? 'reserved' : 'invalid',
+      suggestion: reserved ? await suggestUsername(db, username) : null,
+    };
+  }
+
+  const owner = await findProfileByUsername(db, username);
+  // Your own current username counts as available.
+  if (!owner || owner.userId === actor.userId) {
+    return { username, available: true, reason: null, suggestion: null };
+  }
+
+  return {
+    username,
+    available: false,
+    reason: 'taken',
+    suggestion: await suggestUsername(db, username),
+  };
+}
+
+export async function changeUsername(
+  db: Db,
+  actor: Actor,
+  username: string,
+  now = new Date(),
+): Promise<OwnProfile> {
+  assertCan(actor, 'username.change', { type: 'profile', ownerId: actor.userId });
+
+  const current = await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  if (current.username === username) return toOwnProfile(current, now);
+
+  // The first change is free (confirming the auto-assigned name); later ones are spaced out.
+  const availableAt = usernameChangeAvailableAt(current);
+  if (availableAt && availableAt > now) {
+    throw new AppError('USERNAME_CHANGE_TOO_SOON', 'The username was changed recently', {
+      availableAt: availableAt.toISOString(),
+    });
+  }
+
+  try {
+    // Nested transaction: a unique violation must not poison the caller's transaction.
+    const updated = await db.transaction((tx) =>
+      updateProfileByUserId(tx, actor.userId, {
+        username,
+        usernameChangedAt: now,
+        searchText: normalize(`${current.firstName} ${current.lastName} ${username}`),
+      }),
+    );
+    return toOwnProfile(updated, now);
+  } catch (error) {
+    if (uniqueViolation(error) === USERNAME_CONSTRAINT) {
+      throw new AppError('USERNAME_TAKEN', 'This username is already taken');
+    }
+    throw error;
+  }
 }

@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
-import { createAuth } from './auth';
+import { createAuth, createSessionReader } from './auth';
 import { env } from './env';
 import { createDb, createPool, pingDb } from './db/client';
 import { createLogger } from './lib/logger';
@@ -20,8 +20,10 @@ const googleClientIds = [
   env.GOOGLE_CLIENT_ID_IOS,
 ].filter((id) => id !== undefined);
 
+const db = createDb(pool);
+
 const auth = createAuth({
-  db: createDb(pool),
+  db,
   mailer: createSmtpMailer(env.SMTP_URL, env.MAIL_FROM),
   logger,
   secret: env.BETTER_AUTH_SECRET,
@@ -42,6 +44,8 @@ const app = createApp({
   appUrl: env.APP_URL,
   pingDb: () => pingDb(pool),
   authHandler: auth.handler,
+  getSession: createSessionReader(auth),
+  db,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

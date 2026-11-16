@@ -1,12 +1,10 @@
+import { PLATFORM_ROLES, USER_STATUSES } from '@tuval/shared';
 import { boolean, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { createdAt, id, updatedAt } from './columns';
 
 // Tables owned by Better Auth. Field names must match what the library expects;
 // only `user` carries extra columns of our own (see auth/index.ts → additionalFields).
-
-export const PLATFORM_ROLES = ['user', 'editor', 'admin'] as const;
-export const USER_STATUSES = ['active', 'suspended', 'pending_deletion'] as const;
 
 export const user = pgTable('user', {
   id: id(),

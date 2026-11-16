@@ -3,22 +3,13 @@ import type { ErrorBody } from '@tuval/shared';
 import { HTTPException } from 'hono/http-exception';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { createApp } from './app';
 import { env } from './env';
 import { createPool, pingDb } from './db/client';
 import { AppError } from './lib/errors';
-import { createLogger } from './lib/logger';
-
-const logger = createLogger({ level: 'silent', pretty: false });
-const APP_URL = 'http://localhost:3000';
+import { buildTestApp, TEST_APP_URL as APP_URL, testLogger as logger } from './test/app';
 
 function buildApp(dbUp = true) {
-  return createApp({
-    logger,
-    appUrl: APP_URL,
-    pingDb: () => Promise.resolve(dbUp),
-    authHandler: () => Promise.resolve(new Response(null, { status: 404 })),
-  });
+  return buildTestApp({ pingDb: () => Promise.resolve(dbUp) });
 }
 
 describe('GET /api/v1/health', () => {
@@ -40,12 +31,7 @@ describe('health against the real database', () => {
   afterAll(() => pool.end());
 
   it('is up when docker compose postgres is running', async () => {
-    const app = createApp({
-      logger,
-      appUrl: APP_URL,
-      pingDb: () => pingDb(pool),
-      authHandler: () => Promise.resolve(new Response(null, { status: 404 })),
-    });
+    const app = buildTestApp({ pingDb: () => pingDb(pool) });
     const res = await app.request('/api/v1/health');
     expect(await res.json()).toEqual({ ok: true, db: 'up' });
   });

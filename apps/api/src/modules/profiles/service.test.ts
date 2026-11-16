@@ -2,10 +2,10 @@ import { CONSENT_VERSION, defaultPortfolio, signupConsentsSchema } from '@tuval/
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { createApp } from '../../app';
 import { createAuth } from '../../auth';
 import { consents, portfolios, profiles, user } from '../../db/schema';
 import { createLogger } from '../../lib/logger';
+import { buildTestApp } from '../../test/app';
 import { useTestDb } from '../../test/db';
 import { ensureProfile } from './service';
 
@@ -32,12 +32,7 @@ describe('profiles', () => {
       appUrl: APP_URL,
       isDevelopment: false,
     });
-    const app = createApp({
-      logger,
-      appUrl: APP_URL,
-      pingDb: () => Promise.resolve(true),
-      authHandler: auth.handler,
-    });
+    const app = buildTestApp({ authHandler: auth.handler });
     return app.request('/api/auth/sign-up/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: APP_URL },

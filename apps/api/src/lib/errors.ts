@@ -3,7 +3,7 @@ import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
-import type { LoggerVariables } from './logger';
+import type { AppEnv } from './router';
 
 /** Throw this from services and routes; the central handler turns it into the response. */
 export class AppError extends Error {
@@ -46,7 +46,7 @@ function codeForStatus(status: number): ErrorCode {
   return 'INTERNAL_ERROR';
 }
 
-export const handleError: ErrorHandler<{ Variables: LoggerVariables }> = (error, c) => {
+export const handleError: ErrorHandler<AppEnv> = (error, c) => {
   if (error instanceof AppError) {
     return errorResponse(c, error.code, error.message, error.details);
   }

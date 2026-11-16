@@ -4,20 +4,25 @@ import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 
+import type { Db } from './db/client';
 import { handleError, handleNotFound } from './lib/errors';
 import { requestLogger, type Logger } from './lib/logger';
 import { createRouter } from './lib/router';
+import { requireTrustedOrigin, type GetSession } from './lib/session';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
+import { createMeRoutes } from './modules/profiles/route';
 
 export interface AppDeps extends HealthDeps {
   logger: Logger;
   /** Better Auth request handler; serves everything under /api/auth. */
   authHandler: (request: Request) => Promise<Response>;
+  getSession: GetSession;
+  db: Db;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
 }
 
-export function createApp({ logger, appUrl, pingDb, authHandler }: AppDeps) {
+export function createApp({ logger, appUrl, pingDb, authHandler, getSession, db }: AppDeps) {
   const app = createRouter();
 
   app.use(requestId());
@@ -34,6 +39,9 @@ export function createApp({ logger, appUrl, pingDb, authHandler }: AppDeps) {
       contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
     }),
   );
+
+  // Writes authenticated by cookie must come from our own origin.
+  app.use('/api/v1/*', requireTrustedOrigin(appUrl));
 
   // Better Auth owns these routes, including their response and error format.
   app.on(['GET', 'POST'], '/api/auth/*', (c) => authHandler(c.req.raw));
@@ -60,7 +68,9 @@ export function createApp({ logger, appUrl, pingDb, authHandler }: AppDeps) {
   );
 
   // Routes are chained so their types flow into `AppType` for the typed client.
-  return app.route('/api/v1/health', createHealthRoutes({ pingDb }));
+  return app
+    .route('/api/v1/health', createHealthRoutes({ pingDb }))
+    .route('/api/v1/me', createMeRoutes({ db, getSession }));
 }
 
 /** Imported type-only by web and mobile: `hc<AppType>(baseUrl)`. */

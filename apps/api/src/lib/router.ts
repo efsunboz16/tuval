@@ -2,9 +2,11 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 
 import { errorResponse } from './errors';
 import type { LoggerVariables } from './logger';
+import type { SessionVariables } from './session';
 
 export interface AppEnv {
-  Variables: LoggerVariables;
+  /** `actor` is only set on routes behind requireSession(). */
+  Variables: LoggerVariables & SessionVariables;
 }
 
 /**

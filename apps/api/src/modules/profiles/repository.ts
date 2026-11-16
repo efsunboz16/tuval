@@ -1,8 +1,8 @@
 import type { ConsentType, PortfolioData } from '@tuval/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
-import { consents, portfolios, profiles } from '../../db/schema';
+import { consents, portfolios, profiles, user } from '../../db/schema';
 
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
@@ -43,4 +43,59 @@ export async function insertConsents(
     .insert(consents)
     .values(types.map((type) => ({ userId, type, version })))
     .onConflictDoNothing();
+}
+
+export async function findProfileByUsername(
+  db: Db,
+  username: string,
+): Promise<Profile | undefined> {
+  const [profile] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.username, username))
+    .limit(1);
+  return profile;
+}
+
+export async function updateProfileByUserId(
+  db: Db,
+  userId: string,
+  values: Partial<NewProfile>,
+): Promise<Profile> {
+  const [profile] = await db
+    .update(profiles)
+    .set(values)
+    .where(eq(profiles.userId, userId))
+    .returning();
+  if (!profile) throw new Error('profile update matched no row');
+  return profile;
+}
+
+/** Keeps the display name Better Auth stores in sync with the profile. */
+export async function updateUserName(db: Db, userId: string, name: string): Promise<void> {
+  await db.update(user).set({ name }).where(eq(user.id, userId));
+}
+
+export async function findPortfolioStatus(
+  db: Db,
+  userId: string,
+): Promise<'draft' | 'published' | undefined> {
+  const [row] = await db
+    .select({ status: portfolios.status })
+    .from(portfolios)
+    .where(eq(portfolios.userId, userId))
+    .limit(1);
+  return row?.status;
+}
+
+export async function listConsentTypes(
+  db: Db,
+  userId: string,
+  version: string,
+): Promise<ConsentType[]> {
+  const rows = await db
+    .select({ type: consents.type })
+    .from(consents)
+    .where(and(eq(consents.userId, userId), eq(consents.version, version)));
+  return rows.map((row) => row.type);
 }

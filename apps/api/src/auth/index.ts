@@ -1,5 +1,5 @@
 import { expo } from '@better-auth/expo';
-import { BRAND, signupConsentsSchema } from '@tuval/shared';
+import { BRAND, signupConsentsSchema, type PlatformRole, type UserStatus } from '@tuval/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
@@ -7,6 +7,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
 import type { Logger } from '../lib/logger';
+import type { Actor, GetSession } from '../lib/session';
 import type { Mail, Mailer } from '../lib/mailer';
 import { ensureProfile } from '../modules/profiles/service';
 import { resetPasswordEmail, verificationEmail } from './emails';
@@ -146,3 +147,22 @@ export function createAuth(config: AuthConfig) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+/** Adapts Better Auth's session lookup to the Actor the rest of the API works with. */
+export function createSessionReader(auth: Auth): GetSession {
+  return async (headers) => {
+    const session = await auth.api.getSession({ headers });
+    if (!session) return null;
+
+    const { user } = session;
+    const actor: Actor = {
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      platformRole: user.platformRole as PlatformRole,
+      status: user.status as UserStatus,
+    };
+    return actor;
+  };
+}
