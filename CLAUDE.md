@@ -28,17 +28,17 @@ Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfas
 - **Monorepo:** pnpm workspaces + Turborepo, TypeScript `strict`
 - **`apps/web`:** Next.js 16 (App Router, RSC), Tailwind CSS v4, shadcn/ui (Radix), Motion, GSAP + ScrollTrigger, Lenis, next-intl, TanStack Query, react-hook-form
 - **`apps/mobile`:** Expo (güncel kararlı SDK) + Expo Router, Reanimated, Gesture Handler, expo-image, expo-camera; Faz 9'da VisionCamera + Skia
-- **`apps/api`:** Hono (Node.js) + `@hono/zod-openapi`, Drizzle ORM, PostgreSQL, Better Auth, pg-boss (iş kuyruğu), sharp, AWS S3 SDK (Cloudflare R2 / MinIO)
+- **`apps/api`:** Hono (Node.js) + `@hono/zod-openapi`, Drizzle ORM, PostgreSQL, Better Auth, pg-boss (iş kuyruğu), sharp, AWS S3 SDK (Cloudflare R2 / RustFS)
 - **`apps/digitizer`** (Faz 9): Python 3.12, FastAPI, OpenCV, NumPy
 - **`packages/shared`:** Zod şemaları, tipler, hata kodları, slug/normalize yardımcıları
 - **`packages/tokens`:** tasarım token'ları (web CSS değişkenleri + mobil TS nesnesi)
 - **`packages/config`:** tsconfig, eslint, prettier
-- **Lokal altyapı:** Docker Compose (postgres, minio, mailpit)
+- **Lokal altyapı:** Docker Compose (postgres, rustfs, mailpit)
 
 ## Komutlar
 
 ```bash
-docker compose up -d          # postgres, minio, mailpit
+docker compose up -d          # postgres, rustfs, mailpit
 pnpm install
 pnpm dev                      # web :3000, api :4000 (turbo)
 pnpm --filter web dev

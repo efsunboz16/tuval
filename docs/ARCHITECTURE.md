@@ -18,7 +18,7 @@ flowchart LR
     D[Digitizer · FastAPI + OpenCV]
   end
   P[(PostgreSQL)]
-  S[(Object storage · R2 / MinIO)]
+  S[(Object storage · R2 / RustFS)]
 
   W -- "/api/* (aynı origin, rewrite)" --> A
   M -- "HTTPS + Bearer/Cookie (Better Auth Expo)" --> A
@@ -51,7 +51,7 @@ flowchart LR
 | API | Hono + zod-openapi | Hafif, hızlı, tipli RPC istemcisi (`hc`) web ve mobile otomatik tip verir, OpenAPI dokümanı bedava | NestJS: daha ağır, tip paylaşımı daha zahmetli |
 | DB | PostgreSQL + Drizzle | Veri ilişkisel (kullanıcı–kulüp–üyelik–yarışma–katılım). Drizzle SQL'e yakın, migration'lar okunur | MongoDB (MERN): ilişkiler ve kısıtlar zayıf kalır |
 | Auth | Better Auth | Kendi DB'nde, ücretsiz, Google + e-posta/şifre, Expo entegrasyonu, ID-token ile native Google girişi | Supabase Auth / Clerk: dışa bağımlılık, limitler |
-| Depolama | Cloudflare R2 (prod), MinIO (lokal) | S3 uyumlu, çıkış (egress) ücreti yok — görsel ağırlıklı site için kritik | Supabase Storage: ücretsiz kota küçük |
+| Depolama | Cloudflare R2 (prod), RustFS (lokal) | S3 uyumlu, çıkış (egress) ücreti yok — görsel ağırlıklı site için kritik | Supabase Storage: ücretsiz kota küçük |
 | Kuyruk | pg-boss | Postgres'i kullanır, ek servis yok, zamanlanmış iş desteği | BullMQ: Redis gerekir |
 | Stil | Tailwind v4 + shadcn/ui | Bileşen kodu senin reponda, tamamen özelleştirilebilir | Hazır UI kitleri: "şablon" görünümü |
 | Animasyon | Motion + GSAP + Lenis + View Transitions | Hepsi ücretsiz; GSAP tüm eklentileriyle ücretsiz oldu | — |
@@ -63,7 +63,7 @@ flowchart LR
 | İhtiyaç | Geliştirme | Yayın (ücretsiz başlangıç) | Not |
 |---|---|---|---|
 | PostgreSQL | Docker | **Neon Free**: proje başına 1 GB depolama, 100 CU-saat/ay, 5 dk boşta kalınca uykuya geçer | Kredi kartı gerekmez |
-| Görsel depolama | MinIO (Docker) | **Cloudflare R2 Free**: 10 GB/ay depolama, 1M yazma + 10M okuma işlemi/ay, çıkış ücretsiz | 10 GB ≈ binlerce eser (varyantlar dahil). Prod'da R2'yi özel domain arkasına al (r2.dev adresi üretim için değil) |
+| Görsel depolama | RustFS (Docker) | **Cloudflare R2 Free**: 10 GB/ay depolama, 1M yazma + 10M okuma işlemi/ay, çıkış ücretsiz | 10 GB ≈ binlerce eser (varyantlar dahil). Prod'da R2'yi özel domain arkasına al (r2.dev adresi üretim için değil) |
 | Web barındırma | `next dev` | **Vercel Hobby** veya Cloudflare (OpenNext) | Vercel Hobby kişisel/ticari olmayan kullanım içindir; para kazanmaya başlarsan taşı/yükselt |
 | API barındırma | `tsx watch` | **Render Free** (demo için) | Ücretsiz servis 15 dk trafik almazsa uyur, ilk istek ~1 dk bekler. Gerçek kullanıcı gelince: öğrenci kredileri (GitHub Student Developer Pack), Oracle Cloud Always Free VM veya aylık birkaç dolarlık VPS. API Docker imajı olduğu için taşıma kolay |
 | E-posta | Mailpit (Docker) | Resend Free | Doğrulama ve şifre sıfırlama e-postaları |
@@ -87,7 +87,8 @@ tuval/
 ├─ CLAUDE.md
 ├─ docs/                        # bu kit
 ├─ .claude/commands/            # /siradaki-gorev, /gozden-gecir
-├─ docker-compose.yml           # postgres, minio (+bucket init), mailpit
+├─ docker-compose.yml           # postgres, rustfs (+bucket init), mailpit
+├─ docker/storage/              # bucket kurulum betiği, public okuma politikası, CORS
 ├─ turbo.json
 ├─ pnpm-workspace.yaml
 ├─ .env.example
@@ -570,10 +571,10 @@ GOOGLE_CLIENT_ID_WEB=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_CLIENT_ID_ANDROID=
 GOOGLE_CLIENT_ID_IOS=
-S3_ENDPOINT=http://localhost:9000        # MinIO; prod'da R2 endpoint
+S3_ENDPOINT=http://localhost:9000        # RustFS; prod'da R2 endpoint
 S3_REGION=auto
-S3_ACCESS_KEY_ID=minio
-S3_SECRET_ACCESS_KEY=minio12345
+S3_ACCESS_KEY_ID=tuval
+S3_SECRET_ACCESS_KEY=tuval12345
 S3_BUCKET_PUBLIC=tuval-public
 S3_BUCKET_PRIVATE=tuval-private
 PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public

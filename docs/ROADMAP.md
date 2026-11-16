@@ -98,8 +98,8 @@ Okunacak: `ARCHITECTURE.md §1, §4, §12, §13`
 
 - [x] **1.1 Monorepo iskeleti** — pnpm workspace, Turborepo (`dev`, `build`, `lint`, `typecheck`, `test` görevleri), `packages/config` (tsconfig strict + paylaşılan eslint flat config + prettier).
   - Kabul: `pnpm lint`, `pnpm typecheck` boş paketlerde geçiyor.
-- [ ] **1.2 Docker Compose** — postgres (güncel sürüm), minio + bucket oluşturma (`tuval-public` anonim okumalı, `tuval-private` kapalı), mailpit. Sağlık kontrolleri.
-  - Kabul: `docker compose up -d` sonrası MinIO konsolu ve Mailpit arayüzü açılıyor, bucket'lar mevcut.
+- [x] **1.2 Docker Compose** — postgres (güncel sürüm), rustfs + bucket oluşturma (`tuval-public` anonim okumalı, `tuval-private` kapalı), mailpit. Sağlık kontrolleri.
+  - Kabul: `docker compose up -d` sonrası RustFS konsolu ve Mailpit arayüzü açılıyor, bucket'lar mevcut.
 - [ ] **1.3 API iskeleti** — Hono + `@hono/node-server`, `@hono/zod-openapi`, `env.ts` (Zod, eksik env'de çöker), pino logger + istek ID'si, merkezi hata yakalayıcı (`ARCHITECTURE` hata formatı), `secureHeaders`, CORS, `/api/v1/health`, `/api/docs` (Scalar), `export type AppType`.
   - Kabul: `curl localhost:4000/api/v1/health` → `{ ok: true, db: "up" }`; `/api/docs` açılıyor.
 - [ ] **1.4 Drizzle** — bağlantı, `drizzle.config.ts`, `db:generate|migrate|seed|studio` scriptleri, ilk boş migration, test veritabanı yardımcısı (transaction + rollback).
@@ -150,7 +150,7 @@ Okunacak: `DESIGN.md` tamamı, `docs/design/refs/`
 ## Faz 4 — Eser hattı ve portfolyo sayfası
 Okunacak: `ARCHITECTURE.md §5.4, §7 (Eserler), §8.3, §11`, `DESIGN.md §4–6`
 
-- [ ] **4.1 Depolama servisi** — S3 istemcisi (MinIO/R2), presigned PUT/GET, HEAD, kopyala/sil, anahtar üreticileri (`§8.3`).
+- [ ] **4.1 Depolama servisi** — S3 istemcisi (RustFS/R2), presigned PUT/GET, HEAD, kopyala/sil, anahtar üreticileri (`§8.3`).
 - [ ] **4.2 Eser şeması ve uçları** — `artworks`, `artwork_assets`, `likes` tabloları; `drafts`, `complete`, `PATCH`, `DELETE`, `order`, `like` uçları; görünürlük kuralları (public için açık onay); fractional indexing.
 - [ ] **4.3 pg-boss ve `artwork.process`** — worker (API ile aynı süreçte başlatılabilir, `WORKER_INLINE=true`), sharp hattı (döndür, metadata sil, sRGB, varyantlar, og, thumbhash, baskın renk + palet, `wallTint`), yeniden deneme, `artwork.move-assets`, `cleanup.orphan-uploads`.
   - Kabul: 12 MP JPEG yükle → varyantlar public bucket'ta, EXIF yok (testli), `status=ready`.
@@ -308,3 +308,4 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 | 2026-11-16 | 0.5 | 7 referans görseli adlandırma kuralına göre yeniden adlandırıldı, `DESIGN.md §10` tablosu dolduruldu. Kullanıcının hareket isteği (referanslardaki GSAP + Lenis animasyonları, tutarlı örüntü olarak) §10'a not edildi; §7 ile uzlaştırma Faz 3.0'da. |
 | 2026-11-16 | — | Port 3000 boşaltıldı: `agent-aegis` konteynerleri durduruldu (silinmedi). Kullanıcı kararı: referans animasyon verilmeyecek, görsel ve animasyon seçimi Claude'da (`DESIGN.md §10`). |
 | 2026-11-16 | 1.1 | pnpm workspace + Turborepo 2.11 (dev, build, lint, typecheck, test), `@tuval/config` (tsconfig strict, tip-duyarlı ESLint 10 flat config, Prettier), boş `@tuval/shared` ve `@tuval/tokens`. TypeScript 6.0.3'te sabit: typescript-eslint 8.72 TS 7'yi desteklemiyor, destek gelince yükseltilecek. |
+| 2026-11-16 | 1.2 | `docker-compose.yml`: Postgres 18.7, RustFS 1.0.6 (MinIO imajı Docker Hub'dan kaldırıldığı için; kullanıcı onayıyla), Mailpit 1.33; hepsi sağlık kontrollü, portlar yalnızca localhost. `storage-init` bucket'ları, public okuma politikasını ve private CORS'u kurar. Konsol: `localhost:9001/rustfs/console/`. Dev anahtarları `tuval` / `tuval12345`. |
