@@ -5,6 +5,10 @@ import { EnvError, parseEnv } from './env';
 const valid = {
   APP_URL: 'http://localhost:3000',
   DATABASE_URL: 'postgres://tuval:tuval@localhost:5432/tuval',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
+  BETTER_AUTH_URL: 'http://localhost:3000',
+  SMTP_URL: 'smtp://localhost:1025',
+  MAIL_FROM: 'Tuval <test@example.com>',
 };
 
 describe('parseEnv', () => {
@@ -15,6 +19,12 @@ describe('parseEnv', () => {
       PORT: 4000,
       LOG_LEVEL: 'info',
     });
+  });
+
+  it('treats empty optional variables as absent and rejects a short secret', () => {
+    expect(parseEnv({ ...valid, GOOGLE_CLIENT_SECRET: '' }).GOOGLE_CLIENT_SECRET).toBeUndefined();
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow(/BETTER_AUTH_SECRET/);
+    expect(() => parseEnv({ ...valid, SMTP_URL: 'http://localhost' })).toThrow(/SMTP_URL/);
   });
 
   it('coerces PORT to a number', () => {

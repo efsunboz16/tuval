@@ -185,7 +185,7 @@ Notasyon: `alan: tip` · `?` = nullable · `PK`, `FK`, `UQ` = kısıtlar. Tüm t
 
 ### 5.1 Kimlik (Better Auth tabloları + ek alanlar)
 - **user**: `id`, `name`, `email UQ`, `emailVerified`, `image?`, + ek alanlar: `platformRole: 'user'|'editor'|'admin'` (default user), `status: 'active'|'suspended'|'pending_deletion'`, `deletionRequestedAt?`
-- **session**, **account**, **verification**: Better Auth'un ürettiği şema (Drizzle adapter, `npx @better-auth/cli generate`).
+- **session**, **account**, **verification**: Better Auth'un ürettiği şema (Drizzle adapter, şema `db/schema/auth.ts` içinde elle tutulur; Better Auth 1.7 ayrı üretim aracı sunmuyor).
 
 ### 5.2 Profil ve portfolyo
 - **profiles**: `userId PK FK→user`, `username UQ` (küçük harf, `^[a-z][a-z0-9._]{2,29}$`), `firstName`, `lastName`, `title?` (unvan: "Resim öğrencisi", "İllüstratör"), `bio?` (≤ 600), `avatarKey?`, `coverKey?`, `city?`, `school?`, `links jsonb` (`[{label,url}]`, ≤ 6), `isMinor boolean` (beyan), `searchText` (normalize edilmiş ad+kullanıcı adı), `usernameChangedAt?`

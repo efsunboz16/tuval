@@ -11,11 +11,13 @@ import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 
 export interface AppDeps extends HealthDeps {
   logger: Logger;
+  /** Better Auth request handler; serves everything under /api/auth. */
+  authHandler: (request: Request) => Promise<Response>;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
 }
 
-export function createApp({ logger, appUrl, pingDb }: AppDeps) {
+export function createApp({ logger, appUrl, pingDb, authHandler }: AppDeps) {
   const app = createRouter();
 
   app.use(requestId());
@@ -32,6 +34,9 @@ export function createApp({ logger, appUrl, pingDb }: AppDeps) {
       contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
     }),
   );
+
+  // Better Auth owns these routes, including their response and error format.
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => authHandler(c.req.raw));
 
   app.onError(handleError);
   app.notFound(handleNotFound);

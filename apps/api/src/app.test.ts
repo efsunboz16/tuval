@@ -13,7 +13,12 @@ const logger = createLogger({ level: 'silent', pretty: false });
 const APP_URL = 'http://localhost:3000';
 
 function buildApp(dbUp = true) {
-  return createApp({ logger, appUrl: APP_URL, pingDb: () => Promise.resolve(dbUp) });
+  return createApp({
+    logger,
+    appUrl: APP_URL,
+    pingDb: () => Promise.resolve(dbUp),
+    authHandler: () => Promise.resolve(new Response(null, { status: 404 })),
+  });
 }
 
 describe('GET /api/v1/health', () => {
@@ -35,7 +40,12 @@ describe('health against the real database', () => {
   afterAll(() => pool.end());
 
   it('is up when docker compose postgres is running', async () => {
-    const app = createApp({ logger, appUrl: APP_URL, pingDb: () => pingDb(pool) });
+    const app = createApp({
+      logger,
+      appUrl: APP_URL,
+      pingDb: () => pingDb(pool),
+      authHandler: () => Promise.resolve(new Response(null, { status: 404 })),
+    });
     const res = await app.request('/api/v1/health');
     expect(await res.json()).toEqual({ ok: true, db: 'up' });
   });

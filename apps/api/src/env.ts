@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
+/** .env files write unset variables as empty strings; treat those as absent. */
+const optional = z.preprocess((value) => (value === '' ? undefined : value), z.string().optional());
+
 /**
  * Only variables the API reads today are listed. Each feature adds its own
- * (auth secrets, storage keys, ...) together with the code that needs them.
+ * (storage keys, ...) together with the code that needs them.
  * The full planned list lives in `.env.example`.
  */
 const envSchema = z.object({
@@ -12,6 +15,18 @@ const envSchema = z.object({
   /** Web origin. The only origin allowed by CORS. */
   APP_URL: z.url(),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+
+  BETTER_AUTH_SECRET: z.string().min(32),
+  /** Where auth is reachable from outside: the web origin, which proxies /api to this service. */
+  BETTER_AUTH_URL: z.url(),
+  // Google sign-in is optional so tests and CI run without credentials.
+  GOOGLE_CLIENT_ID_WEB: optional,
+  GOOGLE_CLIENT_ID_ANDROID: optional,
+  GOOGLE_CLIENT_ID_IOS: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  MAIL_FROM: z.string().min(3),
 });
 
 export type Env = z.infer<typeof envSchema>;

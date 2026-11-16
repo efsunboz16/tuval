@@ -116,7 +116,7 @@ Okunacak: `ARCHITECTURE.md §1, §4, §12, §13`
 ## Faz 2 — Kimlik ve otomatik portfolyo
 Okunacak: `ARCHITECTURE.md §5.1–5.3, §8.1, §10`, `DESIGN.md §8`
 
-- [ ] **2.1 Better Auth** — Drizzle adapter, şema üretimi + migration, e-posta/şifre (doğrulama zorunlu, Mailpit'e e-posta), Google sağlayıcı, `user` ek alanları (`platformRole`, `status`), Hono'ya bağlama, `trustedOrigins`.
+- [x] **2.1 Better Auth** — Drizzle adapter, şema üretimi + migration, e-posta/şifre (doğrulama zorunlu, Mailpit'e e-posta), Google sağlayıcı, `user` ek alanları (`platformRole`, `status`), Hono'ya bağlama, `trustedOrigins`.
   - Kabul: Mailpit'te doğrulama e-postası görünüyor; Google ile giriş lokal çalışıyor.
 - [ ] **2.2 Profil + portfolyo tabloları ve otomatik oluşturma** — `profiles`, `portfolios`, `consents` şemaları; `user.create.after` hook'u; kullanıcı adı üretici + rezerve liste; `ensureProfile()`; varsayılan portfolyo blok verisi (`packages/shared/src/portfolio/` şemaları + `defaultPortfolio()` + `migratePortfolio()` iskeleti).
   - Kabul: yeni kayıt → profil ve portfolyo satırı var; "Efsun Yılmaz" iki kez kaydolursa ikincisi `efsunyilmaz2` gibi benzersiz; rezerve adlar reddediliyor (testli).
@@ -314,3 +314,4 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 | 2026-11-16 | 1.5 | `@tuval/shared`: `text.ts` (`normalize`, `slugify`, `shortId`, `slugWithId`; Türkçe büyük/küçük harf elle, ICU'dan bağımsız), `errors.ts` (+`CONFLICT`, `isErrorCode`), `schemas/common.ts` (hata gövdesi, sayfalama limit ≤ 48), `brand.ts`. 57 test. Alana özel hata kodları kendi özellikleriyle eklenecek. |
 | 2026-11-16 | 1.6 | `@tuval/web`: Next.js 16.4 (App Router), Tailwind 4.3, shadcn/ui (Radix, nova; `button`), next-intl (`tr`, tipli anahtarlar), `/api` rewrite, temel CSP + güvenlik başlıkları, tipli istemci `lib/api.ts`. `pnpm dev` web :3000 + api :4000. Fontlar sistem yığınında (3.2). ESLint: Next kuralları önce, ortak yapılandırma sonra. Nonce tabanlı CSP 10.6'da. |
 | 2026-11-16 | 1.7 | GitHub Actions CI (biçim, lint, typecheck, test + Postgres 18 servis konteyneri, build; action'lar SHA'ya sabit), Dependabot (npm, actions, docker-compose; haftalık, 7 gün bekleme). API `tsup` ile `dist/`'e derleniyor (`build`, `start:prod`). PR #1'de CI yeşil. `gh` kuruldu. Faz 1 tamam. |
+| 2026-11-16 | 2.1 | Better Auth 1.7 (Drizzle adapter, `/api/auth/*`): e-posta/şifre + zorunlu doğrulama (Mailpit, Türkçe e-postalar, bağlantılar 1 saat), Google girişi (lokalde doğrulandı), `user` ek alanları (`platformRole`, `status`, `deletionRequestedAt`; istemci ayarlayamaz), UUIDv7 kimlikler (Postgres `uuidv7()`), `trustedOrigins` + Expo sunucu eklentisi. Şema elle yazıldı (ayrı üretim aracı yok). nodemailer 10.5.0'a sabit. 31 API testi. |
