@@ -1,4 +1,5 @@
 import { Scalar } from '@scalar/hono-api-reference';
+import { BRAND } from '@tuval/shared';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
@@ -37,13 +38,13 @@ export function createApp({ logger, appUrl, pingDb }: AppDeps) {
 
   app.doc31('/api/openapi.json', {
     openapi: '3.1.0',
-    info: { title: 'Tuval API', version: '0.0.0' },
+    info: { title: `${BRAND.name} API`, version: '0.0.0' },
   });
   app.get(
     '/api/docs',
     Scalar({
       url: '/api/openapi.json',
-      pageTitle: 'Tuval API',
+      pageTitle: `${BRAND.name} API`,
       // Keep the page a plain local reference: no telemetry and none of the
       // buttons that would send the API document to Scalar's cloud.
       telemetry: false,
