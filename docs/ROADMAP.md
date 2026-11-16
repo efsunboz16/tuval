@@ -106,7 +106,7 @@ Okunacak: `ARCHITECTURE.md §1, §4, §12, §13`
 - [x] **1.5 `packages/shared`** — `errors.ts` (hata kodları), `text.ts` (Türkçe `normalize`, `slugify`, `shortId`), Zod şema klasörü. `text.ts` için kapsamlı testler (`"Işık Çağı" → "isik-cagi"`, `"İSTANBUL" → "istanbul"`).
 - [x] **1.6 Web iskeleti** — Next.js 16 App Router, Tailwind v4, shadcn/ui kurulumu, next-intl (`tr`), `<html lang="tr">`, `next.config.ts` içinde `/api/:path*` → `API_URL` rewrite + güvenlik başlıkları, tipli API istemcisi (`lib/api.ts`, `hc<AppType>`).
   - Kabul: tarayıcıda `localhost:3000/api/v1/health` (web origin üzerinden) çalışıyor.
-- [ ] **1.7 CI** — GitHub Actions: pnpm cache, lint, typecheck, test (postgres service container), build. Dependabot.
+- [x] **1.7 CI** — GitHub Actions: pnpm cache, lint, typecheck, test (postgres service container), build. Dependabot.
   - Kabul: PR'da CI yeşil.
 
 > **Faz 1 promptu:** "Faz 1'i görev görev uygulayacağız. Önce 1.1 için plan sun. CLAUDE.md ve ARCHITECTURE.md §4'teki klasör yapısına birebir uy; paket adları `@tuval/*`. Her paketin güncel kararlı sürümünü kullan ve kurmadan önce sürümleri bana listele."
@@ -313,3 +313,4 @@ Claude her tamamlanan görevden sonra buraya bir satır ekler.
 | 2026-11-16 | 1.4 | Drizzle 0.45 (`pg` havuzu üstünde, `snake_case`), `drizzle.config.ts`, `pnpm db:generate|migrate|seed|studio`, ilk boş migration, kodla migration (`src/db/migrate.ts`). Testler ayrı `tuval_test` veritabanında; `useTestDb()` her dosyayı transaction, her testi savepoint içinde çalıştırıp geri alır. Kural: repository fonksiyonları `Db`'yi parametre alır. 22 test. |
 | 2026-11-16 | 1.5 | `@tuval/shared`: `text.ts` (`normalize`, `slugify`, `shortId`, `slugWithId`; Türkçe büyük/küçük harf elle, ICU'dan bağımsız), `errors.ts` (+`CONFLICT`, `isErrorCode`), `schemas/common.ts` (hata gövdesi, sayfalama limit ≤ 48), `brand.ts`. 57 test. Alana özel hata kodları kendi özellikleriyle eklenecek. |
 | 2026-11-16 | 1.6 | `@tuval/web`: Next.js 16.4 (App Router), Tailwind 4.3, shadcn/ui (Radix, nova; `button`), next-intl (`tr`, tipli anahtarlar), `/api` rewrite, temel CSP + güvenlik başlıkları, tipli istemci `lib/api.ts`. `pnpm dev` web :3000 + api :4000. Fontlar sistem yığınında (3.2). ESLint: Next kuralları önce, ortak yapılandırma sonra. Nonce tabanlı CSP 10.6'da. |
+| 2026-11-16 | 1.7 | GitHub Actions CI (biçim, lint, typecheck, test + Postgres 18 servis konteyneri, build; action'lar SHA'ya sabit), Dependabot (npm, actions, docker-compose; haftalık, 7 gün bekleme). API `tsup` ile `dist/`'e derleniyor (`build`, `start:prod`). PR #1'de CI yeşil. `gh` kuruldu. Faz 1 tamam. |
