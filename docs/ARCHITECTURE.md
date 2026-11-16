@@ -1,0 +1,618 @@
+# Mimari
+
+Bu doküman "nasıl çalışacak" sorusunun tek kaynağıdır. ROADMAP'teki görevler buradaki bölümlere (`§`) atıf yapar. Bir karar değişirse önce burası güncellenir.
+
+---
+
+## §1 Genel bakış
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    W[Web · Next.js 16]
+    M[Mobil · Expo]
+  end
+  subgraph Backend
+    A[API · Hono + Better Auth]
+    J[pg-boss worker · sharp]
+    D[Digitizer · FastAPI + OpenCV]
+  end
+  P[(PostgreSQL)]
+  S[(Object storage · R2 / MinIO)]
+
+  W -- "/api/* (aynı origin, rewrite)" --> A
+  M -- "HTTPS + Bearer/Cookie (Better Auth Expo)" --> A
+  A --> P
+  J --> P
+  A -- "presigned URL üretir" --> S
+  M -- "PUT (presigned)" --> S
+  J -- "varyant üretir" --> S
+  A -- "iş kuyruğu" --> J
+  J -- "dijitalleştirme isteği (Faz 9)" --> D
+  D -- "presigned GET/PUT" --> S
+  W -- "görseller (CDN)" --> S
+```
+
+İlkeler:
+- **Tek backend, iki istemci.** Web ve mobil aynı REST API'yi, aynı Zod şemalarını, aynı tipli istemciyi kullanır.
+- **Dosyalar API'den geçmez.** İstemci depolamaya doğrudan yükler; API yalnızca izin verir ve doğrular.
+- **Ağır işler kuyrukta.** Görsel türevleri, zamanlanmış yayınlar, temizlik işleri pg-boss ile (Postgres üzerinde, Redis gerekmez).
+- **Çalışma ortamından bağımsız.** API bir Docker imajı olarak her yerde çalışır; barındırma sağlayıcısı değişirse kod değişmez.
+
+---
+
+## §2 Neden bu yığın
+
+| Karar | Seçim | Neden | Değerlendirilen alternatif |
+|---|---|---|---|
+| Dil | TypeScript her yerde (+ Python yalnızca dijitalleştirme) | Web, mobil, API arasında tip ve şema paylaşımı | — |
+| Web | Next.js 16 App Router | SEO (portfolyo ve magazin sayfaları aranabilir olmalı), RSC, önbellek, OG görselleri | Vite SPA: SEO zayıf |
+| Mobil | Expo + Expo Router | Tek kod tabanı Android/iOS, dosya tabanlı rota (deep link'ler doğal), EAS ile bulutta derleme | Flutter: web ile kod paylaşımı yok |
+| API | Hono + zod-openapi | Hafif, hızlı, tipli RPC istemcisi (`hc`) web ve mobile otomatik tip verir, OpenAPI dokümanı bedava | NestJS: daha ağır, tip paylaşımı daha zahmetli |
+| DB | PostgreSQL + Drizzle | Veri ilişkisel (kullanıcı–kulüp–üyelik–yarışma–katılım). Drizzle SQL'e yakın, migration'lar okunur | MongoDB (MERN): ilişkiler ve kısıtlar zayıf kalır |
+| Auth | Better Auth | Kendi DB'nde, ücretsiz, Google + e-posta/şifre, Expo entegrasyonu, ID-token ile native Google girişi | Supabase Auth / Clerk: dışa bağımlılık, limitler |
+| Depolama | Cloudflare R2 (prod), MinIO (lokal) | S3 uyumlu, çıkış (egress) ücreti yok — görsel ağırlıklı site için kritik | Supabase Storage: ücretsiz kota küçük |
+| Kuyruk | pg-boss | Postgres'i kullanır, ek servis yok, zamanlanmış iş desteği | BullMQ: Redis gerekir |
+| Stil | Tailwind v4 + shadcn/ui | Bileşen kodu senin reponda, tamamen özelleştirilebilir | Hazır UI kitleri: "şablon" görünümü |
+| Animasyon | Motion + GSAP + Lenis + View Transitions | Hepsi ücretsiz; GSAP tüm eklentileriyle ücretsiz oldu | — |
+
+---
+
+## §3 Ücretsiz servisler ve gerçek maliyetler
+
+| İhtiyaç | Geliştirme | Yayın (ücretsiz başlangıç) | Not |
+|---|---|---|---|
+| PostgreSQL | Docker | **Neon Free**: proje başına 1 GB depolama, 100 CU-saat/ay, 5 dk boşta kalınca uykuya geçer | Kredi kartı gerekmez |
+| Görsel depolama | MinIO (Docker) | **Cloudflare R2 Free**: 10 GB/ay depolama, 1M yazma + 10M okuma işlemi/ay, çıkış ücretsiz | 10 GB ≈ binlerce eser (varyantlar dahil). Prod'da R2'yi özel domain arkasına al (r2.dev adresi üretim için değil) |
+| Web barındırma | `next dev` | **Vercel Hobby** veya Cloudflare (OpenNext) | Vercel Hobby kişisel/ticari olmayan kullanım içindir; para kazanmaya başlarsan taşı/yükselt |
+| API barındırma | `tsx watch` | **Render Free** (demo için) | Ücretsiz servis 15 dk trafik almazsa uyur, ilk istek ~1 dk bekler. Gerçek kullanıcı gelince: öğrenci kredileri (GitHub Student Developer Pack), Oracle Cloud Always Free VM veya aylık birkaç dolarlık VPS. API Docker imajı olduğu için taşıma kolay |
+| E-posta | Mailpit (Docker) | Resend Free | Doğrulama ve şifre sıfırlama e-postaları |
+| Mobil derleme | Lokal (Android) | EAS Build Free | Aylık sınırlı ücretsiz bulut derleme |
+| Push bildirim | — | Expo Push (ücretsiz) | |
+| Hata takibi | — | Sentry Free | web + api + mobil |
+| CI | — | GitHub Actions | Public repo'da sınırsız, private'ta aylık dakika kotası |
+
+**Ücretsiz olmayanlar (dürüst liste):**
+- **Alan adı:** yıllık ücret. Deep link'ler (Universal/App Links) ve R2 özel domain için gerekli. Başlangıçta `*.vercel.app` ile idare edilir.
+- **Google Play geliştirici hesabı:** tek seferlik 25 $ (Play Store'a yüklemek için).
+- **Apple Developer Program:** yıllık 99 $ (App Store ve TestFlight için). Mac olmadan iOS geliştirme EAS bulut derlemesiyle yapılır ama cihaza kurmak için bu hesap gerekir → **Android-first** geliştir, iOS'u yayına yakın ekle.
+- Kullanım büyüyünce DB/API için aylık küçük bir ücret kaçınılmaz olur.
+
+---
+
+## §4 Monorepo klasör yapısı
+
+```
+tuval/
+├─ CLAUDE.md
+├─ docs/                        # bu kit
+├─ .claude/commands/            # /siradaki-gorev, /gozden-gecir
+├─ docker-compose.yml           # postgres, minio (+bucket init), mailpit
+├─ turbo.json
+├─ pnpm-workspace.yaml
+├─ .env.example
+├─ .github/workflows/ci.yml
+├─ apps/
+│  ├─ web/
+│  │  ├─ app/
+│  │  │  ├─ (site)/             # header/footer'lı public sayfalar
+│  │  │  │  ├─ page.tsx         # ana sayfa: duvar + magazin
+│  │  │  │  ├─ kesfet/
+│  │  │  │  ├─ magazin/[slug]/
+│  │  │  │  ├─ yarismalar/[slug]/
+│  │  │  │  ├─ kulupler/[slug]/
+│  │  │  │  ├─ u/[username]/    # /@username buraya rewrite edilir
+│  │  │  │  │  └─ [artwork]/
+│  │  │  │  ├─ davet/[token]/
+│  │  │  │  ├─ ara/
+│  │  │  │  └─ (yasal)/kvkk, gizlilik, kullanim-sartlari, cerezler
+│  │  │  ├─ (auth)/giris, kayit, sifre-sifirla, eposta-dogrula, hosgeldin
+│  │  │  ├─ panel/              # giriş gerekli: eserler, portfolyo, profil, hesap, bildirimler
+│  │  │  ├─ kulupler/[slug]/yonetim/  # kulüp yönetimi (rol gerekli)
+│  │  │  ├─ admin/              # platform yönetimi
+│  │  │  ├─ m/yukle/[token]/    # QR yedek sayfası
+│  │  │  ├─ internal/revalidate/route.ts
+│  │  │  └─ .well-known/        # apple-app-site-association, assetlinks.json (route handler)
+│  │  ├─ components/
+│  │  │  ├─ ui/                 # shadcn tabanlı temel bileşenler
+│  │  │  ├─ art/                # ArtworkImage, WallLabel, SalonWall, LineHang, GridHang, Lightbox
+│  │  │  ├─ portfolio/blocks/   # Hero, About, Gallery, Featured, Text, Contact, Clubs + registry.ts
+│  │  │  ├─ magazine/
+│  │  │  └─ clubs/
+│  │  ├─ lib/                   # api client, auth helpers, motion presets
+│  │  ├─ messages/tr.json
+│  │  ├─ proxy.ts               # rota koruma + /@username rewrite (Next 16'da middleware'in adı)
+│  │  └─ next.config.ts         # /api rewrite, güvenlik başlıkları
+│  ├─ mobile/
+│  │  ├─ app/                   # Expo Router (bkz. §9)
+│  │  ├─ components/
+│  │  ├─ features/upload/       # yakalama, düzenleme, yükleme kuyruğu
+│  │  └─ app.config.ts
+│  ├─ api/
+│  │  ├─ src/
+│  │  │  ├─ index.ts            # Hono app, middleware, route mount
+│  │  │  ├─ worker.ts           # pg-boss worker girişi (aynı süreçte de çalışabilir)
+│  │  │  ├─ env.ts              # Zod ile env doğrulama
+│  │  │  ├─ auth/               # Better Auth config + hooks
+│  │  │  ├─ db/schema/*.ts      # Drizzle tabloları
+│  │  │  ├─ db/migrations/
+│  │  │  ├─ modules/
+│  │  │  │  ├─ profiles/        # route.ts, service.ts, repository.ts, *.test.ts
+│  │  │  │  ├─ portfolios/
+│  │  │  │  ├─ artworks/
+│  │  │  │  ├─ upload-sessions/
+│  │  │  │  ├─ clubs/
+│  │  │  │  ├─ invites/
+│  │  │  │  ├─ posts/
+│  │  │  │  ├─ competitions/
+│  │  │  │  ├─ home/
+│  │  │  │  ├─ search/
+│  │  │  │  ├─ notifications/
+│  │  │  │  ├─ reports/
+│  │  │  │  └─ admin/
+│  │  │  ├─ jobs/               # artwork.process, post.publish, cleanup.*, digitize.run
+│  │  │  ├─ lib/                # storage, permissions, errors, rate-limit, logger, html-sanitize
+│  │  │  └─ seed/
+│  │  └─ Dockerfile
+│  └─ digitizer/                # Faz 9 — Python
+│     ├─ app/main.py
+│     ├─ pipeline/
+│     └─ eval/
+└─ packages/
+   ├─ shared/src/
+   │  ├─ schemas/               # zod: profile, artwork, portfolio, club, post, competition...
+   │  ├─ portfolio/             # blok şeması + migratePortfolio()
+   │  ├─ errors.ts
+   │  ├─ text.ts                # Türkçe normalize, slugify (+ testler)
+   │  ├─ permissions.ts         # rol sabitleri (istemci de UI gizlemek için kullanır)
+   │  └─ brand.ts
+   ├─ tokens/                   # colors, type, space, radius, motion → css + ts
+   └─ config/                   # tsconfig.base.json, eslint, prettier
+```
+
+Tipli istemci: `apps/api` `export type AppType` yayınlar; web ve mobil `import type { AppType } from '@tuval/api'` ile `hc<AppType>(baseUrl)` oluşturur (yalnızca tip importu, runtime bağımlılık yok).
+
+---
+
+## §5 Veri modeli
+
+Notasyon: `alan: tip` · `?` = nullable · `PK`, `FK`, `UQ` = kısıtlar. Tüm tablolarda `createdAt`, `updatedAt` (`timestamptz`, default now) vardır, tekrar yazılmadı.
+
+### 5.1 Kimlik (Better Auth tabloları + ek alanlar)
+- **user**: `id`, `name`, `email UQ`, `emailVerified`, `image?`, + ek alanlar: `platformRole: 'user'|'editor'|'admin'` (default user), `status: 'active'|'suspended'|'pending_deletion'`, `deletionRequestedAt?`
+- **session**, **account**, **verification**: Better Auth'un ürettiği şema (Drizzle adapter, `npx @better-auth/cli generate`).
+
+### 5.2 Profil ve portfolyo
+- **profiles**: `userId PK FK→user`, `username UQ` (küçük harf, `^[a-z][a-z0-9._]{2,29}$`), `firstName`, `lastName`, `title?` (unvan: "Resim öğrencisi", "İllüstratör"), `bio?` (≤ 600), `avatarKey?`, `coverKey?`, `city?`, `school?`, `links jsonb` (`[{label,url}]`, ≤ 6), `isMinor boolean` (beyan), `searchText` (normalize edilmiş ad+kullanıcı adı), `usernameChangedAt?`
+- **portfolios**: `id`, `userId UQ FK`, `data jsonb` (Puck uyumlu blok verisi, bkz. 5.3), `schemaVersion int`, `status: 'draft'|'published'`, `publishedAt?`
+- **portfolio_revisions** (Backlog, editörle gelir): `id`, `portfolioId`, `data`, `createdAt`
+
+### 5.3 Portfolyo blok verisi (ileride sürükle-bırak için şimdiden doğru şekil)
+
+Veri şekli bilerek **Puck'ın `Data` formatıyla aynı** tutulur (`{ root, content }`). Böylece Backlog'daki sürükle-bırak editöre geçişte veri taşıma gerekmez; aynı blok bileşenleri hem bugünkü sabit düzeni hem editörü besler.
+
+```json
+{
+  "root": { "props": { "wall": "prusya", "hanging": "salon", "label": "kunye" } },
+  "content": [
+    { "type": "Hero",    "props": { "id": "hero",    "layout": "portrait-left" } },
+    { "type": "Gallery", "props": { "id": "gallery", "source": "all", "hanging": "inherit" } },
+    { "type": "About",   "props": { "id": "about" } },
+    { "type": "Contact", "props": { "id": "contact", "showLinks": true } }
+  ]
+}
+```
+
+Kurallar:
+- Bloklar **veriyi kopyalamaz, referans verir.** Hero ad/fotoğrafı profilden okur; `Featured` bloğu `artworkId` tutar.
+- v1 blok tipleri: `Hero`, `About`, `Gallery`, `Featured`, `Text`, `Contact`, `Clubs`. Her biri `packages/shared/src/portfolio/` içinde Zod şemasıyla tanımlı.
+- `root.props`: `wall` (duvar rengi, DESIGN.md §2.3'teki listeden), `hanging: 'salon'|'line'|'grid'`, `label: 'kunye'|'minimal'|'none'`.
+- `schemaVersion` + `migratePortfolio(data, from, to)` fonksiyonu: şema değişince eski veriler okunurken yükseltilir.
+- v1 düzenleme: blokları göster/gizle, sırala, duvar/asma/etiket seçimi, eser sırası. Serbest yerleşim yok.
+
+### 5.4 Eserler
+- **artworks**: `id`, `ownerId FK→user`, `title`, `slug` (başlıktan + kısa ID), `description?` (≤ 2000), `year?`, `medium` (enum: `yagli_boya`, `akrilik`, `suluboya`, `guaj`, `karakalem`, `kalem`, `murekkep`, `pastel`, `kolaj`, `karisik`, `dijital`, `diger`), `mediumNote?`, `surface?` (`tuval`, `kagit`, `karton`, `ahsap`, `diger`), `heightCm?`, `widthCm?`, `depthCm?`, `tags text[]` (≤ 10), `visibility: 'private'|'profile'|'public'`, `publicConsentAt?` (public'e geçerken açık onay zamanı), `status: 'draft'|'uploading'|'processing'|'ready'|'failed'`, `position text` (fractional index), `aspectRatio numeric`, `dominantColor?` (hex), `palette text[]` (5 hex), `wallTint?` (detay sayfası zemini, DESIGN §2.4), `thumbhash?`, `digitization jsonb?` (pipeline sürümü, köşeler, ayarlar, kalite skoru), `uploadSessionId?`, `publishedAt?`, `featuredAt?`, `featuredBy?`, `likeCount int`, `viewCount int`, `searchText`, `deletedAt?`
+  - Görünürlük: `private` = yalnızca sahibi · `profile` = portfolyoda görünür, genel galeride yok · `public` = portfolyo + genel galeri + kulüp/magazin seçkileri. `public` yalnızca açık onayla (`publicConsentAt`) seçilebilir.
+  - Boyut sırası müze künyesi gibi: **yükseklik × genişlik**.
+- **artwork_assets**: `id`, `artworkId FK`, `kind: 'original'|'digitized'|'variant'|'raw_frame'`, `variant?` (`w320`,`w640`,`w1280`,`w2048`,`og`), `format` (`jpeg`,`webp`,`avif`), `bucket: 'private'|'public'`, `storageKey UQ`, `width`, `height`, `bytes`, `sha256`
+- **likes**: `PK(userId, artworkId)`, `createdAt`
+- **collections** (Backlog): seriler/sanal sergiler
+
+### 5.5 Yükleme oturumları (QR köprüsü)
+- **upload_sessions**: `id`, `userId FK`, `tokenHash UQ` (SHA-256; düz token yalnızca QR'da), `status: 'pending'|'claimed'|'completed'|'expired'|'cancelled'`, `claimedAt?`, `completedAt?`, `expiresAt` (oluşturma + 10 dk; claim edilince + 30 dk), `artworkIds uuid[]`, `userAgent?`
+
+### 5.6 Kulüpler
+- **clubs**: `id`, `slug UQ`, `name`, `schoolName`, `schoolType: 'universite'|'lise'|'ortaokul'|'diger'`, `city?`, `description?`, `logoKey?`, `coverKey?`, `visibility: 'public'|'private'`, `joinPolicy: 'invite_only'|'request'|'open'`, `status: 'pending'|'active'|'suspended'`, `verifiedAt?`, `createdBy FK`, `memberCount int`, `searchText`, `deletedAt?`
+- **club_members**: `PK(clubId, userId)`, `role: 'owner'|'admin'|'editor'|'member'`, `status: 'active'|'banned'`, `joinedAt`, `inviteId?`
+  - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction).
+- **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?`, `useCount int`, `expiresAt?`, `revokedAt?`, `createdBy`
+- **club_join_requests**: `id`, `clubId`, `userId`, `message?`, `status: 'pending'|'approved'|'rejected'`, `reviewedBy?`, `reviewedAt?` · `UQ(clubId, userId) where status='pending'`
+- **club_artworks**: `PK(clubId, artworkId)`, `addedBy`, `status: 'approved'|'pending'` — üyelerin kendi eserlerini kulüp galerisine eklemesi
+
+### 5.7 Magazin ve yarışmalar
+- **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
+- **competitions**: `id`, `clubId FK`, `title`, `slug UQ`, `coverKey?`, `description jsonb`, `rules jsonb`, `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?`, `maxEntriesPerUser int` (default 1), `startsAt`, `submissionDeadline`, `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir; jüri katılamaz), `createdBy`
+  - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz.
+- **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"), `submittedAt` · `UQ(competitionId, artworkId)`
+
+### 5.8 Sistem
+- **notifications**: `id`, `userId`, `type` (`club.post_published`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`
+- **push_tokens** (Faz 8.8): `id`, `userId`, `token UQ` (Expo push token), `platform: 'android'|'ios'`, `lastSeenAt`, `disabledAt?`
+- **reports**: `id`, `reporterId`, `targetType: 'artwork'|'post'|'user'|'club'`, `targetId`, `reason: 'telif'|'uygunsuz'|'spam'|'taciz'|'diger'`, `note?`, `status: 'open'|'resolved'|'rejected'`, `resolvedBy?`, `resolution?`
+- **consents**: `id`, `userId`, `type: 'terms'|'privacy'|'kvkk_explicit'|'guardian'|'marketing'`, `version`, `acceptedAt`
+- **audit_logs**: `id`, `actorId`, `action` (`club.member.role_changed`, `artwork.featured`...), `targetType`, `targetId`, `meta jsonb`, `createdAt`
+
+### 5.9 İndeksler (başlangıç)
+- `artworks (status, visibility, publishedAt desc) where deletedAt is null` — genel galeri
+- `artworks (ownerId, position)` — portfolyo sırası
+- `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`
+- `competitions (status, submissionDeadline)`
+- `pg_trgm` GIN: `profiles.searchText`, `artworks.searchText`, `clubs.searchText`
+- `artworks USING GIN (tags)`
+
+`searchText` uygulamada `packages/shared/src/text.ts` ile üretilir (Türkçe küçük harf + ASCII katlama). Postgres `unaccent`'e güvenilmez (ı/İ davranışı tutarsız).
+
+---
+
+## §6 Roller ve yetki matrisi
+
+**Platform rolleri:** `user`, `editor` (platform magazini), `admin`.
+**Kulüp rolleri:** `owner` > `admin` > `editor` > `member`.
+
+| Eylem | Ziyaretçi | Kullanıcı | Kulüp member | Kulüp editor | Kulüp admin | Kulüp owner | Platform editor | Platform admin |
+|---|---|---|---|---|---|---|---|---|
+| Public eser/portfolyo/magazin görüntüle | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Kendi eserini yükle/düzenle/sil | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Kulüp oluştur | — | ✅ (e-posta doğrulanmış) | | | | | | ✅ |
+| Kulübün `members` paylaşımlarını gör | — | — | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| Kulüp galerisine kendi eserini ekle | — | — | ✅ | ✅ | ✅ | ✅ | — | — |
+| Paylaşım (duyuru/haber/etkinlik) taslağı yaz | — | — | — | ✅ | ✅ | ✅ | — | — |
+| Paylaşım yayınla / zamanla | — | — | — | ✅ | ✅ | ✅ | — | ✅ (gizle) |
+| Yarışma oluştur / jüri / sonuç | — | — | — | — | ✅ | ✅ | — | — |
+| Yarışmaya katıl | — | eligibility'ye göre | ✅ | ✅ | ✅* | ✅* | | |
+| Davet bağlantısı oluştur / iptal | — | — | — | — | ✅ | ✅ | — | — |
+| Üye çıkar / rol değiştir | — | — | — | — | ✅ (owner hariç, kendi rolünün altını) | ✅ | — | — |
+| Kulüp ayarları / sil / sahiplik devri | — | — | — | — | ayarlar ✅ | ✅ | — | askıya al |
+| Editoryal paylaşım (clubId = null) | — | — | — | — | — | — | ✅ | ✅ |
+| Eser / paylaşım "seçki" yap (featured) | — | — | — | — | — | — | ✅ | ✅ |
+| Şikâyet incele, içerik gizle, kullanıcı askıya al | — | — | — | — | — | — | — | ✅ |
+
+\* Yönetici kendi kulübünün yarışmasına katılabilir mi: yarışma ayarı (`adminsCanEnter`, default false). Jüri olan katılamaz.
+
+Uygulama: `apps/api/src/lib/permissions.ts` içinde `can(actor, action, resource)` saf fonksiyon + `assertCan`. Matrisin her satırı için birim testi vardır (`permissions.test.ts`). Askıya alınmış kullanıcı ve `suspended` kulüp her yazma eyleminde reddedilir.
+
+---
+
+## §7 API
+
+Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scalar), `/api/openapi.json`. Sayfalama: cursor tabanlı (`?cursor=&limit=`, limit ≤ 48). Tüm yazma uçları rate-limit'li.
+
+**Me / profil / portfolyo**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/me` | Oturum kullanıcısı + profil + kulüp üyelikleri + okunmamış bildirim sayısı |
+| PATCH | `/me/profile` | Ad, soyad, unvan, bio, şehir, okul, linkler |
+| GET | `/me/username-available?u=` | Uygunluk + öneri |
+| PATCH | `/me/username` | 30 günde bir değiştirilebilir |
+| POST | `/me/media/upload-url` | `{ purpose: 'avatar'|'cover', mime, bytes }` → presigned PUT (avatar/kapak web'den de yüklenebilir) |
+| GET / PUT | `/me/portfolio` | Blok verisini oku / kaydet (Zod doğrulamalı) |
+| POST | `/me/portfolio/publish` | Yayına al |
+| PUT | `/me/artworks/order` | `{ artworkId, position }[]` |
+| POST | `/me/delete` | Hesap silme isteği (30 gün) · `POST /me/delete/cancel` |
+| GET | `/me/export` | KVKK veri dışa aktarma (Faz 10) |
+| GET | `/profiles/:username` | Public profil + portfolyo verisi |
+| GET | `/profiles/:username/artworks` | Görünürlüğe göre filtreli eserler |
+
+**Eserler**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/artworks` | Genel galeri: `?medium=&tag=&sort=recent|popular|featured&cursor=` |
+| GET | `/artworks/:id` | Detay (görünürlük kontrolü) |
+| POST | `/artworks/drafts` | Taslak + presigned PUT URL'leri. Body: metadata + dosya bilgisi (`mime`, `bytes`, `width`, `height`, `sha256`), `uploadSessionId?` |
+| POST | `/artworks/:id/complete` | Yükleme bitti → HEAD ile boyut/tip doğrula → `processing` → `artwork.process` işi |
+| PATCH | `/artworks/:id` | Metadata, görünürlük (public için `publicConsent: true` zorunlu) |
+| DELETE | `/artworks/:id` | Soft delete + varlık temizleme işi |
+| POST / DELETE | `/artworks/:id/like` | Beğen / geri al |
+
+**Yükleme oturumları (QR)**
+| Method | Yol | Kim | Açıklama |
+|---|---|---|---|
+| POST | `/upload-sessions` | web | `{ id, qrUrl, expiresAt }` · kullanıcı başına aynı anda en fazla 3 açık oturum |
+| GET | `/upload-sessions/:id` | web | Durum + işlenen eserler (polling, 2 sn) |
+| POST | `/upload-sessions/claim` | mobil | `{ token }` → oturum sahibi ile mobil kullanıcı aynı olmalı, değilse `UPLOAD_SESSION_ACCOUNT_MISMATCH` |
+| POST | `/upload-sessions/:id/complete` | mobil | Yüklenen eser ID'leriyle kapat |
+| DELETE | `/upload-sessions/:id` | web | İptal |
+
+**Kulüpler, davetler, üyeler**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/clubs` | Dizin: `?q=&city=&schoolType=` (yalnızca `active` + `public`) |
+| POST | `/clubs` | Oluştur (`CLUB_REQUIRES_APPROVAL=true` ise `pending`) |
+| GET / PATCH / DELETE | `/clubs/:slug` | Detay / ayarlar / sil (owner) |
+| POST | `/clubs/:slug/media/upload-url` | Logo/kapak |
+| GET | `/clubs/:slug/members` | Üye listesi |
+| PATCH / DELETE | `/clubs/:slug/members/:userId` | Rol değiştir / çıkar |
+| POST | `/clubs/:slug/transfer-ownership` | `{ toUserId }` |
+| POST | `/clubs/:slug/leave` | Ayrıl (owner önce devretmeli) |
+| GET / POST | `/clubs/:slug/invites` | Davet bağlantılarını listele / oluştur |
+| DELETE | `/clubs/:slug/invites/:id` | İptal |
+| GET | `/invites/:token` | Public önizleme: kulüp adı, logo, okul, üye sayısı, geçerli mi |
+| POST | `/invites/:token/accept` | Katıl (giriş gerekli) |
+| POST / GET | `/clubs/:slug/join-requests` | Katılma isteği gönder / listele |
+| PATCH | `/clubs/:slug/join-requests/:id` | Onayla / reddet |
+| GET / POST / DELETE | `/clubs/:slug/artworks` | Kulüp galerisi |
+
+**Paylaşımlar (magazin)**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/posts` | Magazin akışı: `?type=&clubId=&featured=&cursor=` |
+| GET | `/posts/:slug` | Detay (members görünürlüğü kontrolü) |
+| POST | `/clubs/:slug/posts` | Kulüp paylaşımı taslağı |
+| POST | `/editorial/posts` | Platform editoryal taslağı |
+| PATCH / DELETE | `/posts/:id` | Düzenle / sil |
+| POST | `/posts/:id/publish` · `/schedule` · `/unpublish` | Yayın kontrolü |
+| POST | `/posts/:id/media/upload-url` | Kapak + içerik görselleri |
+
+**Yarışmalar**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/competitions` | `?state=open|upcoming|past&clubId=` |
+| GET | `/competitions/:slug` | Detay |
+| POST | `/clubs/:slug/competitions` | Taslak |
+| PATCH | `/competitions/:id` | Düzenle (yayından sonra tarih/kurallar sınırlı değişir) |
+| POST | `/competitions/:id/publish` | Yayınla → otomatik `competition` paylaşımı |
+| POST | `/competitions/:id/entries` | `{ artworkId, statement }` |
+| DELETE | `/competitions/:id/entries/:entryId` | Geri çek (son tarihe kadar) |
+| GET | `/competitions/:id/entries` | `entriesVisibility`'ye göre |
+| POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + bildirim |
+
+**Diğer**
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/home` | Ana sayfa toplu verisi (duvar, manşet, açık yarışmalar, kulüp paylaşımları, yeni sanatçılar) — 60 sn önbellek |
+| GET | `/search?q=&type=` | Sanatçı, eser, kulüp |
+| GET | `/notifications` · POST `/notifications/read` | Bildirimler |
+| POST | `/reports` | Şikâyet |
+| * | `/admin/*` | Şikâyetler, kulüp onayı/doğrulama/askı, seçki, kullanıcı askısı |
+| GET | `/health` | Sağlık kontrolü (DB ping dahil) |
+
+---
+
+## §8 Kritik akışlar
+
+### 8.1 Kayıt → otomatik portfolyo
+1. Kullanıcı `/kayit`'ta e-posta/şifre veya "Google ile devam et" seçer. Kayıt formunda kullanım şartları + KVKK aydınlatma onayı ve "18 yaşından küçüğüm" beyanı vardır.
+2. Better Auth `databaseHooks.user.create.after` → tek transaction'da:
+   - `profiles` satırı: `firstName/lastName` Google'dan veya formdan; `username` = `slugify(ad + soyad)` → çakışırsa `efsunyilmaz`, `efsun.yilmaz`, `efsunyilmaz2`... Rezerve adlar (`admin`, `api`, `kesfet`, `magazin`, `kulupler`, `panel`, `giris`, `kayit`, `davet`, `m`, `u`, `ara`, `yardim`, `tuval`...) reddedilir.
+   - `portfolios` satırı: varsayılan blok verisi (Hero, Gallery, About, Contact; duvar `gesso`, asma `salon`).
+   - `consents` kayıtları.
+3. Hook başarısız olursa `GET /me` eksik profili tespit edip `ensureProfile()` ile oluşturur (idempotent).
+4. Google avatarı `profile.image` URL'si olarak kalmaz: `profile.import-avatar` işi görseli indirip kendi depolamamıza alır (kırık link olmaz).
+5. Yönlendirme: `/hosgeldin` → kullanıcı adını onayla, unvan yaz, avatar, duvar rengi seç → `/@kullaniciadi`. Portfolyo boşken boş durum: "İlk eserini telefonundan ekle" + QR.
+
+### 8.2 QR ile yükleme köprüsü
+```
+Web (masaüstü)                  API                         Mobil uygulama
+──────────────                  ───                         ──────────────
+"Eser ekle" ─► POST /upload-sessions
+             ◄─ {id, qrUrl, expiresAt}
+QR göster (qrUrl = https://<site>/m/yukle/<token>)
+2 sn'de bir GET /upload-sessions/:id
+                                                    Telefon kamerasıyla QR okunur
+                                                    → Universal/App Link uygulamayı açar
+                                                      (uygulama yoksa /m/yukle sayfası: indir)
+                                                    veya uygulama içi "Web'e bağlan" tarayıcısı
+                                POST /upload-sessions/claim {token} ◄─
+                                (aynı hesap mı? süresi dolmadı mı?)
+"Telefon bağlandı" ◄─ status=claimed
+                                                    Çek → düzenle → bilgiler
+                                POST /artworks/drafts {uploadSessionId} ◄─
+                                ─► presigned PUT URL'leri
+                                                    PUT dosyalar → depolama
+                                POST /artworks/:id/complete ◄─
+                                artwork.process işi (varyantlar)
+"İşleniyor… / Hazır" ◄─ artworkIds + status
+                                POST /upload-sessions/:id/complete ◄─
+Eser kartları portfolyoda belirir
+```
+Kurallar:
+- Token 256-bit rastgele, DB'de yalnızca SHA-256'sı. Tek kullanımlık claim. 10 dk içinde claim edilmezse `expired` (temizlik işi).
+- QR **giriş yetkisi vermez.** Mobilde oturum yoksa önce giriş istenir, sonra claim devam eder. Farklı hesapla açılırsa "Bu kod başka bir hesaba ait" + hesap değiştir seçeneği.
+- Web mobil tarayıcıda açıldıysa (UA + dokunmatik tespiti) QR yerine "Uygulamada aç" butonu (aynı link).
+- Polling basit ve güvenilir; ileride SSE'ye geçilebilir (Render Free WebSocket/SSE trafiğinde uyumaz ama polling'e gerek kalmaz — şimdilik gerek yok).
+
+### 8.3 Görsel işleme hattı (`artwork.process`)
+1. Mobil: dijitalleştirilmiş JPEG (uzun kenar ≤ 4096 px, kalite 0.92, sRGB) + isteğe bağlı orijinal kare. HEIC cihazda JPEG'e çevrilir.
+2. `POST /artworks/drafts`: tip beyaz listesi (`image/jpeg`, `image/png`), boyut ≤ 25 MB, piksel ≤ 40 MP. Presigned PUT: 10 dk geçerli, `Content-Type` imzaya dahil.
+3. `POST /complete`: `HeadObject` ile gerçek boyut ve tip kontrolü (R2 presigned POST boyut koşulu desteklemediği için kontrol burada). Uymuyorsa nesne silinir, `failed`.
+4. Worker (sharp, `limitInputPixels` açık): EXIF yönüne göre döndür → tüm metadata'yı sil → sRGB → varyantlar `w320, w640, w1280, w2048` × `avif, webp` (+ `og` 1200×630 JPEG, eser duvar renginde paspartu ile) → 100 px'ten thumbhash → baskın renk + 5 renkli palet → `artwork_assets` → `status=ready` → bildirim + upload session güncelle.
+5. Hata: 3 deneme (üstel geri çekilme), sonra `failed` + bildirim "Eser işlenemedi, tekrar dene".
+6. Görünürlük değişince `artwork.move-assets`: `private` eserlerin varyantları private bucket'ta tutulur ve sahibine kısa ömürlü imzalı URL ile gösterilir; `profile/public` varyantlar public bucket'ta.
+
+Depolama anahtarları (içerik hash'li → `Cache-Control: public, max-age=31536000, immutable`):
+```
+private: originals/{userId}/{artworkId}/{sha8}.jpg
+         raw/{artworkId}/frame-{n}.jpg            (Faz 9)
+public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
+         avatars/{userId}/{sha8}.webp
+         clubs/{clubId}/{logo|cover}-{sha8}.webp
+         posts/{postId}/{sha8}.webp
+```
+
+### 8.4 Kulüp oluşturma ve davet bağlantısı
+1. E-postası doğrulanmış kullanıcı `/kulupler/yeni`: ad, okul, okul türü, şehir, açıklama, katılım politikası. Oluşturan `owner` olur.
+2. `CLUB_REQUIRES_APPROVAL=true` ise kulüp `pending`: yönetim paneli çalışır, ama dizinde görünmez ve paylaşımları magazine düşmez. Platform admin `/admin/kulupler`'den onaylar (isteğe bağlı "doğrulanmış" rozeti).
+3. Admin `/kulupler/[slug]/yonetim/davetler` → "Davet bağlantısı oluştur": etiket, verilecek rol, son kullanma, kullanım limiti → `https://<site>/davet/<token>` + QR + kopyala.
+4. Davet sayfası: kulüp önizlemesi. Oturum yoksa "Katılmak için giriş yap" (callbackURL davet sayfasına döner; kayıt da olur). Oturum varsa **"Kulübe katıl"** butonu — otomatik katılım yok (açık onay, CSRF güvenli).
+5. `POST /invites/:token/accept` transaction: daveti `SELECT … FOR UPDATE` ile kilitle → iptal/süre/limit kontrolü → zaten üye/banlı mı → üyelik oluştur → `useCount++` → `memberCount++` → audit log → bildirim (davet sahibine).
+6. Mobilde aynı link uygulamada `davet/[token]` ekranını açar.
+
+### 8.5 Paylaşım yayınlama ve zamanlama
+- Tiptap editörü (web): başlık, özet, kapak, içerik (paragraf, başlık, liste, alıntı, görsel, bağlantı). 5 sn'de bir taslak otomatik kaydedilir.
+- Kayıtta `content` (JSON) → sunucuda HTML'e render → `sanitize-html` ile beyaz liste → `contentHtml`.
+- "Şimdi yayınla" veya "Zamanla" (`publishAt`). Zamanlama: pg-boss `post.publish` işi `startAfter: publishAt` + her dakika çalışan güvenlik ağı işi (`posts.sweep-scheduled`) vadesi geçmiş taslakları yayınlar.
+- Yayında: `visibility=public` ve kulüp `active` ise magazine düşer; `members` ise yalnızca kulüp sayfasında üyelere. Üyelere bildirim. Web önbelleği `revalidateTag` ile tazelenir (8.8).
+
+### 8.6 Yarışma yaşam döngüsü
+```
+draft ──publish──► published ──(submissionDeadline geçti)──► judging ──results──► results_published
+  │                   │  açık = startsAt ≤ şimdi < submissionDeadline
+  └──cancel──────────►└──cancel──► cancelled
+```
+- Yayınlanınca `competition` tipinde paylaşım otomatik oluşur (magazinde görünür).
+- Katılım: kullanıcı kendi `ready` eserlerinden seçer; eligibility, `allowedMedia`, `maxEntriesPerUser`, tarih kontrolü. Eser katılım sırasında silinemez (önce geri çekilmeli).
+- Son tarihten 24 saat önce katılımcılara ve (eligibility = club_members ise) katılmamış üyelere hatırlatma bildirimi.
+- Jüri ekranı: katılımları büyük görüntüleme, kısa liste işaretleme, sıra/ödül atama. Sonuç yayınlanınca `results` paylaşımı + kazanan eserlerde rozet + bildirim.
+- Halk oylaması Backlog'da (`judgingMode`).
+
+### 8.7 Ana sayfa ve magazin sıralaması (v1: basit ve açıklanabilir)
+- **Duvar (hero):** son 30 günde `featuredAt` olan public eserlerden en fazla 8 + son public eserlerden 16; sanatçı başına en fazla 2; günlük tohumlu karıştırma (her gün farklı, gün içinde sabit).
+- **Manşet:** en son `featuredAt` olan paylaşım; yoksa en son yayınlanan.
+- **Magazin listesi:** `pinnedUntil > now` olanlar önce, sonra `publishedAt desc`.
+- **Açık yarışmalar:** `submissionDeadline asc` (en yakın son tarih önce).
+- **Yeni sanatçılar:** son 14 günde ilk public eserini yayınlayan profiller.
+
+### 8.8 Önbellek ve tazeleme
+- Next 16 Cache Components: public sayfalar `"use cache"` + `cacheTag('artwork:{id}', 'profile:{username}', 'home', 'posts')` + `cacheLife('minutes')`.
+- API, ilgili değişikliklerde (yayın, görünürlük, profil, seçki) web'in `POST /internal/revalidate` ucuna (paylaşılan gizli anahtar) etiket listesi gönderir. Bu uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir.
+
+---
+
+## §9 Mobil uygulama yapısı (Expo Router)
+
+```
+apps/mobile/app/
+├─ _layout.tsx                  # providers (Query, Auth, Theme), fontlar, splash
+├─ (auth)/giris.tsx, kayit.tsx, hosgeldin.tsx
+├─ (tabs)/_layout.tsx           # 5 sekme
+│  ├─ index.tsx                 # Akış: duvar + magazin
+│  ├─ kesfet.tsx
+│  ├─ ekle.tsx                  # ortadaki büyük buton → yukle modalını açar
+│  ├─ kulupler.tsx              # kulüplerim + keşfet
+│  └─ profil.tsx                # kendi portfolyom
+├─ yukle/_layout.tsx            # modal stack
+│  ├─ index.tsx                 # kaynak seç: kamera / galeriden / web'e bağlan (QR tara)
+│  ├─ kamera.tsx                # rehberli çekim (Faz 9'da gelişir)
+│  ├─ duzenle.tsx               # köşe ayarı, döndür, önce/sonra
+│  ├─ bilgiler.tsx              # başlık, yıl, teknik, boyut, etiket, görünürlük
+│  └─ gonder.tsx                # ilerleme, yeniden dene
+├─ m/yukle/[token].tsx          # QR universal link hedefi → claim → yukle
+├─ davet/[token].tsx
+├─ u/[username].tsx · eser/[id].tsx · magazin/[slug].tsx · yarismalar/[slug].tsx
+├─ kulupler/[slug]/index.tsx, uyeler.tsx, yonetim/… (temel yönetim: paylaşım taslağı okuma, davet paylaş)
+└─ ayarlar/index.tsx, hesap.tsx, bildirimler.tsx
+```
+- Deep link'ler: özel şema `tuval://` (geliştirme) + Universal Links (iOS) / App Links (Android) `https://<site>/m/yukle/*`, `/davet/*`, `/@*`. Web `/.well-known/apple-app-site-association` ve `assetlinks.json` sunar (Faz 10'da gerçek değerler).
+- Yükleme kuyruğu: dosyalar uygulama belgeler klasörüne kopyalanır, kuyruk durumu kalıcı tutulur (MMKV/SecureStore değil, `expo-sqlite` veya `expo-file-system` JSON); uygulama kapanıp açılınca kaldığı yerden devam eder.
+- Monorepo: Expo'nun güncel monorepo rehberini uygula; pnpm ile sorun çıkarsa `.npmrc` içinde `node-linker=hoisted`.
+- Stil: `packages/tokens`'ın TS çıktısı. NativeWind'in Tailwind v4 uyumlu sürümü kurulumdan önce kontrol edilir; uyumsuzsa `StyleSheet` + token nesnesi kullanılır (token paketi sayesinde değişiklik ucuz).
+
+---
+
+## §10 Kimlik doğrulama detayları
+
+- Better Auth sunucusu `apps/api/src/auth/index.ts`; Hono'da `app.on(['GET','POST'], '/api/auth/*', c => auth.handler(c.req.raw))`.
+- `emailAndPassword: { enabled: true, requireEmailVerification: true }` · doğrulama ve şifre sıfırlama e-postaları (dev: Mailpit, prod: Resend).
+- `socialProviders.google`: web OAuth (redirect `…/api/auth/callback/google`) + mobil için ID-token girişi. Google her platform için ayrı Client ID verir; `clientId` dizi olarak (web, android, ios) tanımlanır.
+- Mobil v1: tarayıcı tabanlı `signIn.social` (Better Auth Expo eklentisi). v2: `@react-native-google-signin/google-signin` ile native hesap seçici → `signIn.social({ provider: 'google', idToken: { token } })`.
+- **iOS notu:** Uygulama Google ile giriş sunuyorsa App Store incelemesi "Sign in with Apple"ı da isteyebilir → Faz 10'da eklenir.
+- `trustedOrigins`: web origin'i, `tuval://`, geliştirmede `exp://`.
+- Cookie: `httpOnly`, `secure` (prod), `sameSite=lax`. Web'den API'ye aynı origin üzerinden gidildiği için üçüncü taraf cookie sorunu yoktur. Özel domain alınınca alternatif: `api.<domain>` + `crossSubDomainCookies`.
+- RSC'de oturum: sunucu tarafında gelen cookie'yi API'ye ileterek `GET /api/auth/get-session`. `proxy.ts` yalnızca cookie varlığına bakan iyimser yönlendirme yapar; asıl kontrol sayfa/layout ve API'dedir.
+- Platform rolleri `user.platformRole` ek alanında; rol değişikliği yalnızca admin ucu + audit log.
+
+---
+
+## §11 Güvenlik ve sağlamlık kontrol listesi
+
+- [ ] Her girdide Zod; her yanıtta çıktı şeması (fazla alan sızmaz).
+- [ ] Her service'te `assertCan`; matris testleri.
+- [ ] Rate limit: auth (Better Auth dahili), upload-url (kullanıcı başına 30/saat), invite accept (IP başına 10/dk), rapor (10/saat), arama (60/dk). Tek instance'ta bellek içi; çoklu instance'ta Postgres store.
+- [ ] CORS: yalnızca web origin'i. Hono `csrf()` (Origin kontrolü) yazma uçlarında. Mobil istekler Bearer/cookie + Origin muafiyeti Better Auth Expo eklentisiyle.
+- [ ] Güvenlik başlıkları: web'de CSP (görsel CDN ve R2 domain'i izinli), HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`; API'de Hono `secureHeaders()`.
+- [ ] Yükleme: tip beyaz listesi, HEAD ile boyut doğrulama, sharp ile yeniden kodlama (zararlı yük taşıyan dosyaları etkisizleştirir), `limitInputPixels`, EXIF/GPS silme.
+- [ ] HTML: Tiptap çıktısı sunucuda sanitize; istemcide `dangerouslySetInnerHTML` yalnızca sanitize edilmiş alanla.
+- [ ] Kaynak ID'leri tahmin edilemez; listelemeler görünürlük filtresiz dönmez; `members` paylaşımları ve `private` eserler testle korunur.
+- [ ] Sırlar yalnızca env'de; `env.ts` eksik değişkende uygulamayı başlatmaz.
+- [ ] Bağımlılık güncellemeleri: Dependabot/Renovate (ücretsiz); CI'da `pnpm audit --prod`.
+- [ ] Yedek: Neon'un kendi geri yükleme penceresine ek olarak GitHub Actions cron ile haftalık `pg_dump` → private R2.
+- [ ] Loglar: pino, istek ID'si, kullanıcı ID'si; e-posta/token/şifre loglanmaz.
+- [ ] Hesap silme uygulama içinden yapılabilir (Play Store ve App Store şartı).
+- [ ] 18 yaş altı beyanlı profiller: arama motorlarına `noindex`, şehir/okul alanları public'te gizli, iletişim linkleri varsayılan kapalı.
+
+---
+
+## §12 Gözlemlenebilirlik, test, CI
+
+- **Birim:** Vitest — `text.ts`, `permissions.ts`, portfolyo şema migrasyonları, service'ler.
+- **API entegrasyon:** Vitest + Hono `app.request()` + Docker Postgres test veritabanı (her test dosyası transaction içinde, sonunda rollback) + fabrika fonksiyonları.
+- **Web uçtan uca:** Playwright — kayıt → portfolyo oluştu; kulüp oluştur → davet → ikinci kullanıcı katılır; paylaşım zamanla → yayınlanır; QR oturumu oluşur ve süresi dolar; görünürlük `private` eser başkasına görünmez.
+- **Mobil:** Maestro akışları (giriş, yükleme) — isteğe bağlı ama önerilir.
+- **Görsel kontrol:** Playwright ekran görüntüleri (ana sayfa, portfolyo 3 asma düzeni, eser detay, magazin yazısı) 360 / 768 / 1440 px.
+- **CI (`.github/workflows/ci.yml`):** pnpm cache → lint → typecheck → test (postgres service container) → build web + api. Turborepo önbelleği.
+- **Prod:** Sentry (web, api, mobil), `/health` için ücretsiz uptime izleme (yalnızca izleme; uykuyu engellemek için ping atma).
+
+---
+
+## §13 Ortam değişkenleri (`.env.example`)
+
+```bash
+# --- ortak ---
+NODE_ENV=development
+APP_URL=http://localhost:3000            # web origin (QR ve e-posta linkleri buradan)
+API_URL=http://localhost:4000            # web sunucusunun API'ye iç adresi (rewrite hedefi)
+
+# --- api ---
+DATABASE_URL=postgres://tuval:tuval@localhost:5432/tuval
+BETTER_AUTH_SECRET=                      # openssl rand -base64 32
+BETTER_AUTH_URL=http://localhost:3000    # auth'un dışarıdan görünen adresi (web origin)
+GOOGLE_CLIENT_ID_WEB=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_CLIENT_ID_ANDROID=
+GOOGLE_CLIENT_ID_IOS=
+S3_ENDPOINT=http://localhost:9000        # MinIO; prod'da R2 endpoint
+S3_REGION=auto
+S3_ACCESS_KEY_ID=minio
+S3_SECRET_ACCESS_KEY=minio12345
+S3_BUCKET_PUBLIC=tuval-public
+S3_BUCKET_PRIVATE=tuval-private
+PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public
+SMTP_URL=smtp://localhost:1025           # Mailpit; prod'da RESEND_API_KEY
+RESEND_API_KEY=
+MAIL_FROM="Tuval <bildirim@example.com>"
+CLUB_REQUIRES_APPROVAL=true
+WORKER_INLINE=true                       # pg-boss worker API ile aynı süreçte (ücretsiz barındırmada tek servis)
+WEB_REVALIDATE_URL=http://localhost:3000/internal/revalidate
+REVALIDATE_SECRET=
+DIGITIZER_URL=http://localhost:8000      # Faz 9
+DIGITIZER_SECRET=
+SENTRY_DSN=
+
+# --- web ---
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public
+DEV_WEB_UPLOAD=false                     # yalnızca geliştirme: mobil hazır olana kadar web'den test yüklemesi
+
+# --- mobile (app.config.ts → extra) ---
+EXPO_PUBLIC_API_URL=http://192.168.x.x:4000   # telefonun erişebileceği LAN IP
+EXPO_PUBLIC_APP_URL=http://192.168.x.x:3000
+```
+
+---
+
+## §14 Lisans notları
+
+- **GSAP:** Tüm eklentileriyle ücretsiz, ticari kullanım dahil. Ancak standart lisansı, kullanıcıların kodsuz görsel animasyon oluşturduğu ve Webflow ile rekabet edebilecek araçlarda kullanım için ayrı izin istiyor. Bu yüzden: GSAP yalnızca platformun kendi sayfalarında; kullanıcının düzenlediği portfolyo/editör tarafında Motion (MIT). Editör geliştirmeden önce güncel lisans metni tekrar okunur.
+- **Puck** (Backlog editörü, paket adı `@puckeditor/core`): MIT.
+- **Fontlar:** Google Fonts / OFL. Kendi sunucundan servis et (`next/font`).
+- **Seed görselleri:** yalnızca kamu malı / CC0 eserler (Art Institute of Chicago API `is_public_domain=true`, The Met Open Access, Rijksmuseum) ve arayüz fotoğrafları için Unsplash/Pexels. Her seed kaydında kaynak ve lisans alanı tutulur; yayın öncesi seed içerik kaldırılır veya "örnek" olarak etiketlenir. Sahte sanatçılar açıkça kurgusal olur; gerçek kişi fotoğrafı kullanılmaz.
+
+---
+
+## §15 KVKK ve içerik politikası (hukuki danışmanlık değildir)
+
+- Aydınlatma metni, açık rıza (özellikle sunucuların yurt dışında olması nedeniyle yurt dışına aktarım), çerez politikası, kullanım şartları. Yayından önce bir hukukçuya okut.
+- **18 yaş altı:** okul kulüpleri reşit olmayan kullanıcı getirebilir. Kayıtta yaş beyanı; 18 altı için veli onayı beyanı (`consents.guardian`), §11'deki koruyucu varsayılanlar. Kesin süreç hukukçuyla netleştirilir.
+- **Telif:** eserin hakları sanatçıda kalır; platform yalnızca sergileme için münhasır olmayan izin alır. "Telif ihlali" şikâyet nedeni ve hızlı kaldırma süreci.
+- **Moderasyon v1:** şikâyet → admin kuyruğu → gizle/kaldır/askıya al + audit log. Backlog: açık kaynak NSFW sınıflandırıcıyla ön tarama.
+- **Veri hakları:** dışa aktarma (`/me/export`), hesap silme (30 gün bekleme, sonra kalıcı silme + depolama temizliği).

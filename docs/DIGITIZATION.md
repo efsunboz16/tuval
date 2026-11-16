@@ -1,0 +1,170 @@
+# Dijitalleştirme katmanı
+
+Telefonla çekilmiş bir eser fotoğrafını; düz, dikdörtgen, renkleri aslına sadık, yüksek çözünürlüklü bir dijital görsele dönüştüren katman. ROADMAP'te Faz 9; ama Faz 8'deki mobil yükleme akışı buradaki arayüze göre kurulur ki sonradan değiştirmek gerekmesin.
+
+**Temel ilke:** Otomatik düzeltme asla eserin kendisini "güzelleştirmez". Amaç fotoğraf hatalarını geri almak; fırça izi, kâğıt dokusu, bilinçli renk geçişleri korunur. Orijinal her zaman saklanır, tüm ayarlar parametre olarak kaydedilir (yeniden işlenebilir, geri alınabilir).
+
+---
+
+## §1 Kapsam
+
+| Kapsamda (v1–v3) | Kapsam dışı (şimdilik) |
+|---|---|
+| Kâğıt, karton, tuval üzerindeki 2B eserler | Heykel, seramik, 3B eserler |
+| Çerçeveli veya çerçevesiz | Tek kareye sığmayan büyük duvar resimleri (Backlog: parça birleştirme) |
+| Mat ve yarı parlak yüzeyler; parlak vernik/cam (uyarı + çoklu kare ile) | Profesyonel reprodüksiyon kalitesi garantisi |
+
+---
+
+## §2 Hata kaynakları
+
+| Sorun | Belirti | Çözüm katmanı |
+|---|---|---|
+| Perspektif / keystone | Dikdörtgen eser yamuk görünür | Köşe tespiti + homografi |
+| Yanlış en-boy oranı | Düzeltilmiş eser basık/uzun | Kullanıcının girdiği fiziksel boyut (yükseklik × genişlik) veya kamera geometrisinden tahmin |
+| Lens bozulması | Kenarlarda bükülme | Çoğu telefon düzeltiyor; gerekirse hafif radyal düzeltme |
+| Düzensiz aydınlatma | Bir köşe karanlık, vinyet | Eser çevresindeki duvar/masadan ışık alanı modeli |
+| Renk kayması | Sarı lamba, mavi gölge | Beyaz dengesi: kalibrasyon kartı > kâğıt kenarı > gri-dünya |
+| Parlama (specular) | Vernik/camda beyaz lekeler | Uyarı + farklı açıdan çoklu kare birleştirme |
+| Gölge | Telefonun/elin gölgesi | Çekim rehberi; ışık alanı modeli kısmen düzeltir |
+| Bulanıklık | Titreme, odak kaçması | Laplasyen varyansı ile tespit, otomatik tekrar çekim |
+| Gürültü | Düşük ışık | Hafif, doku koruyan gürültü azaltma |
+| Telefonun kendi işlemesi | Aşırı HDR, keskinleştirme, "sahne iyileştirme" | Mümkünse bu modları kapalı çekim; RAW desteği araştırması |
+| Arka plan / çerçeve | Eser dışı alan karede | Kırpma; çerçeve dahil/hariç seçeneği |
+
+---
+
+## §3 Çekim rehberi (en büyük kazanç burada)
+
+Kötü fotoğrafı sonradan düzeltmek, iyi fotoğraf çektirmekten her zaman daha zordur. Kamera ekranı (`apps/mobile/app/yukle/kamera.tsx`):
+
+1. **Canlı köşe tespiti:** eserin dört köşesi kadmiyum tutamaçlarla gösterilir (v1: periyodik kare analizi; v2: VisionCamera frame processor + OpenCV ile gerçek zamanlı).
+2. **Düzlük göstergesi:** `expo-sensors` DeviceMotion ile telefon eserle paralel mi? Duvardaki eser için telefon dik, masadaki için yatay. Sapma > 5° ise uyarı.
+3. **Uzaklık ipucu:** eser kadrajın %70–90'ını kaplamalı.
+4. **Kalite kontrolleri (çekmeden önce):** bulanıklık (Laplasyen varyansı eşiği), patlamış parlak alan yüzdesi, karanlık pozlama.
+5. **Otomatik çekim:** köşeler 600 ms sabit ve kontroller geçerse otomatik çekim (manuel buton her zaman var).
+6. **Patlama çekimi:** 3 kare (v2'de parlama için hafif farklı açılardan, kullanıcıya "telefonu hafifçe sağa kaydır" yönlendirmesi).
+7. **Işık ipuçları (ilk kullanımda kısa rehber):** flaşı kapat; pencere ışığı veya dağınık ışık; doğrudan lamba altında çekme; parlak yüzeyde ışığa göre hafif açı.
+8. **İsteğe bağlı kalibrasyon kartı:** eserin yanına konan gri kart veya renk referans kartı (ColorChecker). Varsa renk düzeltmesi çok daha doğru olur. Yazdırılabilir platform kartı yalnızca gri tonlu yamalarla (yazıcı renkleri güvenilmez).
+
+Kamera ayarları: en yüksek çözünürlüklü fotoğraf formatı, kalite öncelikli; destekleniyorsa pozlama/odak kilidi ve HDR kapalı. RAW (DNG) desteği cihaza bağlıdır → araştırma maddesi.
+
+---
+
+## §4 İşlem hattı
+
+Her aşama girdisini, çıktısını ve parametrelerini `digitization` JSON'una yazar.
+
+```
+S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Aydınlatma düzleştirme
+   ─► S4 Renk / beyaz dengesi ─► S5 Parlama ─► S6 Gürültü + keskinlik ─► S7 Çıktı ─► S8 Kalite skoru
+```
+
+**S0 — Ingest:** decode, EXIF yönü, orijinali private depoya yaz, doğrusal (linear) RGB float'a çevir (sRGB gama çözülür). Renk işlemleri doğrusal uzayda yapılır.
+
+**S1 — Eser sınırı tespiti**
+- Klasik (v1): küçült → bilateral filtre → Canny + morfolojik kapama → `findContours` → `approxPolyDP` ile en büyük dışbükey dörtgen; olmazsa LSD çizgi segmentleri + Hough + dörtgen puanlama (alan, dik açıya yakınlık, kenar gücü).
+- ML (v3): hafif bir segmentasyon modeli (ör. MobileNet tabanlı U-Net/DeepLab, belge hizalama modelleri veya merkez noktası ipucuyla MobileSAM) → maske → en iyi uyan dörtgen.
+- **Kullanıcı her zaman köşeleri düzeltebilir** (düzenle ekranı, Skia ile büyüteçli tutamaçlar).
+
+**S2 — Perspektif düzeltme**
+- `getPerspectiveTransform` + `warpPerspective` (Lanczos).
+- En-boy oranı önceliği: (1) kullanıcının girdiği `heightCm × widthCm`, (2) kamera iç parametreleriyle dörtgenden oran tahmini (beyaz tahta tarama yöntemi), (3) dörtgen kenar ortalamaları.
+- Bu yüzden boyut alanı yükleme formunda "boyutu biliyorsan gir, düzeltme daha doğru olur" diye istenir.
+
+**S3 — Aydınlatma düzleştirme**
+- Eserin içeriğinden ışık tahmin etmek tehlikelidir (eserdeki bilinçli koyu alanlar "gölge" sanılır). Bunun yerine **eserin hemen çevresindeki duvar/masa pikselleri** kullanılır: dörtgenin dışındaki şeritten parlaklık örnekleri → 2B düşük dereceli polinom yüzey uydur → eserin içine ekstrapole et → bölerek düzleştir.
+- Güç sınırlı (varsayılan %60), kullanıcıda aç/kapa. Çevre çok karışıksa (desenli masa) aşama atlanır ve skor notuna yazılır.
+
+**S4 — Renk ve beyaz dengesi** (öncelik sırası)
+1. Kalibrasyon kartı bulunduysa (ör. `colour-checker-detection`): doğrusal RGB'de en küçük kareler ile 3×3 renk düzeltme matrisi.
+2. Eserin boş kâğıt kenarı veya paspartu varsa: o bölgeyi nötr kabul eden beyaz nokta.
+3. Yoksa: yalnızca nötre yakın piksellerle kısıtlı gri-dünya, sınırlı güçte.
+- Doygunluk asla artırılmaz. Çıktı sRGB + gömülü ICC profili (Display P3 Backlog).
+
+**S5 — Parlama**
+- Tespit: yüksek parlaklık + düşük doygunluk + patlamış kanallar → bağlantılı bölgeler → alan yüzdesi.
+- v1: alan > eşik ise "Sol üstte parlama var, ışığa göre biraz açıyla tekrar çek" uyarısı.
+- v2: çoklu kare birleştirme — kareleri düzeltilmiş referansa hizala (ORB/AKAZE + homografi, ardından ECC ince hizalama); yansıma bakış açısıyla yer değiştirir, eserin kendisi değiştirmez → parlama bölgelerinde piksel bazında kareler arası minimum/medyan parlaklık → Laplasyen piramit ile kenarsız harmanlama.
+- v3: öğrenilmiş yansıma giderme modeli (yalnızca çoklu kare yetmediğinde).
+
+**S6 — Gürültü ve keskinlik:** düşük güçlü `fastNlMeansDenoisingColored` veya bilateral; küçük yarıçaplı unsharp mask, hale kontrolü. Doku (fırça izi, kâğıt lifi) içeriktir — agresif yumuşatma yok.
+
+**S7 — Çıktı:** isteğe bağlı kenar kırpma; uzun kenar ≤ 4096 px JPEG kalite 92 (arşiv için ≤ 6000 px, Backlog), sRGB. `digitization` JSON'una: pipeline sürümü, köşeler, oran kaynağı, her aşamanın parametresi ve süresi.
+
+**S8 — Kalite skoru (0–100):** keskinlik, parlama alanı, pozlama kırpılması, köşe güveni, hizalama artığı. Skor < 60 ise somut ipucuyla yeniden çekim önerilir. Skor kullanıcıya rakam olarak değil "İyi / Tekrar çekmeyi düşün" ve ipucu olarak gösterilir.
+
+---
+
+## §5 Nerede çalışır
+
+| Seçenek | Artı | Eksi |
+|---|---|---|
+| A — Tamamen cihazda | Çevrimdışı, sunucu maliyeti yok, hızlı önizleme | Cihaz performansı değişken, karmaşık algoritmalar (çoklu kare) zor |
+| B — Tamamen sunucuda (Python) | OpenCV/NumPy ekosistemi, kolay iterasyon, ölçüm düzeniyle aynı kod | Ağ gecikmesi, ücretsiz barındırma CPU'su sınırlı |
+| **C — Hibrit (önerilen)** | Canlı köşe tespiti ve basit düzeltme cihazda; ağır işler (çoklu kare, ışık, renk) sunucuda | İki uygulama bakımı |
+
+Hibrit akış:
+```
+Mobil: rehberli çekim → 1–3 ham kare + cihazın köşe önerisi
+  → POST /artworks/drafts (raw_frame varlıkları, private)
+  → API: digitize.run işi → Digitizer (FastAPI) presigned GET ile kareleri alır
+  → işlem → sonuç presigned PUT ile depoya, parametreler + skor API'ye
+  → Mobil: önce/sonra karşılaştırma, köşe ayarı, "otomatik iyileştirme" aç/kapa
+  → onay → normal artwork.process hattı (varyantlar)
+Çevrimdışı/sunucu yoksa: cihazda yalnızca S1+S2 (köşe + perspektif) ile devam.
+```
+
+Digitizer servis sözleşmesi:
+```
+POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, DIGITIZER_SECRET))
+{
+  "artworkId": "…",
+  "frames": ["<presigned GET>", "..."],
+  "hints": { "corners": [[x,y]×4] | null, "physicalSize": { "h": 42, "w": 30 } | null,
+             "surface": "paper|canvas|glass", "calibrationCard": true|false },
+  "output": { "putUrl": "<presigned PUT>", "maxLongEdge": 4096 }
+}
+→ 200 { "corners": [...], "aspectSource": "user|camera|quad", "params": {...},
+        "quality": { "score": 78, "issues": [{ "code": "GLARE", "region": [...], "tip": "..." }] },
+        "timingsMs": { "S1": 120, ... }, "pipelineVersion": "2.0.0" }
+```
+Barındırma: geliştirmede lokal (`uvicorn`, port 8000); yayında ücretsiz CPU seçenekleri (Hugging Face Spaces, Render) veya API ile aynı VPS. ML eğitimi lokal NVIDIA GPU'da yapılabilir (RTX 50 serisi için CUDA 12.8+ destekli PyTorch sürümü gerekir); çıkarım için model ONNX'e çevrilir.
+
+---
+
+## §6 Ölçüm düzeni (`apps/digitizer/eval/`)
+
+"En hatasız" iddiasını sayıyla takip etmek için:
+
+- **Veri seti:** 50–100 eser × farklı koşullar (pencere ışığı, lamba, gölge, farklı telefonlar, çerçeveli/çerçevesiz). A4/A3'e kadar kâğıt eserler için **düz yataklı tarayıcı taraması = referans görüntü**. Büyük eserlerde ColorChecker'lı referans çekim.
+- **Etiketler:** elle işaretlenmiş köşeler, fiziksel boyut, yüzey tipi.
+- **Metrikler:**
+  - Köşe hatası (köşegenin yüzdesi olarak ortalama piksel)
+  - Referansa hizaladıktan sonra SSIM ve LPIPS
+  - Renk doğruluğu: CIEDE2000 ΔE ortalama ve 95. yüzdelik (kart yamaları veya eşleşen bölgeler)
+  - Parlama alanı yüzdesi (önce/sonra)
+  - İşlem süresi (cihazda / sunucuda)
+  - Ürün metriği: kullanıcının otomatik sonucu kabul oranı, köşe düzeltme oranı
+- **Kural:** pipeline değişikliği ancak ölçüm raporu önceki sürümden kötü değilse birleştirilir. `eval/reports/{tarih}-{sürüm}.md`.
+- Bu düzen ileride akademik bir çalışma veya proje başvurusu için de temel olur.
+
+---
+
+## §7 Sürüm planı
+
+| Sürüm | Faz | İçerik | Çıkış ölçütü |
+|---|---|---|---|
+| **v0 — temel** | Faz 8 | Düz çekim veya galeriden seçim + elle 4 köşe + perspektif düzeltme (cihazda) + döndür. Karşılaştırma için sistem belge tarayıcısı (`expo-camera` `scanDocumentAsync`, güncel SDK'da; ya da `react-native-document-scanner-plugin`) deneysel seçenek olarak. **Not:** belge tarayıcıları metin belgeleri için temizlik/filtre uygulayabilir; renkli eserlerde renk sadakati ölçülmeden varsayılan yapılmaz | Akış uçtan uca çalışıyor |
+| **v1 — sunucu klasik** | Faz 9.1–9.4 | Rehberli kamera, S1–S4, S6–S8 Python'da, önce/sonra ekranı | Ölçüm setinde köşe hatası < %1, ΔE ort. referans çekime göre belirgin iyileşme |
+| **v2 — canlı + çoklu kare** | Faz 9.5–9.6 | VisionCamera + fast-opencv ile gerçek zamanlı köşe; otomatik çekim; çoklu kare parlama giderme; kalibrasyon kartı | Parlama alanında belirgin azalma, otomatik kabul oranı artışı |
+| **v3 — ML** | Faz 9.7 | Segmentasyon modeli, öğrenilmiş beyaz dengesi, gerekirse yansıma giderme; cihazda ONNX/TFLite | Klasik yöntemin başarısız olduğu vakalarda iyileşme |
+
+---
+
+## §8 Kütüphaneler
+
+**Mobil:** `react-native-vision-camera` (frame processor), `react-native-fast-opencv`, `@shopify/react-native-skia` (köşe tutamaçları, önizleme, önce/sonra), `expo-sensors`, `expo-image-manipulator` (v0 kırp/döndür), `react-native-worklets-core` (VisionCamera'nın gerektirdiği sürüm), `react-native-fast-tflite` veya ONNX Runtime Mobile (v3).
+**Python:** `opencv-python-headless`, `numpy`, `scikit-image`, `colour-science`, `colour-checker-detection`, `fastapi`, `uvicorn`, `onnxruntime`, `pytest`; ölçüm için `lpips` (PyTorch).
+
+Hepsinin güncel sürümü ve Expo SDK uyumluluğu kurulumdan önce kontrol edilir.

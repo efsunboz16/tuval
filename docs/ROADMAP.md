@@ -1,0 +1,305 @@
+# Tuval — Yol haritası
+
+Sanat portfolyosu, genel galeri, magazin ve okul kulüpleri platformu. Web + mobil + ortak backend + fotoğraftan dijital esere dönüştürme katmanı.
+
+Sıra kullanıcının isteğine göre: **önce web sitesi (backend dahil) → sonra mobil uygulama → en son dijitalleştirme katmanı.** Mobil ve dijitalleştirme için gereken backend sözleşmeleri baştan doğru kurulur ki sonradan yıkım olmasın.
+
+---
+
+## 0. Bu kit nasıl kullanılır (VS Code + Claude Code)
+
+1. Boş bir klasör aç, bu kitin içeriğini köküne kopyala: `CLAUDE.md`, `docs/`, `.claude/`.
+2. `git init`, GitHub'da private repo oluştur, ilk commit.
+3. VS Code'da Claude Code eklentisini aç. `CLAUDE.md` her oturumda otomatik okunur.
+4. Referans site ekran görüntülerini `docs/design/refs/` içine koy ve `DESIGN.md §10` tablosunu doldur (UI fazından, yani Faz 3'ten önce).
+5. Her görev için:
+   - `/siradaki-gorev` yaz (veya belirli görev için `/siradaki-gorev 2.3`). Claude planı sunar → sen onaylarsın → uygular → test eder → kutuyu işaretler.
+   - Bitince `/gozden-gecir` ile değişiklikleri kurallara göre denetlet.
+   - Commit'i kontrol edip onayla.
+6. İpuçları:
+   - Büyük görevlerde önce plan modunu kullan (Shift+Tab).
+   - Görevler arasında `/clear` ile bağlamı temizle; ilerleme bu dosyada ve git'te kalır.
+   - Bir şey kafana yatmazsa "neden?" diye sor; kararları değiştirmek için önce ilgili dokümanı güncellet.
+   - Her fazın sonunda çalışan bir şey olmalı. Faz bitmeden sonrakine geçme.
+
+**Geliştirme ortamı (Windows):** Node.js LTS, pnpm (`corepack enable`), Docker Desktop (WSL2 altyapısı), Git, Android Studio (emülatör + SDK) veya USB hata ayıklamalı Android telefon, Python 3.12 (Faz 9). iOS için Mac gerekmez: EAS bulut derlemesi kullanılır, ama cihaza kurmak için Apple Developer hesabı gerekir → Android-first.
+
+---
+
+## 1. Ürün özeti
+
+| Rol | Ne yapar |
+|---|---|
+| Ziyaretçi | Ana sayfadaki duvarı, magazini, public portfolyoları, kulüp sayfalarını gezer |
+| Sanatçı (kayıtlı kullanıcı) | Otomatik oluşan portfolyosunu düzenler; mobil uygulamayla eser ekler; eserin görünürlüğünü seçer; kulüplere katılır; yarışmalara katılır |
+| Kulüp üyesi | Kulübün üyelere özel paylaşımlarını görür; kulüp galerisine eser ekler |
+| Kulüp editörü | Duyuru, haber, etkinlik paylaşımı yazar ve yayınlar |
+| Kulüp yöneticisi / sahibi | Yukarıdakiler + yarışma düzenler, jüri yapar, davet bağlantısı üretir, üyeleri yönetir |
+| Platform editörü | Platform magazinine yazı yazar, eserleri ve paylaşımları seçkiye alır |
+| Platform admini | Kulüp onayı, şikâyetler, kullanıcı askısı |
+
+Yetki matrisi: `ARCHITECTURE.md §6`.
+
+---
+
+## 2. Kapsam
+
+**v1 (ilk yayın) içinde**
+- Google ile giriş, e-posta/şifre ile kayıt (doğrulama + şifre sıfırlama)
+- Kayıtta otomatik portfolyo; profil (fotoğraf, ad soyad, unvan, bio, linkler)
+- Portfolyo görünüm ayarları: duvar rengi, asma düzeni (salon / göz hizası / ızgara), künye stili, blokları göster/gizle/sırala, eser sırası
+- Eser detay sayfası, beğeni
+- Ana sayfa: duvar (public eserler) + magazin + açık yarışmalar + kulüplerden + yeni sanatçılar
+- Keşfet (filtreli galeri), magazin listesi ve yazı sayfası, arama
+- Kulüp oluşturma (onay akışıyla), davet bağlantıları, katılma isteği, üye/rol yönetimi
+- Kulüp paylaşımları: taslak, zamanlama, yayın, üyelere özel
+- Yarışmalar: oluşturma, katılım, jüri, sonuç yayını
+- Web'de QR ile mobil yükleme köprüsü
+- Mobil uygulama: giriş, akış, keşfet, portfolyom, eser yükleme (v0 dijitalleştirme), QR, kulüpler, davet
+- Uygulama içi bildirimler, şikâyet ve temel admin paneli
+- KVKK/yasal sayfalar, hesap silme
+
+**v1 dışında (bkz. Backlog bölümü)**
+- Sürükle-bırak serbest portfolyo editörü (veri modeli şimdiden hazır)
+- Satış / pazar yeri, yorumlar, takip, halk oylaması, alt alan adlı portfolyolar, AR ile "duvarında gör"
+
+---
+
+## 3. Faz özeti
+
+| Faz | Hedef | Çıktı | Boyut |
+|---|---|---|---|
+| 0 | Hazırlık | Hesaplar, araçlar, repo | S |
+| 1 | Monorepo ve altyapı | `pnpm dev` ile web + api ayakta, CI yeşil | M |
+| 2 | Kimlik ve otomatik portfolyo | Kayıt/giriş, profil + portfolyo otomatik oluşuyor | M |
+| 3 | Tasarım sistemi ve web kabuğu | Token'lar, temel bileşenler, sanat bileşenleri, seed verisi | L |
+| 4 | Eser hattı ve portfolyo sayfası | Görsel işleme, `/@kullanici`, eser detayı, portfolyo ayarları | L |
+| 5 | Ana sayfa, keşfet, magazin, arama | Platformun public yüzü tamam | L |
+| 6 | Kulüpler, paylaşımlar, yarışmalar | Kulüp yaşam döngüsü + yönetim panelleri + admin | XL |
+| 7 | QR yükleme köprüsü (web + API) | Web'den başlatılan mobil yükleme sözleşmesi hazır | S |
+| 8 | Mobil uygulama | Android'de uçtan uca kullanılabilir uygulama | XL |
+| 9 | Dijitalleştirme katmanı | Rehberli çekim + sunucu pipeline + ölçüm düzeni | XL |
+| 10 | Yayına alma ve kalite | Prod ortamı, izleme, yasal, mağaza hazırlığı | M |
+
+---
+
+## Faz 0 — Hazırlık
+
+- [x] **0.1 Araçlar:** Node LTS, pnpm, Docker Desktop, Git, VS Code + Claude Code, Android Studio. `node -v`, `pnpm -v`, `docker compose version` çalışıyor.
+- [x] **0.2 Repo:** klasör + kit dosyaları + `git init` + GitHub private repo + `.gitignore` (node, next, expo, python, `.env*` hariç `.env.example`).
+- [ ] **0.3 Google OAuth:** Google Cloud'da proje → OAuth onay ekranı (External, test kullanıcısı olarak kendi hesabın) → **Web** Client ID. Yetkili JavaScript kaynağı `http://localhost:3000`, yönlendirme URI'si `http://localhost:3000/api/auth/callback/google`. Android/iOS Client ID'leri Faz 8'de.
+- [ ] **0.4 Hesaplar (şimdi aç, sonra kullan):** Expo, GitHub. Faz 10'a kadar bekleyebilir: Neon, Cloudflare (R2), Resend, Sentry, Vercel, Render.
+- [ ] **0.5 Tasarım referansları:** `docs/design/refs/` + `DESIGN.md §10` tablosu.
+
+---
+
+## Faz 1 — Monorepo ve altyapı
+Okunacak: `ARCHITECTURE.md §1, §4, §12, §13`
+
+- [ ] **1.1 Monorepo iskeleti** — pnpm workspace, Turborepo (`dev`, `build`, `lint`, `typecheck`, `test` görevleri), `packages/config` (tsconfig strict + paylaşılan eslint flat config + prettier).
+  - Kabul: `pnpm lint`, `pnpm typecheck` boş paketlerde geçiyor.
+- [ ] **1.2 Docker Compose** — postgres (güncel sürüm), minio + bucket oluşturma (`tuval-public` anonim okumalı, `tuval-private` kapalı), mailpit. Sağlık kontrolleri.
+  - Kabul: `docker compose up -d` sonrası MinIO konsolu ve Mailpit arayüzü açılıyor, bucket'lar mevcut.
+- [ ] **1.3 API iskeleti** — Hono + `@hono/node-server`, `@hono/zod-openapi`, `env.ts` (Zod, eksik env'de çöker), pino logger + istek ID'si, merkezi hata yakalayıcı (`ARCHITECTURE` hata formatı), `secureHeaders`, CORS, `/api/v1/health`, `/api/docs` (Scalar), `export type AppType`.
+  - Kabul: `curl localhost:4000/api/v1/health` → `{ ok: true, db: "up" }`; `/api/docs` açılıyor.
+- [ ] **1.4 Drizzle** — bağlantı, `drizzle.config.ts`, `db:generate|migrate|seed|studio` scriptleri, ilk boş migration, test veritabanı yardımcısı (transaction + rollback).
+- [ ] **1.5 `packages/shared`** — `errors.ts` (hata kodları), `text.ts` (Türkçe `normalize`, `slugify`, `shortId`), Zod şema klasörü. `text.ts` için kapsamlı testler (`"Işık Çağı" → "isik-cagi"`, `"İSTANBUL" → "istanbul"`).
+- [ ] **1.6 Web iskeleti** — Next.js 16 App Router, Tailwind v4, shadcn/ui kurulumu, next-intl (`tr`), `<html lang="tr">`, `next.config.ts` içinde `/api/:path*` → `API_URL` rewrite + güvenlik başlıkları, tipli API istemcisi (`lib/api.ts`, `hc<AppType>`).
+  - Kabul: tarayıcıda `localhost:3000/api/v1/health` (web origin üzerinden) çalışıyor.
+- [ ] **1.7 CI** — GitHub Actions: pnpm cache, lint, typecheck, test (postgres service container), build. Dependabot.
+  - Kabul: PR'da CI yeşil.
+
+> **Faz 1 promptu:** "Faz 1'i görev görev uygulayacağız. Önce 1.1 için plan sun. CLAUDE.md ve ARCHITECTURE.md §4'teki klasör yapısına birebir uy; paket adları `@tuval/*`. Her paketin güncel kararlı sürümünü kullan ve kurmadan önce sürümleri bana listele."
+
+---
+
+## Faz 2 — Kimlik ve otomatik portfolyo
+Okunacak: `ARCHITECTURE.md §5.1–5.3, §8.1, §10`, `DESIGN.md §8`
+
+- [ ] **2.1 Better Auth** — Drizzle adapter, şema üretimi + migration, e-posta/şifre (doğrulama zorunlu, Mailpit'e e-posta), Google sağlayıcı, `user` ek alanları (`platformRole`, `status`), Hono'ya bağlama, `trustedOrigins`.
+  - Kabul: Mailpit'te doğrulama e-postası görünüyor; Google ile giriş lokal çalışıyor.
+- [ ] **2.2 Profil + portfolyo tabloları ve otomatik oluşturma** — `profiles`, `portfolios`, `consents` şemaları; `user.create.after` hook'u; kullanıcı adı üretici + rezerve liste; `ensureProfile()`; varsayılan portfolyo blok verisi (`packages/shared/src/portfolio/` şemaları + `defaultPortfolio()` + `migratePortfolio()` iskeleti).
+  - Kabul: yeni kayıt → profil ve portfolyo satırı var; "Efsun Yılmaz" iki kez kaydolursa ikincisi `efsunyilmaz2` gibi benzersiz; rezerve adlar reddediliyor (testli).
+- [ ] **2.3 `/me` ve profil uçları** — `GET /me`, `PATCH /me/profile`, `GET /me/username-available`, `PATCH /me/username` (30 gün kuralı). `permissions.ts` iskeleti + testleri.
+- [ ] **2.4 Web auth sayfaları** — `/giris`, `/kayit` (onay kutuları: kullanım şartları + KVKK aydınlatma, 18 yaş altı beyanı), `/sifre-sifirla`, `/eposta-dogrula`; "Google ile devam et"; hatalar `DESIGN.md §8` diline uygun. Geçici sade stil (Faz 3'te giydirilecek).
+- [ ] **2.5 Oturum ve koruma** — RSC'de oturum okuma yardımcısı, `proxy.ts` (iyimser yönlendirme + `/@username` → `/u/username` rewrite), giriş gerektiren layout'lar, kullanıcı menüsü, çıkış.
+- [ ] **2.6 Karşılama akışı** — `/hosgeldin`: kullanıcı adı onayı (canlı uygunluk), unvan, avatar yükleme (presigned, `POST /me/media/upload-url`), duvar rengi seçimi → `/@kullaniciadi`.
+  - Faz kabulü (Playwright): kayıt → e-posta doğrula → karşılama → kendi boş portfolyo sayfasını görüyor.
+
+> **Faz 2 promptu:** "Faz 2.1'den başla. Better Auth'un güncel dokümanını kontrol et (Hono ve Drizzle entegrasyonu, Expo eklentisinin sunucu tarafı gereksinimleri). Mobil Faz 8'de gelecek; şimdiden `trustedOrigins` ve Expo eklentisi için gereken sunucu ayarlarını hazır tut ama mobil kodu yazma."
+
+---
+
+## Faz 3 — Tasarım sistemi ve web kabuğu
+Okunacak: `DESIGN.md` tamamı, `docs/design/refs/`
+
+- [ ] **3.0 Referans revizyonu** — refs klasörü doluysa DESIGN.md'yi referanslara göre revize et; çelişkileri listele, kullanıcı onayıyla güncelle.
+- [ ] **3.1 `packages/tokens`** — renkler, duvar renkleri, tipografi ölçeği, boşluk, yarıçap, hareket token'ları → CSS değişkenleri (Tailwind v4 `@theme`) + TS nesnesi (mobil). Kontrast testi (`contrast.test.ts`: tüm duvar/metin çiftleri AA).
+- [ ] **3.2 Fontlar ve tipografi** — Schibsted Grotesk + Newsreader (`next/font`, `latin-ext`), tipografi yardımcı sınıfları/bileşenleri.
+- [ ] **3.3 Temel bileşenler** — shadcn bileşenlerini token'lara göre özelleştir: Button, Input, Textarea, Select, Checkbox, Switch, Dialog, Sheet, Tabs, Toast, Avatar, Badge, Tooltip, DropdownMenu, Skeleton, EmptyState.
+- [ ] **3.4 Kabuk** — Header (masaüstü + mobil menü), footer, panel layout'u, sayfa geçiş altyapısı (duvar rengi geçişi, View Transitions), Lenis (yalnızca izinli sayfalarda), reduced-motion yardımcıları.
+- [ ] **3.5 Sanat bileşenleri** — `ArtworkImage` (thumbhash + srcset + özel loader), `WallLabel`, `SalonWall`, `LineHang`, `GridHang`, `Lightbox` (zoom/pan, klavye, odak tuzağı).
+- [ ] **3.6 Seed verisi** — kamu malı eserlerden 40–60 kayıt (AIC/Met; kaynak + lisans alanıyla) seed scriptinde indirilip `artwork.process` hattına sokulmak üzere hazırlanır (hat Faz 4'te; şimdilik dosyalar `seed/assets/`'e), 12 kurgusal sanatçı, 4 kulüp, 10 paylaşım, 2 yarışma.
+- [ ] **3.7 `/tasarim` sayfası** (yalnızca geliştirmede) — tüm token'lar, tipografi ölçeği, Türkçe karakter satırı, bileşenler, üç asma düzeni, künye varyantları.
+  - Faz kabulü: `/tasarim` 360 ve 1440 px'te ekran görüntüsüyle kontrol edildi; Türkçe karakterler tüm ağırlıklarda doğru; Lighthouse erişilebilirlik ≥ 90.
+
+> **Faz 3 promptu:** "DESIGN.md'yi ve docs/design/refs içindeki görselleri incele. 3.0 ile başla: referanslarla DESIGN.md arasındaki farkları listele ve önerini sun. Onaydan sonra 3.1'e geç. Şablon görünümünden kaçın: DESIGN.md §1 ilkeleri ve §7.2 hareket listesi dışına çıkma."
+
+---
+
+## Faz 4 — Eser hattı ve portfolyo sayfası
+Okunacak: `ARCHITECTURE.md §5.4, §7 (Eserler), §8.3, §11`, `DESIGN.md §4–6`
+
+- [ ] **4.1 Depolama servisi** — S3 istemcisi (MinIO/R2), presigned PUT/GET, HEAD, kopyala/sil, anahtar üreticileri (`§8.3`).
+- [ ] **4.2 Eser şeması ve uçları** — `artworks`, `artwork_assets`, `likes` tabloları; `drafts`, `complete`, `PATCH`, `DELETE`, `order`, `like` uçları; görünürlük kuralları (public için açık onay); fractional indexing.
+- [ ] **4.3 pg-boss ve `artwork.process`** — worker (API ile aynı süreçte başlatılabilir, `WORKER_INLINE=true`), sharp hattı (döndür, metadata sil, sRGB, varyantlar, og, thumbhash, baskın renk + palet, `wallTint`), yeniden deneme, `artwork.move-assets`, `cleanup.orphan-uploads`.
+  - Kabul: 12 MP JPEG yükle → varyantlar public bucket'ta, EXIF yok (testli), `status=ready`.
+- [ ] **4.4 Seed'i hattan geçir** — Faz 3.6 dosyaları gerçek akışla işlenir; ana sayfa ve portfolyolar dolu görünür.
+- [ ] **4.5 Geliştirme amaçlı web yüklemesi** — `DEV_WEB_UPLOAD=true` iken panelde basit dosya seçici (mobil hazır olana kadar test için). Prod derlemesinde kod dahil edilmez.
+- [ ] **4.6 Portfolyo sayfası `/@kullaniciadi`** — blok kayıt sistemi (`components/portfolio/blocks/registry.ts`, Puck `Data` şekliyle uyumlu render), Hero/About/Gallery/Featured/Text/Contact/Clubs, duvar rengi teması, üç asma düzeni, SEO (metadata, OG görseli, JSON-LD `Person` + `VisualArtwork`), 18 yaş altı için `noindex` ve gizli alanlar.
+- [ ] **4.7 Eser detay sayfası** — `wallTint` zemin, büyük görüntü + Lightbox, künye, açıklama, etiketler, beğeni, paylaş, "sanatçının diğer eserleri" göz hizası şeridi, ortak öğe geçişi. Keşfet'ten gelindiğinde modal (intercepting route) seçeneği.
+- [ ] **4.8 Panel: eserlerim ve portfolyo ayarları** — `/panel/eserler` (liste, sürükle-sırala `dnd-kit`, metadata düzenle, görünürlük), `/panel/portfolyo` (duvar, asma, künye stili, blok göster/gizle/sırala, canlı önizleme), `/panel/profil`, `/panel/hesap` (şifre, bağlı hesaplar, hesap silme isteği).
+  - Faz kabulü: kullanıcı panelden duvarını Viridyan'a, düzenini göz hizasına çevirip kaydediyor; public sayfa anında (revalidate) değişiyor; `private` eser başka kullanıcıya 404 (testli).
+
+> **Faz 4 promptu:** "Faz 4.1'den başla. Görseller API'den geçmeyecek, presigned URL ile doğrudan depolamaya gidecek (ARCHITECTURE §8.3). R2'nin presigned POST boyut koşulunu desteklemediğini hesaba kat, boyut kontrolünü complete adımında HEAD ile yap."
+
+---
+
+## Faz 5 — Ana sayfa, keşfet, magazin, arama
+Okunacak: `ARCHITECTURE.md §5.7, §7 (Diğer, Paylaşımlar), §8.7, §8.8`, `DESIGN.md §5.3, §7`
+
+- [ ] **5.1 Paylaşım şeması (okuma tarafı)** — `posts` tablosu, `GET /posts`, `GET /posts/:slug`, görünürlük kuralları. (Yazma tarafı Faz 6'da.)
+- [ ] **5.2 `GET /home`** — `§8.7` kuralları, 60 sn önbellek, testli seçim mantığı (sanatçı başına en fazla 2, günlük tohum).
+- [ ] **5.3 Ana sayfa** — Prusya duvarı + asılma anı (oturumda bir kez), dokununca künye, magazin manşet + liste, açık yarışmalar, kulüplerden, yeni sanatçılar. Cache Components + etiketler.
+- [ ] **5.4 Keşfet `/kesfet`** — sonsuz kaydırma (cursor), teknik/etiket/sıralama filtreleri (URL'de), salon/ızgara görünüm geçişi.
+- [ ] **5.5 Magazin** — `/magazin` (tür filtreleri), `/magazin/[slug]` (editoryal tipografi, kulüp künyesi, eser gömmeleri, paylaş, OG).
+- [ ] **5.6 Arama** — `pg_trgm` indeksleri, `GET /search`, `/ara` sayfası (sanatçılar, eserler, kulüpler sekmeleri), header'da hızlı arama (`⌘K`/`Ctrl K`).
+- [ ] **5.7 Tazeleme uçları** — `POST /internal/revalidate` (gizli anahtarla), API tarafında olay → etiket eşlemesi.
+  - Faz kabulü: seed verisiyle ana sayfa 1440 ve 360 px'te tasarıma uygun; LCP < 2.5 s (lokal prod build); reduced-motion'da asılma yok.
+
+> **Faz 5 promptu:** "Ana sayfayı DESIGN.md §5.3 iskeletine ve §7.2'deki tek orkestra anına göre kur. Her bölüme giriş animasyonu ekleme. Önce GET /home'un seçim mantığını testleriyle yaz, sonra arayüzü."
+
+---
+
+## Faz 6 — Kulüpler, paylaşımlar, yarışmalar
+Okunacak: `ARCHITECTURE.md §5.6–5.8, §6, §7 (Kulüpler, Paylaşımlar, Yarışmalar), §8.4–8.6`
+
+- [ ] **6.1 Kulüp çekirdeği** — `clubs`, `club_members` şemaları; oluştur/oku/güncelle/sil; `CLUB_REQUIRES_APPROVAL`; tek owner kuralı; sahiplik devri; ayrılma. Yetki matrisi testleri (her rol × her eylem).
+- [ ] **6.2 Kulüp sayfaları** — `/kulupler` (dizin + arama + şehir filtresi), `/kulupler/yeni` (form), `/kulupler/[slug]` (kapak, logo, bilgiler, sekmeler: Paylaşımlar, Galeri, Yarışmalar, Üyeler), logo/kapak yükleme.
+- [ ] **6.3 Davet bağlantıları** — `club_invites`; yönetimde oluştur (etiket, rol, süre, limit) / kopyala / QR / iptal / kullanım sayısı; `/davet/[token]` önizleme + giriş dönüşü + "Kulübe katıl"; kilitli transaction (`§8.4`); eşzamanlılık testi (limit 1'li davete aynı anda iki kabul → biri başarısız).
+- [ ] **6.4 Katılma istekleri ve üye yönetimi** — `request` politikası, onay/red, rol değiştirme, çıkarma, banlama, audit log.
+- [ ] **6.5 Paylaşım yazma** — Tiptap editörü (kapak, görsel, bağlantı), otomatik taslak, önizleme, sunucu tarafı HTML + sanitize, şimdi yayınla / zamanla (`post.publish` + dakikalık güvenlik ağı), `members` görünürlüğü, sabitleme. Yönetim: `/kulupler/[slug]/yonetim/paylasimlar`.
+- [ ] **6.6 Kulüp galerisi** — üye kendi eserini ekler/çıkarır; kulüp sayfasında Galeri sekmesi.
+- [ ] **6.7 Yarışmalar** — `competitions`, `competition_entries`; oluşturma sihirbazı (bilgi → kurallar ve tarihler → katılım koşulları → önizleme → yayınla), yayınla → otomatik paylaşım, `/yarismalar` ve `/yarismalar/[slug]` (geri sayım, katılım butonu, kendi eserlerinden seçim + açıklama), geri çekme, jüri ekranı (büyük görüntüleme, kısa liste, sıra/ödül), sonuç yayını → `results` paylaşımı + rozetler.
+- [ ] **6.8 Bildirimler (uygulama içi)** — `notifications`; header'da zil + okunmamış sayısı; `§5.8` türleri; son tarih hatırlatma işi.
+- [ ] **6.9 Admin paneli** — `/admin`: kulüp onayı/doğrulama/askı, şikâyetler (`reports` + `POST /reports` + içerikte "Şikâyet et"), eser/paylaşım seçkiye alma, kullanıcı askısı, audit log görüntüleme.
+  - Faz kabulü (Playwright): A kullanıcısı kulüp kurar → admin onaylar → A davet oluşturur → B davetle katılır → A yarışma yayınlar → B eserle katılır → son tarih geçer → A sonucu yayınlar → B bildirim alır, rozet portfolyoda görünür, sonuç magazinde.
+
+> **Faz 6 promptu:** "Faz 6'ya başlamadan önce ARCHITECTURE §6 yetki matrisini permissions.ts'e eksiksiz dök ve her hücre için test yaz. Testler geçmeden kulüp uçlarına başlama."
+
+---
+
+## Faz 7 — QR yükleme köprüsü (web + API)
+Okunacak: `ARCHITECTURE.md §5.5, §7 (Yükleme oturumları), §8.2`, `DESIGN.md §5.3 (Eser ekle diyaloğu)`
+
+- [ ] **7.1 `upload_sessions` ve uçları** — token (256-bit, yalnızca hash saklanır), TTL, kullanıcı başına 3 açık oturum, claim (aynı hesap kontrolü), complete, iptal, `cleanup.expired-sessions` işi.
+- [ ] **7.2 "Eser ekle" diyaloğu** — portfolyoda, panelde ve header'da; QR (SVG), sıralı adımlar, geri sayım, durum polling'i (bekleniyor → bağlandı → n eser işleniyor → hazır), mobil tarayıcıda "Uygulamada aç" butonu.
+- [ ] **7.3 `/m/yukle/[token]` yedek sayfası** — uygulama yüklü değilse açılan sayfa: ne olduğunu anlatır, uygulama indirme bağlantısı (şimdilik geliştirme notu), masaüstünde açıldıysa "Bu kodu telefonunla okut".
+- [ ] **7.4 `.well-known` uçları** — `apple-app-site-association`, `assetlinks.json` route handler'ları (değerler env'den, Faz 8/10'da doldurulur).
+- [ ] **7.5 Sözleşme testi** — mobil henüz yokken claim/drafts/complete akışını API entegrasyon testiyle uçtan uca çalıştır.
+  - Faz kabulü: web diyaloğu açılır, test scripti telefon gibi davranıp claim + yükleme yapar, web canlı olarak "2 eser hazır" gösterir ve eserler portfolyoda belirir.
+
+---
+
+## Faz 8 — Mobil uygulama (Expo)
+Okunacak: `ARCHITECTURE.md §9, §10`, `DESIGN.md §5.4, §7.4`, `DIGITIZATION.md §7 (v0)`
+
+- [ ] **8.1 Expo iskeleti** — `apps/mobile`, Expo Router, monorepo Metro ayarları, `packages/tokens` ile tema, fontlar, `expo-dev-client`, Android development build (lokal `npx expo run:android` veya EAS). Uygulama adı, ikon ve splash yer tutucu.
+  - Kabul: telefonda development build açılıyor, API'ye LAN IP üzerinden `/health` çağrısı başarılı.
+- [ ] **8.2 Kimlik** — Better Auth Expo istemcisi + `expo-secure-store`; e-posta/şifre; Google (tarayıcı akışı; Android Client ID'yi Google Cloud'da oluştur); oturum geri yükleme; karşılama ekranı; çıkış.
+- [ ] **8.3 Sekmeler ve okuma ekranları** — Akış (duvar + magazin), Keşfet, Kulüpler, Profil (kendi portfolyon); eser detay (pinch zoom, künye), magazin yazısı (sanitize HTML render), portfolyo görüntüleme (üç asma düzeninin mobil karşılığı). TanStack Query + kalıcı önbellek.
+- [ ] **8.4 Yükleme akışı (v0 dijitalleştirme)** — kaynak seçimi (kamera / galeri / web'e bağlan) → çekim (`expo-camera`, en yüksek çözünürlük) → düzenle (4 köşe tutamacı + perspektif düzeltme + döndür; Skia veya `expo-image-manipulator` + basit homografi) → bilgiler formu (başlık, yıl, teknik, yüzey, yükseklik × genişlik, etiketler, görünürlük + public onayı) → gönder (presigned PUT, ilerleme, yeniden dene, kalıcı kuyruk).
+  - Kabul: uygulama kapatılıp açılsa da bekleyen yükleme devam ediyor; eser web'de portfolyoda görünüyor.
+- [ ] **8.5 QR ve deep link'ler** — uygulama içi QR tarayıcı (expo-camera barkod), `tuval://` şeması, `m/yukle/[token]` ekranı → claim → yükleme akışı → complete; hesap uyuşmazlığı ekranı; `davet/[token]` ekranı.
+- [ ] **8.6 Portfolyo ve eser yönetimi** — profil düzenleme, avatar, eser metadata düzenleme, görünürlük, sürükle-sırala, silme, duvar/asma seçimi.
+- [ ] **8.7 Kulüpler** — kulüplerim, kulüp sayfası, paylaşımları okuma, davetle katılma, yarışmaya katılma (kendi eserinden seç).
+- [ ] **8.8 Push bildirimleri** — `expo-notifications`, push token kaydı (API'de `push_tokens` tablosu), uygulama içi bildirimlerle aynı olaylar, ayarlardan aç/kapa.
+- [ ] **8.9 Cilalama** — haptikler, iskelet yüklemeler, boş durumlar, hata ekranları, erişilebilirlik etiketleri, karanlık tema.
+  - Faz kabulü: Android telefonda: Google ile giriş → web'deki QR'ı okut → eser çek → köşeleri düzelt → bilgileri gir → yükle → web diyaloğu "hazır" gösteriyor.
+
+> **Faz 8 promptu:** "Expo'nun güncel SDK'sı ve monorepo rehberini kontrol ederek 8.1'i planla. Expo Go kullanmayacağız, development build. Paket seçimlerinde (NativeWind'in Tailwind v4 uyumlu sürümü, Reanimated, Skia) güncel uyumluluğu doğrula ve bana sun."
+
+---
+
+## Faz 9 — Dijitalleştirme katmanı
+Okunacak: `DIGITIZATION.md` tamamı
+
+- [ ] **9.1 Ölçüm düzeni önce** — `apps/digitizer/eval/`: veri seti klasör yapısı, etiket formatı (köşeler, boyut, yüzey), metrik scriptleri (köşe hatası, SSIM, LPIPS, ΔE2000), rapor üretimi. v0 (cihazda elle köşe) ve sistem belge tarayıcısı için baseline raporu.
+- [ ] **9.2 Digitizer servisi** — FastAPI, HMAC imza doğrulaması, `POST /v1/digitize` sözleşmesi, presigned GET/PUT, Dockerfile, pytest.
+- [ ] **9.3 Klasik pipeline** — S0–S4, S6–S8 (`DIGITIZATION.md §4`); her aşama ayrı modül + birim testi; parametreler JSON'a.
+  - Kabul: ölçüm raporunda baseline'a göre köşe hatası ve ΔE iyileşmiş.
+- [ ] **9.4 API ve mobil entegrasyonu** — `raw_frame` varlıkları, `digitize.run` işi, mobilde önce/sonra karşılaştırma ekranı (kaydırıcı), köşe ince ayarı, "otomatik iyileştirme" anahtarı, çevrimdışı fallback (yalnızca cihazda S1+S2).
+- [ ] **9.5 Rehberli kamera** — VisionCamera'ya geçiş, düzlük göstergesi, bulanıklık/pozlama/parlama ön kontrolü, ışık ipuçları ekranı, kalite skoruna göre ipuçları.
+- [ ] **9.6 Canlı tespit ve çoklu kare** — frame processor + fast-opencv ile gerçek zamanlı köşe, otomatik çekim, 3 karelik patlama, S5 çoklu kare parlama giderme, kalibrasyon kartı desteği.
+- [ ] **9.7 ML (v3)** — segmentasyon modeli eğitimi/ince ayarı (lokal GPU), ONNX dışa aktarma, sunucuda ve isteğe bağlı cihazda çıkarım; ölçüm raporuyla karşılaştırma.
+
+> **Faz 9 promptu:** "DIGITIZATION.md'yi oku. Kod yazmadan önce 9.1 ölçüm düzenini kuralım: her pipeline değişikliği bu rapora göre değerlendirilecek. Önce veri seti formatını ve metrik scriptlerini planla."
+
+---
+
+## Faz 10 — Yayına alma ve kalite
+Okunacak: `ARCHITECTURE.md §3, §11, §12, §15`
+
+- [ ] **10.1 Prod altyapısı** — Neon projesi + migration'ların deploy'da çalışması, R2 bucket'ları + CORS + özel domain, API Docker imajı ve barındırma (§3), web deploy, tüm env'ler, `BETTER_AUTH_URL` ve Google yönlendirme URI'leri prod adreslerine.
+- [ ] **10.2 Alan adı ve deep link'ler** — domain, AASA ve assetlinks gerçek değerleri, Android App Links doğrulaması.
+- [ ] **10.3 İzleme ve yedek** — Sentry (3 uygulama), uptime izleme, log saklama, haftalık `pg_dump` işi, geri yükleme provası.
+- [ ] **10.4 Performans, erişilebilirlik, SEO** — Lighthouse ≥ 90 (ana sayfa, portfolyo, eser, magazin), `sitemap.xml` (public portfolyolar, eserler, yazılar, kulüpler), `robots.txt`, OG görselleri, yapısal veri.
+- [ ] **10.5 Yasal ve veri hakları** — KVKK aydınlatma, gizlilik, kullanım şartları, çerez politikası sayfaları; çerez tercihleri; `/me/export`; 30 gün sonra kalıcı silme işi. Metinleri bir hukukçuya okut.
+- [ ] **10.6 Güvenlik turu** — `ARCHITECTURE §11` listesinin tamamı tek tek doğrulanır; rate limit'ler denenir; yetki matrisinin e2e örneklemesi.
+- [ ] **10.7 Mobil mağaza hazırlığı** — Sign in with Apple (iOS), uygulama ikonları/ekran görüntüleri, gizlilik formları, EAS Submit; Google Play dahili test (25 $ hesap), iOS TestFlight (99 $/yıl hesap) — bütçe hazır olduğunda.
+
+---
+
+## Backlog (v1 sonrası)
+
+**Sürükle-bırak portfolyo editörü (en öncelikli)**
+- Puck (`@puckeditor/core`, MIT) ile `/panel/portfolyo/editor`. Mevcut blok bileşenleri Puck `config`'ine kaydedilir; veri zaten Puck `Data` şeklinde (`ARCHITECTURE §5.3`).
+- Yeni bloklar: çok sütun (zones), görsel + metin, alıntı, video, sergi (koleksiyon), zaman çizelgesi, iletişim formu.
+- `portfolio_revisions` (sürüm geçmişi, geri al), cihaz önizlemesi (360/768/1440), taslak/yayın ayrımı.
+- Sınırlar: tasarım bütünlüğü için renkler duvar paletinden, tipografi token'lardan; serbest CSS yok.
+- Lisans: editörde GSAP yok, Motion var (`ARCHITECTURE §14`).
+
+**Diğer**
+- Satış / pazar yeri: eser fiyatı, "satıldı" kırmızı nokta işareti, teklif, ödeme sağlayıcısı (ücretli; ayrı karar).
+- Takip, yorumlar, koleksiyonlar/sanal sergiler, sanatçı istatistikleri (görüntülenme).
+- Halk oylamalı yarışmalar, yarışma sertifikası (PDF), kulüp etkinlik takvimi.
+- `kullanici.tuval.app` alt alan adı ve özel alan adı bağlama.
+- AR ile "duvarında gör" (eseri gerçek boyutuyla kendi duvarında görme — `heightCm × widthCm` sayesinde mümkün).
+- Büyük eserler için parça çekip birleştirme (stitching), Display P3 çıktı.
+- İngilizce arayüz (next-intl hazır), e-posta özetleri, NSFW ön tarama.
+
+---
+
+## Riskler ve önlemler
+
+| Risk | Etki | Önlem |
+|---|---|---|
+| Ücretsiz API barındırmanın uyuması (Render ~1 dk soğuk başlangıç) | İlk ziyaretçi bekler | Demo için kabul; gerçek kullanıcı öncesi öğrenci kredisi / ücretsiz VM / ucuz VPS. API Docker imajı, taşıma kolay |
+| R2 10 GB kotası | Yükleme durur | Varyant boyutları sınırlı, orijinaller ≤ 4096 px, kullanım panosu, eşik uyarısı |
+| Reşit olmayan kullanıcılar | Hukuki ve etik risk | Yaş beyanı, veli onayı beyanı, koruyucu varsayılanlar, hukukçu görüşü |
+| Belge tarayıcılarının renkleri bozması | "Hatasız dijitalleştirme" hedefi | Ölçüm düzeni, kendi pipeline, orijinali saklama |
+| Expo/RN sürüm uyumsuzlukları | Mobil fazda zaman kaybı | Development build, SDK yükseltmelerinde changelog okuma, kütüphane uyum kontrolü |
+| Kapsam şişmesi | Hiçbir şeyin bitmemesi | Faz sırası, kabul kriterleri, Backlog disiplini |
+| iOS yayın maliyeti ve Apple girişi şartı | iOS gecikir | Android-first, Sign in with Apple Faz 10'da |
+| Telif şikâyetleri | İçerik riski | Şikâyet akışı, hızlı kaldırma, kullanım şartları |
+
+---
+
+## İlerleme notları
+
+Claude her tamamlanan görevden sonra buraya bir satır ekler.
+
+| Tarih | Görev | Not |
+|---|---|---|
+| 2026-11-16 | 0.1 | Node 24.12, pnpm 12.21 (corepack, shim kullanıcı npm dizininde), Docker 29.2 + Compose 5.0, Git 2.53, Python 3.12 doğrulandı. Android Studio (SDK, adb, JDK) kullanıcı kararıyla Faz 8 öncesine ertelendi. |
+| 2026-11-16 | 0.2 | `.gitignore` (node, next, expo, python, `.env*` hariç `.env.example`) ve `.gitattributes` (LF) eklendi; kit dosyalarıyla ilk commit. GitHub repo private (kullanıcı teyidi). |
