@@ -34,13 +34,14 @@ Platform bir galeri binası gibi düşünülür: her sanatçının bir odası (p
 | `prusya` | Prusya mavisi | `#16324A` | Ana sayfa duvarı, koyu bölümler, karanlık tema zemini |
 | `kadmiyum` | Kadmiyum sarısı | `#E9B02B` | Tek vurgu: klavye odak halkası, aktif sekme işareti, "Seçki" işareti, yaklaşan son tarih. **Metin rengi olarak açık zeminde kullanılmaz** (kontrast yetersiz); dolgu olarak kullanılırsa üstüne `payne` metin |
 
-Durum renkleri: `krom` `#2F6B4F` (başarı), `alizarin` `#B3263A` (hata/silme), `okr` `#9A6B12` (uyarı metni).
-Kenarlık: `payne` %12 opaklık (form alanları, kartlar, ayırıcı yüzeyler).
+Durum renkleri: `krom` `#2F6B4F` (başarı), `alizarin` `#B3263A` (hata/silme), `okr` `#835B0F` (uyarı metni; 3.1'de `#9A6B12`'den koyulaştırıldı, eski değer gesso üstünde 3.81 ile AA'yı geçmiyordu).
+Kenarlık: `payne` %12 opaklık (kartlar, ayırıcı yüzeyler).
+**Girdi kenarlığı (`girdi`):** form alanlarının sınırı WCAG 1.4.11 gereği 3:1'i geçmeli; %12 kenarlık geçmez. Değer `payne`'in gesso'ya doğru 3:1'i koruyan en açık karışımıdır (`#7E8387`), `packages/tokens` hesaplar.
 **Cetvel (`cetvel`):** 1 px tam opak `payne` (karanlık temada `titanyum` %80). Yalnızca kâğıt yüzeyinde yapısal bölücüler için: bölüm başlığının üst çizgisi, liste satırları arası, çizgili ızgara hücre sınırları, envanter fişi alanları. Duvar yüzeyinde ve eserin çevresinde kullanılmaz.
 Gölge kullanılmaz; derinlik paspartu ve duvar kontrastıyla verilir. Saf siyah (`#000`) kullanılmaz; referanslardaki siyahın karşılığı `payne`'dir.
 
 ### 2.2 Karanlık tema: "Gece galerisi"
-Zemin `#0F2233` (Prusya'nın koyusu), yüzey `#16324A`, metin `titanyum`, ikincil metin `#A9B4C0`, vurgu yine `kadmiyum`. Eserin çevresindeki paspartu karanlıkta `#1C3B55` olur — saf siyah kullanılmaz. Koyu mavi zemin üstünde açık yüzeyler ve yuvarlak `titanyum` eylem butonları (WeTransfer referansı) bu temanın doğal görünümüdür.
+Zemin `#0F2233` (Prusya'nın koyusu), yüzey `#16324A`, metin `titanyum`, ikincil metin `#A9B4C0`, vurgu yine `kadmiyum`. Eserin çevresindeki paspartu karanlıkta `#1C3B55` olur — saf siyah kullanılmaz. Durum renkleri koyu zeminde AA'yı geçmediği için karanlık temada `titanyum`'a doğru yeterince açılmış karşılıkları kullanılır (`krom-gece`, `alizarin-gece`, `okr-gece`; en açık koyu yüzey olan paspartuya göre hesaplanır). Girdi kenarlığı da aynı şekilde türetilir (`girdi-gece`). Koyu mavi zemin üstünde açık yüzeyler ve yuvarlak `titanyum` eylem butonları (WeTransfer referansı) bu temanın doğal görünümüdür.
 
 ### 2.3 Duvar renkleri (portfolyo sahibi seçer)
 
@@ -55,6 +56,7 @@ Zemin `#0F2233` (Prusya'nın koyusu), yüzey `#16324A`, metin `titanyum`, ikinci
 | `venedik` | Venedik kırmızısı | `#5B2127` | `titanyum` |
 
 Künye metin rengi kontrasta göre otomatik seçilir (`packages/tokens/contrast.ts`, WCAG AA testi). Yeni duvar eklenirse test zorunlu.
+**Duvarda ikincil metin:** künyenin bilgi satırı (teknik, ölçü) duvarda `grafit` ile yazılmaz; `grafit` adaçayı (3.07), okr (2.79) ve koyu duvarlarda AA'yı geçmez. Her duvarın `muted` rengi, künye metin renginin duvara doğru AA'yı koruyan en açık karışımıdır (ör. gesso `#62676D`, adaçayı `#3D464C`, Prusya `#8F9CA6`); `packages/tokens` hesaplar, CSS'te `--color-wall-{ad}-muted`.
 
 ### 2.4 Eserden türeyen zemin (detay sayfası)
 `dominantColor` → OKLCH'ye çevir → açıklığı (L) 0.92 (açık tema) veya 0.22 (koyu tema) değerine sabitle, kromayı (C) en fazla 0.03'e indir → sayfa zemini. Sonuç: eserin "havası", ama eseri bastırmayan bir ton. Hesaplama sunucuda yapılır ve `artworks` yanıtında `wallTint` olarak döner.
@@ -367,7 +369,7 @@ Görünürlük seçimi metni:
 
 ## §9 Kalite tabanı (her ekran için)
 - 360 / 768 / 1024 / 1440 px'te kırılmadan çalışır.
-- Görünür odak: 2 px `kadmiyum` halka, 2 px boşluk.
+- Görünür odak: 2 px boşluk, 2 px `kadmiyum` halka ve dışında 2 px **hale** (yüzeyin metin rengi: açık zeminde `payne`, koyu zeminde `titanyum`). `kadmiyum` tek başına açık zeminlerde 3:1'i geçmez (gesso 1.60, titanyum 1.88); hale kontrastı taşır, `kadmiyum` kimliği korur. Test: `packages/tokens/src/contrast.test.ts`.
 - Kontrast AA (duvar renkleri dahil, otomatik test).
 - LCP < 2.5 s (ana sayfa duvarı için ilk 6 eser `fetchpriority="high"` + doğru `sizes`), CLS < 0.1 (oranlar önceden bilinir).
 - Lighthouse erişilebilirlik ve performans ≥ 90.

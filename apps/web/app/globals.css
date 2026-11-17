@@ -1,11 +1,19 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+/* Design tokens (packages/tokens): palette, walls, type roles, radii, motion. */
+@import '@tuval/tokens/theme.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* Fonts are intentionally left at Tailwind's system stack until the type system lands (ROADMAP 3.2). */
+/*
+ * Semantic layer: shadcn's variable names mapped onto the tokens. Raw hex values
+ * live only in packages/tokens. Font families resolve to the system stack until
+ * next/font sets --font-schibsted, --font-newsreader, --font-plex-mono (ROADMAP 3.2).
+ */
 @theme inline {
+  --color-cetvel: var(--cetvel);
+  --color-ring-halo: var(--ring-halo);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,73 +54,80 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Paper surface (DESIGN.md §1): titanyum ground, payne text, gesso for quiet fills. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: var(--color-titanyum);
+  --foreground: var(--color-payne);
+  --card: var(--color-titanyum);
+  --card-foreground: var(--color-payne);
+  --popover: var(--color-titanyum);
+  --popover-foreground: var(--color-payne);
+  --primary: var(--color-payne);
+  --primary-foreground: var(--color-titanyum);
+  --secondary: var(--color-gesso);
+  --secondary-foreground: var(--color-payne);
+  --muted: var(--color-gesso);
+  --muted-foreground: var(--color-grafit);
+  --accent: var(--color-gesso);
+  --accent-foreground: var(--color-payne);
+  --destructive: var(--color-alizarin);
+  --border: var(--color-kenarlik);
+  --input: var(--color-girdi);
+  --ring: var(--color-kadmiyum);
+  --ring-halo: var(--color-payne);
+  --cetvel: var(--color-payne);
+  --chart-1: var(--color-prusya);
+  --chart-2: var(--color-kadmiyum);
+  --chart-3: var(--color-krom);
+  --chart-4: var(--color-alizarin);
+  --chart-5: var(--color-grafit);
+  /* Component radii are tuned with the components in ROADMAP 3.3. */
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--color-titanyum);
+  --sidebar-foreground: var(--color-payne);
+  --sidebar-primary: var(--color-payne);
+  --sidebar-primary-foreground: var(--color-titanyum);
+  --sidebar-accent: var(--color-gesso);
+  --sidebar-accent-foreground: var(--color-payne);
+  --sidebar-border: var(--color-kenarlik);
+  --sidebar-ring: var(--color-kadmiyum);
 }
 
+/* "Gece galerisi" (DESIGN.md §2.2). */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--color-gece);
+  --foreground: var(--color-titanyum);
+  --card: var(--color-gece-yuzey);
+  --card-foreground: var(--color-titanyum);
+  --popover: var(--color-gece-yuzey);
+  --popover-foreground: var(--color-titanyum);
+  --primary: var(--color-titanyum);
+  --primary-foreground: var(--color-payne);
+  --secondary: var(--color-gece-yuzey);
+  --secondary-foreground: var(--color-titanyum);
+  --muted: var(--color-gece-yuzey);
+  --muted-foreground: var(--color-gece-ikincil);
+  --accent: var(--color-gece-paspartu);
+  --accent-foreground: var(--color-titanyum);
+  --destructive: var(--color-alizarin-gece);
+  --border: var(--color-kenarlik-gece);
+  --input: var(--color-girdi-gece);
+  --ring: var(--color-kadmiyum);
+  --ring-halo: var(--color-titanyum);
+  --cetvel: var(--color-cetvel-gece);
+  --chart-1: var(--color-gece-ikincil);
+  --chart-2: var(--color-kadmiyum);
+  --chart-3: var(--color-krom-gece);
+  --chart-4: var(--color-alizarin-gece);
+  --chart-5: var(--color-okr-gece);
+  --sidebar: var(--color-gece-yuzey);
+  --sidebar-foreground: var(--color-titanyum);
+  --sidebar-primary: var(--color-titanyum);
+  --sidebar-primary-foreground: var(--color-payne);
+  --sidebar-accent: var(--color-gece-paspartu);
+  --sidebar-accent-foreground: var(--color-titanyum);
+  --sidebar-border: var(--color-kenarlik-gece);
+  --sidebar-ring: var(--color-kadmiyum);
 }
 
 @layer base {

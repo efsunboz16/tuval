@@ -1,4 +1,7 @@
 {
   "extends": "@tuval/config/tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "*.ts"]
 }

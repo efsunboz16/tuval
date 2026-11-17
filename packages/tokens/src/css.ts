@@ -1,0 +1,100 @@
+import { DARK, DARK_STATUS, FOCUS, LINES, PALETTE, STATUS } from './colors';
+import { LAYOUT, RADIUS } from './layout';
+import { DURATION, EASING, cubicBezier } from './motion';
+import { FONT_FAMILIES, TYPE_ROLES, type TypeRole } from './typography';
+import { WALL_THEMES } from './walls';
+
+/** File the web app imports; regenerate with `pnpm --filter @tuval/tokens generate`. */
+export const THEME_CSS_FILE = 'theme.css';
+
+type Declarations = [name: string, value: string | number][];
+
+function colorDeclarations(): Declarations {
+  return [
+    ...Object.entries(PALETTE).map(([k, v]): [string, string] => [`--color-${k}`, v]),
+    ...Object.entries(STATUS).map(([k, v]): [string, string] => [`--color-${k}`, v]),
+    ['--color-gece', DARK.background],
+    ['--color-gece-yuzey', DARK.surface],
+    ['--color-gece-ikincil', DARK.textSecondary],
+    ['--color-gece-paspartu', DARK.passepartout],
+    ...Object.entries(DARK_STATUS).map(([k, v]): [string, string] => [`--color-${k}-gece`, v]),
+    ['--color-kenarlik', LINES.light.border],
+    ['--color-kenarlik-gece', LINES.dark.border],
+    ['--color-girdi', LINES.light.input],
+    ['--color-girdi-gece', LINES.dark.input],
+    ['--color-cetvel-gece', LINES.dark.cetvel],
+    ...Object.entries(WALL_THEMES).flatMap(([name, wall]): Declarations => [
+      [`--color-wall-${name}`, wall.background],
+      [`--color-wall-${name}-text`, wall.text],
+      [`--color-wall-${name}-muted`, wall.muted],
+    ]),
+  ];
+}
+
+function typeDeclarations(): Declarations {
+  const fonts = Object.entries(FONT_FAMILIES).map(([k, v]): [string, string] => [
+    `--font-${k}`,
+    v.web,
+  ]);
+  const roles = Object.entries(TYPE_ROLES).flatMap(([name, r]: [string, TypeRole]) => {
+    const out: Declarations = [
+      [`--text-${name}`, r.fluid ?? `${r.size}px`],
+      [`--text-${name}--line-height`, r.lineHeight],
+      [`--text-${name}--font-weight`, r.weight],
+    ];
+    if (r.letterSpacing !== undefined) {
+      out.push([`--text-${name}--letter-spacing`, `${r.letterSpacing}em`]);
+    }
+    return out;
+  });
+  return [...fonts, ...roles];
+}
+
+function layoutDeclarations(): Declarations {
+  return [
+    ...Object.entries(RADIUS).map(([k, v]): [string, string] => [`--radius-${k}`, `${v}px`]),
+    ['--container-page', `${LAYOUT.maxWidth}px`],
+    ['--page-margin', LAYOUT.pageMargin],
+    ['--gutter', `${LAYOUT.gutter}px`],
+    ['--gutter-mobile', `${LAYOUT.gutterMobile}px`],
+    ['--focus-width', `${FOCUS.width}px`],
+    ['--focus-offset', `${FOCUS.offset}px`],
+  ];
+}
+
+function motionDeclarations(): Declarations {
+  return [
+    ...Object.keys(EASING).map((k): [string, string] => [
+      `--ease-${k}`,
+      cubicBezier(k as keyof typeof EASING),
+    ]),
+    ...Object.entries(DURATION).map(([k, v]): [string, string] => [`--duration-${k}`, `${v}ms`]),
+  ];
+}
+
+function block(title: string, declarations: Declarations): string {
+  const lines = declarations.map(([name, value]) => `  ${name}: ${value};`);
+  return [`  /* ${title} */`, ...lines].join('\n');
+}
+
+/**
+ * Tailwind v4 theme built from the tokens. `static` keeps every variable in the
+ * output even when no utility uses it, because components also read them with
+ * `var()` (wall themes, motion).
+ */
+export function renderThemeCss(): string {
+  const body = [
+    block('Colours (DESIGN.md §2)', colorDeclarations()),
+    block('Type (DESIGN.md §3)', typeDeclarations()),
+    block('Layout (DESIGN.md §5.1, §9)', layoutDeclarations()),
+    block('Motion (DESIGN.md §7.1)', motionDeclarations()),
+  ].join('\n\n');
+
+  return [
+    '/* Generated from packages/tokens/src by `pnpm --filter @tuval/tokens generate`. Do not edit. */',
+    '@theme static {',
+    body,
+    '}',
+    '',
+  ].join('\n');
+}
