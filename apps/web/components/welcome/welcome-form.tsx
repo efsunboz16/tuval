@@ -156,7 +156,7 @@ export function WelcomeForm(props: WelcomeFormProps) {
             />
           )}
           {changingUsername ? (
-            <p className="text-muted-foreground text-sm">{t('username.changeNote')}</p>
+            <p className="text-muted-foreground type-label-info">{t('username.changeNote')}</p>
           ) : null}
         </div>
 
@@ -173,8 +173,8 @@ export function WelcomeForm(props: WelcomeFormProps) {
 
         {props.consentsPending ? (
           <fieldset className="grid gap-3">
-            <legend className="text-sm font-medium">{t('consents.legend')}</legend>
-            <p className="text-muted-foreground -mt-1 text-sm">{t('consents.intro')}</p>
+            <legend className="type-label">{t('consents.legend')}</legend>
+            <p className="text-muted-foreground -mt-1 type-label-info">{t('consents.intro')}</p>
             <Controller
               control={control}
               name="acceptTerms"

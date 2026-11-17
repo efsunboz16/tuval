@@ -80,6 +80,8 @@ export const TYPE_ROLES = {
   },
   /** Interface body text. */
   body: { family: 'sans', size: 16, lineHeight: 1.5, weight: 400 },
+  /** Controls: button text, form labels, menu items, tabs. */
+  label: { family: 'sans', size: 14, lineHeight: 1.3, weight: 500 },
   /**
    * Long-form reading text; keep lines at 60–72 characters. The optical size
    * follows the font size (`font-optical-sizing: auto`), which lands in 16–24.

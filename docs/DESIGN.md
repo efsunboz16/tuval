@@ -87,13 +87,14 @@ Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesq
 | H3 | Schibsted | 24 / 1.25 | 600 | |
 | Manşet başlığı (magazin) | Newsreader | 48–60 / 1.08 | 500, opsz 72 | |
 | Gövde (arayüz) | Schibsted | 16 / 1.5 | 400 | |
+| Etiket (kontrol) | Schibsted | 14 / 1.3 | 500 | Buton metni, form etiketi, menü öğesi, sekme (3.3'te eklendi) |
 | Gövde (yazı) | Newsreader | 18–21 / 1.65 | 400, opsz 16–24 | Satır uzunluğu 60–72 karakter |
 | Eser başlığı (künye) | Newsreader italik | 18–21 / 1.3 | 500 | |
 | Künye bilgi satırı | Schibsted | 14 / 1.45 | 400, `grafit` | |
 | Küçük not | Schibsted | 12 / 1.4 | 500 | |
 | Meta | IBM Plex Mono | 12 / 1.4 | 400 (alan adı 500) | `grafit`; harf aralığı normal |
 
-**Kullanım (web):** her rol tek bir sınıftır: `type-poster`, `type-display`, `type-h1`…`type-h3`, `type-headline`, `type-body`, `type-prose`, `type-artwork-title`, `type-label-info`, `type-date`, `type-small`, `type-meta`. Sınıf aileyi, boyutu, satır yüksekliğini, ağırlığı ve rolün ek özelliklerini (italik, `tabular-nums`, `opsz`) birlikte verir; `packages/tokens` `TYPE_ROLES`'tan üretilir. Renk ayrıca verilir. Tailwind'in `text-sm font-semibold` gibi ham boyut/ağırlık sınıfları yeni kodda kullanılmaz.
+**Kullanım (web):** her rol tek bir sınıftır: `type-poster`, `type-display`, `type-h1`…`type-h3`, `type-headline`, `type-body`, `type-label`, `type-prose`, `type-artwork-title`, `type-label-info`, `type-date`, `type-small`, `type-meta`. Sınıf aileyi, boyutu, satır yüksekliğini, ağırlığı ve rolün ek özelliklerini (italik, `tabular-nums`, `opsz`) birlikte verir; `packages/tokens` `TYPE_ROLES`'tan üretilir. Renk ayrıca verilir. Tailwind'in `text-sm font-semibold` gibi ham boyut/ağırlık sınıfları yeni kodda kullanılmaz.
 
 **Yapılmayacaklar:** başlıkta tek kelimeyi farklı renk/italik ile vurgulamak; büyük harfli, harf aralığı açılmış etiketler (eyebrow) — referanslarda olsa da alınmadı, Türkçe büyük harf dönüşümü (`i → İ`) de ayrıca risklidir; her başlığın üstüne küçük kategori etiketi. Kategori gerekiyorsa cümle düzeninde, sade metinle yazılır. **Tür rozeti** (duyuru, haber, etkinlik, sonuçlar, yarışma) yalnızca liste satırlarında, başlığın üstünde değil tarihin yanında durur (`Badge`, cümle düzeni).
 Metin hizası: sola dayalı. Ortalı metin yalnızca davet sayfası ve boş durumlar gibi tek mesajlı ekranlarda.
@@ -304,7 +305,12 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 - **`Lightbox`**: tekerlek/pinch yakınlaştırma, sürükleme, çift dokunma, `Esc` kapatır, odak tuzağı.
 - **Boş durumlar**: bir cümle + tek eylem. "Henüz eser yok. İlk eserini telefonundan ekle." [Eser ekle]
 - **İskelet yükleme**: eser oranında gesso blokları (thumbhash varsa thumbhash). Dönen spinner yok.
-- **Toast**: eylemin adıyla: "Yayınla" → "Yayınlandı".
+- **Toast**: eylemin adıyla: "Yayınla" → "Yayınlandı". `payne` zemin, alt ortada, gölgesiz, dönen yükleme simgesi yok (sonner).
+- **Temel bileşenler (3.3, `components/ui/`)**: kontroller 40 px yükseklik (`sm` 32, `lg` 48), 6 px köşe, gölge yok. Açılır yüzeyler (menü, Select, Dialog, Sheet) gölge yerine 1 px `cetvel` kenarla ayrılır; perde `payne` %40, bulanıklık yok. Hata durumu yalnızca `alizarin` kenar, parlama yok.
+- **Odak**: `focus-ring` sınıfı (boşluk + `kadmiyum` + hale, §9). Bileşen kullanmayan her odaklanabilir öğe aynı halkayı genel kuraldan alır. İstisna: menü ve liste öğeleri (`menuitem`, `option`) odağı ters vurguyla gösterir (`payne` zemin, `titanyum` metin; silme öğesinde `alizarin` zemin), çünkü gesso vurgusu titanyum üstünde 1.18:1'de kalır.
+- **Rozet**: hap biçimi (tam yuvarlak), böylece butondan ayrılır. Varyantlar: varsayılan (gesso), `outline`, `strong` (payne), `secki` (kadmiyum + payne metin; yalnızca seçki ve yaklaşan son tarih).
+- **Sekme**: tek satır, alt çizgili; aktif sekmede `payne` metin ve 3 px `kadmiyum` çubuk.
+- **Sınıf birleştirme**: `cn` her zaman `@/lib/utils`'ten alınır; `type-*` rollerini ve token yarıçaplarını tanır, sonra gelen sınıf kazanır (`cn('type-label', 'type-h3')` → `type-h3`).
 
 ---
 

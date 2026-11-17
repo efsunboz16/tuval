@@ -62,12 +62,12 @@ export function TextField({ id, label, error, hint, ...input }: TextFieldProps) 
         {...input}
       />
       {hint && !error ? (
-        <p id={`${id}-hint`} className="text-muted-foreground text-sm">
+        <p id={`${id}-hint`} className="text-muted-foreground type-label-info">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-destructive text-sm">
+        <p id={`${id}-error`} className="text-destructive type-label-info">
           {error}
         </p>
       ) : null}
@@ -99,14 +99,13 @@ export function CheckboxField({
           onCheckedChange={(value) => onCheckedChange(value === true)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="mt-0.5"
         />
-        <Label htmlFor={id} className="text-sm leading-snug font-normal">
+        <Label htmlFor={id} className="type-label-info pt-px">
           <span>{children}</span>
         </Label>
       </div>
       {error ? (
-        <p id={`${id}-error`} className="text-destructive pl-7 text-sm">
+        <p id={`${id}-error`} className="text-destructive pl-8 type-label-info">
           {error}
         </p>
       ) : null}
@@ -127,8 +126,8 @@ export function FormMessage({
       role={tone === 'error' ? 'alert' : 'status'}
       className={
         tone === 'error'
-          ? 'border-destructive/40 text-destructive rounded-md border px-3 py-2 text-sm'
-          : 'rounded-md border px-3 py-2 text-sm'
+          ? 'border-destructive/40 text-destructive rounded-control border px-3 py-2 type-label-info'
+          : 'rounded-control border px-3 py-2 type-label-info'
       }
     >
       {children}

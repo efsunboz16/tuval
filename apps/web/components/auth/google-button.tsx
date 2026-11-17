@@ -45,7 +45,10 @@ export function GoogleButton({ next = AFTER_SIGN_IN_PATH }: { next?: string }) {
 export function OrDivider() {
   const t = useTranslations('auth');
   return (
-    <div className="text-muted-foreground flex items-center gap-3 text-sm" aria-hidden="true">
+    <div
+      className="text-muted-foreground flex items-center gap-3 type-label-info"
+      aria-hidden="true"
+    >
       <span className="bg-border h-px flex-1" />
       {t('or')}
       <span className="bg-border h-px flex-1" />

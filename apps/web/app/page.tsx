@@ -12,9 +12,9 @@ export default async function HomePage() {
     <>
       <SiteHeader />
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
-        <h1 className="text-4xl font-semibold tracking-tight">{BRAND.name}</h1>
-        <p className="text-lg">{t('lead')}</p>
-        <p className="text-sm opacity-70">{t('underConstruction')}</p>
+        <h1 className="type-h1">{BRAND.name}</h1>
+        <p className="type-prose">{t('lead')}</p>
+        <p className="type-label-info text-muted-foreground">{t('underConstruction')}</p>
         <ApiStatus />
       </main>
     </>

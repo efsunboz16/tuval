@@ -17,18 +17,18 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<'/si
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('reset.title')}</h1>
+      <h1 className="type-h2">{t('reset.title')}</h1>
 
       {resetToken ? (
         <>
-          <p className="text-sm">{t('reset.newPasswordIntro')}</p>
+          <p className="type-body">{t('reset.newPasswordIntro')}</p>
           <ResetPasswordForm token={resetToken} />
         </>
       ) : (
         <>
           {/* The emailed link was invalid or expired; offer a new one. */}
           {error === undefined ? (
-            <p className="text-sm">{t('reset.intro')}</p>
+            <p className="type-body">{t('reset.intro')}</p>
           ) : (
             <FormMessage tone="error">{t('reset.linkExpired')}</FormMessage>
           )}
@@ -36,7 +36,7 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<'/si
         </>
       )}
 
-      <p className="text-sm">
+      <p className="type-body">
         <Link href="/giris" className="underline underline-offset-4">
           {t('backToSignIn')}
         </Link>

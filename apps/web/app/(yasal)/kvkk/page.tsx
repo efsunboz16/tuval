@@ -13,9 +13,9 @@ export default async function LegalPage() {
 
   return (
     <main className="mx-auto grid max-w-xl gap-4 px-6 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('privacy.title')}</h1>
+      <h1 className="type-h2">{t('privacy.title')}</h1>
       <p>{t('placeholder')}</p>
-      <p className="text-sm">
+      <p className="type-body">
         <Link href="/" className="underline underline-offset-4">
           {t('home')}
         </Link>

@@ -20,11 +20,11 @@ export default async function SignUpPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('signUp.title')}</h1>
+      <h1 className="type-h2">{t('signUp.title')}</h1>
       <GoogleButton />
       <OrDivider />
       <SignUpForm />
-      <p className="text-sm">
+      <p className="type-body">
         {t('signUp.haveAccount')}{' '}
         <Link href="/giris" className="underline underline-offset-4">
           {t('signIn.title')}

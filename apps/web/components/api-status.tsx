@@ -40,9 +40,9 @@ export function ApiStatus() {
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-4 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-4 type-label-info">
       <span className="opacity-70">{t('label')}</span>
-      <span role="status" data-status={status} className="font-medium">
+      <span role="status" data-status={status} className="type-label">
         {t(status)}
       </span>
       {status !== 'checking' && status !== 'up' ? (

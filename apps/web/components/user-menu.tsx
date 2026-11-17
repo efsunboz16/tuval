@@ -40,7 +40,7 @@ export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps)
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('menuLabel', { name })}
-        className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="rounded-full focus-visible:focus-ring"
       >
         <Avatar>
           {/* Decorative: the trigger's aria-label already names the account. */}
@@ -50,8 +50,8 @@ export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps)
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel className="grid">
-          <span className="truncate font-medium">{name}</span>
-          <span className="text-muted-foreground truncate text-sm font-normal">@{username}</span>
+          <span className="type-label truncate">{name}</span>
+          <span className="text-muted-foreground type-label-info truncate">@{username}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

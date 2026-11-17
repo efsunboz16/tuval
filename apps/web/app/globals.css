@@ -80,8 +80,8 @@
   --chart-3: var(--color-krom);
   --chart-4: var(--color-alizarin);
   --chart-5: var(--color-grafit);
-  /* Component radii are tuned with the components in ROADMAP 3.3. */
-  --radius: 0.625rem;
+  /* Controls are 6px (DESIGN.md §5.1); shadcn derives its rounded-* steps from this. */
+  --radius: 6px;
   --sidebar: var(--color-titanyum);
   --sidebar-foreground: var(--color-payne);
   --sidebar-primary: var(--color-payne);
@@ -129,14 +129,55 @@
   --sidebar-ring: var(--color-kadmiyum);
 }
 
+/*
+ * Two-tone focus indicator (DESIGN.md §9): a gap in the surface colour, the
+ * kadmiyum ring, then a halo in the surface's text colour, which carries the
+ * 3:1 contrast where kadmiyum alone cannot. Surfaces other than the page (walls)
+ * set --background and --ring-halo themselves. The transparent outline keeps
+ * the indicator visible in forced-colours mode, where box shadows are dropped.
+ */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: var(--focus-offset);
+  box-shadow:
+    0 0 0 var(--focus-offset) var(--background),
+    0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--ring),
+    0 0 0 calc(var(--focus-offset) + 2 * var(--focus-width)) var(--ring-halo);
+}
+
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+  /*
+   * Anything focusable that does not style its own focus gets the same ring.
+   * Menu and listbox items are the exception: they show focus as an inverse
+   * (payne) highlight, which reads better inside a list.
+   */
+  :where(:focus-visible):not(
+    :where([role='option'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'])
+  ) {
+    @apply focus-ring;
+  }
+}
+
+/*
+ * Reduced motion (DESIGN.md §7.3): CSS animations and transitions finish at
+ * once. JS-driven motion (Motion, GSAP, Lenis) gets its own helpers in 3.4.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

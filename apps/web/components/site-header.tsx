@@ -15,10 +15,7 @@ export async function SiteHeader() {
 
   return (
     <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
-      <Link
-        href="/"
-        className="text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4"
-      >
+      <Link href="/" className="type-h3">
         {BRAND.name}
       </Link>
 

@@ -25,8 +25,8 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/epos
   if (error === undefined && durum === 'tamam') {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('verify.doneTitle')}</h1>
-        <p className="text-sm">{t('verify.doneBody')}</p>
+        <h1 className="type-h2">{t('verify.doneTitle')}</h1>
+        <p className="type-body">{t('verify.doneBody')}</p>
         <Button asChild>
           {/* /hosgeldin sends accounts that already finished it on to the panel. */}
           <Link href={WELCOME_PATH}>{t('verify.continue')}</Link>
@@ -37,14 +37,14 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/epos
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('verify.title')}</h1>
+      <h1 className="type-h2">{t('verify.title')}</h1>
       {error === undefined ? (
-        <p className="text-sm">{t('verify.checkInbox')}</p>
+        <p className="type-body">{t('verify.checkInbox')}</p>
       ) : (
         <FormMessage tone="error">{t('verify.linkExpired')}</FormMessage>
       )}
       <ResendVerification />
-      <p className="text-sm">
+      <p className="type-body">
         <Link href="/giris" className="underline underline-offset-4">
           {t('backToSignIn')}
         </Link>

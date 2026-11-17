@@ -80,7 +80,7 @@ export function UsernameAvailabilityStatus({ value, onUseSuggestion }: UsernameA
   }
 
   return (
-    <div aria-live="polite" className="grid min-h-5 gap-1 text-sm">
+    <div aria-live="polite" className="grid min-h-5 gap-1 type-label-info">
       {message ? (
         <p
           className={

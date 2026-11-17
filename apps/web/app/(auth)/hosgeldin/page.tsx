@@ -26,10 +26,8 @@ export default async function WelcomePage() {
   return (
     <>
       <div className="grid gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t('title', { name: profile.firstName })}
-        </h1>
-        <p className="text-sm">{t('intro')}</p>
+        <h1 className="type-h2">{t('title', { name: profile.firstName })}</h1>
+        <p className="type-body">{t('intro')}</p>
       </div>
       <WelcomeForm
         username={profile.username}

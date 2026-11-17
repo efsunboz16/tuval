@@ -90,7 +90,7 @@ export function SignInForm({ initialError, next = AFTER_SIGN_IN_PATH }: SignInFo
         {isSubmitting ? t('signIn.submitting') : t('signIn.submit')}
       </Button>
 
-      <p className="text-sm">
+      <p className="type-body">
         <Link href="/sifre-sifirla" className="underline underline-offset-4">
           {t('signIn.forgot')}
         </Link>

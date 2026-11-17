@@ -14,15 +14,15 @@ export function WallPicker({ field }: { field: UseFormRegisterReturn<'wall'> }) 
 
   return (
     <fieldset className="grid gap-3" aria-describedby="wall-hint">
-      <legend className="text-sm font-medium">{t('legend')}</legend>
-      <p id="wall-hint" className="text-muted-foreground -mt-1 text-sm">
+      <legend className="type-label">{t('legend')}</legend>
+      <p id="wall-hint" className="text-muted-foreground -mt-1 type-label-info">
         {t('hint')}
       </p>
       <div className="grid grid-cols-2 gap-2">
         {WALLS.map((wall) => (
           <label
             key={wall}
-            className="has-checked:border-foreground has-checked:bg-accent has-focus-visible:outline-ring flex cursor-pointer items-center gap-3 rounded-md border p-2 text-sm has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+            className="has-checked:border-foreground has-checked:bg-accent has-focus-visible:focus-ring type-label flex cursor-pointer items-center gap-3 rounded-control border p-2"
           >
             <input type="radio" value={wall} className="sr-only" {...field} />
             <span

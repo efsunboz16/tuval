@@ -23,7 +23,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/giris'>) 
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('signIn.title')}</h1>
+      <h1 className="type-h2">{t('signIn.title')}</h1>
       <GoogleButton next={next} />
       <OrDivider />
       {/* Any failed Google round trip lands here; the provider's detail is not shown. */}
@@ -31,7 +31,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/giris'>) 
         next={next}
         {...(hata === undefined ? {} : { initialError: 'generic' as const })}
       />
-      <p className="text-sm">
+      <p className="type-body">
         {t('signIn.noAccount')}{' '}
         <Link href="/kayit" className="underline underline-offset-4">
           {t('signUp.title')}

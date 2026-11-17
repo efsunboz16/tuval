@@ -59,11 +59,11 @@ export default async function ProfilePage({ params }: PageProps<'/u/[username]'>
             className="size-32 rounded-full object-cover"
           />
         ) : null}
-        <h1 className="text-3xl font-semibold tracking-tight">{fullName}</h1>
+        <h1 className="type-display">{fullName}</h1>
         <p className="text-muted-foreground">@{profile.username}</p>
         {profile.title ? <p>{profile.title}</p> : null}
         {profile.bio ? <p className="whitespace-pre-line">{profile.bio}</p> : null}
-        <p className="border-t pt-4 text-sm">{profile.isOwner ? t('emptyOwn') : t('empty')}</p>
+        <p className="type-body border-t pt-4">{profile.isOwner ? t('emptyOwn') : t('empty')}</p>
       </main>
     </>
   );

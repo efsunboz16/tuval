@@ -2,6 +2,10 @@
   "meta": {
     "description": "Sanatçıların portfolyosunu kurduğu, eserlerini telefonla dijitalleştirip sergilediği platform."
   },
+  "ui": {
+    "close": "Kapat",
+    "notifications": "Bildirimler"
+  },
   "home": {
     "lead": "Portfolyon, galerin ve kulübün tek yerde.",
     "underConstruction": "Site hazırlanıyor.",
@@ -185,5 +189,71 @@
     "avatarAlt": "{name} profil fotoğrafı",
     "empty": "Henüz eser yok.",
     "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin."
+  },
+  "designPage": {
+    "title": "Tasarım sistemi",
+    "intro": "Yalnızca geliştirmede açılır. Token'lar, tipografi ve asma düzenleri 3.7'de eklenecek.",
+    "sections": {
+      "buttons": "Butonlar",
+      "fields": "Form alanları",
+      "choices": "Seçimler",
+      "overlays": "Katmanlar",
+      "tabs": "Sekmeler",
+      "badges": "Rozetler ve avatar",
+      "skeleton": "İskelet yükleme",
+      "empty": "Boş durum"
+    },
+    "sample": {
+      "publish": "Yayınla",
+      "saveDraft": "Taslağı kaydet",
+      "cancel": "Vazgeç",
+      "edit": "Düzenle",
+      "delete": "Eseri sil",
+      "more": "Ayrıntılar",
+      "disabled": "Kullanılamıyor",
+      "titleLabel": "Eser adı",
+      "titlePlaceholder": "Işık Çağı",
+      "titleHint": "Künyede italik görünür.",
+      "yearLabel": "Yıl",
+      "yearError": "Yıl dört haneli olmalı.",
+      "descriptionLabel": "Açıklama",
+      "techniqueLabel": "Teknik",
+      "techniquePlaceholder": "Teknik seç",
+      "techniques": {
+        "suluboya": "Kâğıt üzerine suluboya",
+        "yagliboya": "Tuval üzerine yağlı boya",
+        "gravur": "Gravür",
+        "karakalem": "Karakalem"
+      },
+      "consent": "Bu eserin herkese açık galeride gösterilmesine izin veriyorum.",
+      "notifications": "Yarışma hatırlatmalarını al",
+      "dialogOpen": "Diyaloğu aç",
+      "dialogTitle": "Eseri silmek istiyor musun?",
+      "dialogBody": "Eser portfolyondan ve kulüp galerilerinden kaldırılır. 30 gün içinde geri alabilirsin.",
+      "sheetOpen": "Paneli aç",
+      "sheetTitle": "Filtreler",
+      "sheetBody": "Teknik, etiket ve sıralama seçenekleri burada olacak.",
+      "menuOpen": "Menü",
+      "menuLabel": "Eser",
+      "tooltip": "Künye stilini portfolyo ayarlarından değiştirebilirsin.",
+      "toastButton": "Bildirim göster",
+      "toast": "Yayınlandı",
+      "tabs": {
+        "posts": "Paylaşımlar",
+        "gallery": "Galeri",
+        "competitions": "Yarışmalar",
+        "members": "Üyeler"
+      },
+      "tabsBody": "{tab} sekmesinin içeriği.",
+      "badges": {
+        "announcement": "Duyuru",
+        "news": "Haber",
+        "member": "Yönetici",
+        "secki": "Seçki",
+        "technique": "Suluboya"
+      },
+      "empty": "Henüz eser yok. İlk eserini telefonundan ekle.",
+      "emptyAction": "Eser ekle"
+    }
   }
 }

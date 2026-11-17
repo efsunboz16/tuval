@@ -1,7 +1,7 @@
 'use client';
 
 import { PROFILE_MEDIA_MAX_BYTES, PROFILE_MEDIA_TYPES, type ProfileMediaType } from '@tuval/shared';
-import { cn } from 'cn';
+import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ChangeEvent } from 'react';
@@ -95,13 +95,13 @@ export function AvatarUpload({ initialUrl, initials }: AvatarUploadProps) {
 
   return (
     <div className="grid gap-3">
-      <p id={`${inputId}-label`} className="text-sm font-medium">
+      <p id={`${inputId}-label`} className="type-label">
         {t('label')}
       </p>
       <div className="flex items-center gap-4">
         <Avatar className="size-20">
           {url ? <AvatarImage src={url} alt={t('previewAlt')} /> : null}
-          <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+          <AvatarFallback className="type-h3">{initials}</AvatarFallback>
         </Avatar>
         {/* The file input is the one real control (keyboard and screen readers reach it);
             the label next to it is what sighted users see and click. */}
@@ -125,7 +125,7 @@ export function AvatarUpload({ initialUrl, initials }: AvatarUploadProps) {
           {uploading ? t('uploading') : url ? t('change') : t('choose')}
         </label>
       </div>
-      <p id={`${inputId}-hint`} className="text-muted-foreground text-sm">
+      <p id={`${inputId}-hint`} className="text-muted-foreground type-label-info">
         {t('hint')}
       </p>
       {status.kind === 'error' ? (

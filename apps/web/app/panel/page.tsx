@@ -17,9 +17,7 @@ export default async function PanelPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {t('greeting', { name: profile.firstName })}
-      </h1>
+      <h1 className="type-h2">{t('greeting', { name: profile.firstName })}</h1>
       <p>{t('underConstruction')}</p>
       <p>
         <Link href={portfolioPath(profile.username)} className="underline underline-offset-4">
