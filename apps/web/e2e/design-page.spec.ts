@@ -28,10 +28,19 @@ test('the Turkish line is drawn with the web fonts in every weight and style', a
       const sample = item.querySelector('[lang="tr"]');
       if (!(sample instanceof HTMLElement)) continue;
       const style = getComputedStyle(sample);
-      const font = `${style.fontStyle} ${style.fontWeight} 32px ${style.fontFamily}`;
-      // Resolves to the faces that cover the text; empty means a system fallback.
-      const faces = await document.fonts.load(font, sample.textContent ?? '');
-      if (faces.length === 0 || faces.some((face) => face.status !== 'loaded')) missing.push(font);
+      // Only the web font itself: next/font's fallback faces point at local()
+      // system fonts (Arial) that a Linux runner does not have.
+      const family = style.fontFamily.split(',')[0]?.trim() ?? '';
+      const font = `${style.fontStyle} ${style.fontWeight} 32px ${family}`;
+      try {
+        // The faces covering the text; empty means nothing but a system font would draw it.
+        const faces = await document.fonts.load(font, sample.textContent ?? '');
+        if (faces.length === 0 || faces.some((face) => face.status !== 'loaded')) {
+          missing.push(font);
+        }
+      } catch (error) {
+        missing.push(`${font}: ${String(error)}`);
+      }
     }
     return missing;
   });
