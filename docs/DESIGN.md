@@ -1,6 +1,6 @@
 # Tasarım sistemi
 
-> **Durum:** Bu bir başlangıç önerisidir. Kullanıcı referans siteleri gönderdiğinde (`§10`) bu doküman revize edilir. Referanslar ve kullanıcının tercihi bu önerinin önüne geçer.
+> **Durum:** 2026-11-17'de `§10` referanslarına göre revize edildi ve kullanıcı tarafından onaylandı (Faz 3.0). Sonraki değişiklikler yine kullanıcı onayıyla yapılır.
 
 ---
 
@@ -17,6 +17,8 @@ Platform bir galeri binası gibi düşünülür: her sanatçının bir odası (p
 
 **Gözden geçirme notu (neden bu seçimler):** İlk akla gelen "krem zemin + yüksek kontrastlı serif başlık + kiremit rengi vurgu" ve "siyah zemin + tek neon vurgu" kombinasyonları üretilmiş sitelerin en yaygın kalıpları olduğu için bilerek kullanılmadı. Palet boya pigmentlerinden (gesso, Payne grisi, Prusya mavisi, kadmiyum), yerleşim müze asma pratiklerinden, eser başlıklarının italik yazımı ise künye geleneğinden alındı.
 
+**Kâğıt ve duvar (Faz 3.0 revizyonu):** Platformda iki tür yüzey vardır. **Duvar** eserlerin asıldığı yerdir (portfolyo, ana sayfa duvarı, galeri görünümleri); zemini duvar rengidir (`gesso` veya sahibin seçtiği renk). **Kâğıt** okunan ve yönetilen yerdir (magazin, listeler, kulüp sayfaları, panel, formlar); zemini `titanyum`, yapısı ince `cetvel` çizgileriyle kurulur. Referanslardaki (FYLLA, Iskusstvo Kino, sunsetlovercs) çizgili editoryal ızgaralar kâğıt yüzeyine aittir; krem ton alınmadı.
+
 ---
 
 ## §2 Renk
@@ -26,17 +28,19 @@ Platform bir galeri binası gibi düşünülür: her sanatçının bir odası (p
 | Token | Ad | Hex | Kullanım |
 |---|---|---|---|
 | `gesso` | Gesso | `#E8E8E3` | Varsayılan sayfa zemini. Kremden daha gri ve serin — astarlanmış tuval |
-| `titanyum` | Titanyum beyazı | `#FAFAF7` | Paspartu, kart yüzeyi, form alanları, koyu zemin üstü metin |
+| `titanyum` | Titanyum beyazı | `#FAFAF7` | Kâğıt sayfa zemini (§1), paspartu, kart yüzeyi, form alanları, koyu zemin üstü metin |
 | `payne` | Payne grisi | `#28303B` | Ana metin, birincil buton, ikonlar. Siyah yerine kullanılır |
 | `grafit` | Grafit | `#5C6067` | İkincil metin (gesso üzerinde AA geçer) |
 | `prusya` | Prusya mavisi | `#16324A` | Ana sayfa duvarı, koyu bölümler, karanlık tema zemini |
 | `kadmiyum` | Kadmiyum sarısı | `#E9B02B` | Tek vurgu: klavye odak halkası, aktif sekme işareti, "Seçki" işareti, yaklaşan son tarih. **Metin rengi olarak açık zeminde kullanılmaz** (kontrast yetersiz); dolgu olarak kullanılırsa üstüne `payne` metin |
 
 Durum renkleri: `krom` `#2F6B4F` (başarı), `alizarin` `#B3263A` (hata/silme), `okr` `#9A6B12` (uyarı metni).
-Kenarlık: `payne` %12 opaklık. Gölge kullanılmaz; derinlik paspartu ve duvar kontrastıyla verilir.
+Kenarlık: `payne` %12 opaklık (form alanları, kartlar, ayırıcı yüzeyler).
+**Cetvel (`cetvel`):** 1 px tam opak `payne` (karanlık temada `titanyum` %80). Yalnızca kâğıt yüzeyinde yapısal bölücüler için: bölüm başlığının üst çizgisi, liste satırları arası, çizgili ızgara hücre sınırları, envanter fişi alanları. Duvar yüzeyinde ve eserin çevresinde kullanılmaz.
+Gölge kullanılmaz; derinlik paspartu ve duvar kontrastıyla verilir. Saf siyah (`#000`) kullanılmaz; referanslardaki siyahın karşılığı `payne`'dir.
 
 ### 2.2 Karanlık tema: "Gece galerisi"
-Zemin `#0F2233` (Prusya'nın koyusu), yüzey `#16324A`, metin `titanyum`, ikincil metin `#A9B4C0`, vurgu yine `kadmiyum`. Eserin çevresindeki paspartu karanlıkta `#1C3B55` olur — saf siyah kullanılmaz.
+Zemin `#0F2233` (Prusya'nın koyusu), yüzey `#16324A`, metin `titanyum`, ikincil metin `#A9B4C0`, vurgu yine `kadmiyum`. Eserin çevresindeki paspartu karanlıkta `#1C3B55` olur — saf siyah kullanılmaz. Koyu mavi zemin üstünde açık yüzeyler ve yuvarlak `titanyum` eylem butonları (WeTransfer referansı) bu temanın doğal görünümüdür.
 
 ### 2.3 Duvar renkleri (portfolyo sahibi seçer)
 
@@ -62,16 +66,19 @@ Künye metin rengi kontrasta göre otomatik seçilir (`packages/tokens/contrast.
 ### 3.1 Aileler
 - **Schibsted Grotesk** (değişken, 400–900): arayüz, başlıklar, navigasyon, künyede sanatçı adı ve teknik bilgisi. Bir gazete grubu için tasarlanmış editoryal bir grotesk — ne steril ne süslü.
 - **Newsreader** (değişken, optik boyut 6–72, italikli): magazin yazılarının gövde metni, **eser başlıkları (her zaman italik — künye geleneği)**, alıntılar.
+- **IBM Plex Mono** (400, 500; italik yok): yalnızca **meta bilgi** — tarih ve saat, ölçü (`42 × 30 cm`), envanter fişi alan adları ("Ad", "Unvan", "Teknik"), sayfa ve sayı göstergeleri. Müzelerdeki daktiloyla yazılmış envanter fişinden gelir (Shelter Skin referansı). Başlık, gövde, buton veya navigasyon metninde kullanılmaz; cümle düzeninde yazılır, büyük harfe çevrilmez.
 
-Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesque + Literata.
+Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesque + Literata; mono için JetBrains Mono.
 **Zorunlu test:** `Ğğ Iı İi Şş Çç Öö Üü` tüm ağırlıklarda ve italikte doğru görünmeli. `/tasarim` sayfasında bu satır her zaman durur.
 `next/font/google` ile kendi sunucundan, `latin-ext` alt kümesiyle yüklenir.
 
 ### 3.2 Ölçek (klasik tipografi ölçeği, px)
-`12 · 14 · 16 · 18 · 21 · 24 · 36 · 48 · 60 · 72`
+`12 · 14 · 16 · 18 · 21 · 24 · 36 · 48 · 60 · 72` + `poster` (`clamp(72px, 12vw, 176px)`)
 
 | Rol | Aile | Boyut / satır yüksekliği | Ağırlık | Not |
 |---|---|---|---|---|
+| Poster (sayfa başlığı) | Schibsted | `clamp(72px, 12vw, 176px)` / 0.92 | 800 | Harf aralığı −0.03em. **Yalnızca platform sayfalarında** (`/magazin`, `/yarismalar`, `/kulupler`) ve sayfa başına bir kez. Portfolyoda, eser detayında, panelde kullanılmaz. Taşarsa satır kırılır, kelime kesilmez |
+| Büyük tarih | Schibsted | 36–48 / 1 | 500 | `font-variant-numeric: tabular-nums`. Yarışma son başvuru ve etkinlik tarihi (`06.09`). Iskusstvo Kino referansı |
 | Display (sanatçı adı, portfolyo) | Schibsted | 60–72 / 1.02 | 800 | Harf aralığı −0.02em; sanatçı adı sayfanın tipografik olayıdır |
 | H1 | Schibsted | 48 / 1.08 | 700 | −0.015em |
 | H2 | Schibsted | 36 / 1.12 | 700 | |
@@ -82,8 +89,9 @@ Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesq
 | Eser başlığı (künye) | Newsreader italik | 18–21 / 1.3 | 500 | |
 | Künye bilgi satırı | Schibsted | 14 / 1.45 | 400, `grafit` | |
 | Küçük not | Schibsted | 12 / 1.4 | 500 | |
+| Meta | IBM Plex Mono | 12 / 1.4 | 400 (alan adı 500) | `grafit`; harf aralığı normal |
 
-**Yapılmayacaklar:** başlıkta tek kelimeyi farklı renk/italik ile vurgulamak; büyük harfli, harf aralığı açılmış etiketler (eyebrow); her başlığın üstüne küçük kategori etiketi. Kategori gerekiyorsa cümle düzeninde, sade metinle yazılır.
+**Yapılmayacaklar:** başlıkta tek kelimeyi farklı renk/italik ile vurgulamak; büyük harfli, harf aralığı açılmış etiketler (eyebrow) — referanslarda olsa da alınmadı, Türkçe büyük harf dönüşümü (`i → İ`) de ayrıca risklidir; her başlığın üstüne küçük kategori etiketi. Kategori gerekiyorsa cümle düzeninde, sade metinle yazılır. **Tür rozeti** (duyuru, haber, etkinlik, sonuçlar, yarışma) yalnızca liste satırlarında, başlığın üstünde değil tarihin yanında durur (`Badge`, cümle düzeni).
 Metin hizası: sola dayalı. Ortalı metin yalnızca davet sayfası ve boş durumlar gibi tek mesajlı ekranlarda.
 
 ---
@@ -99,7 +107,8 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 42 × 30 cm                                  ← yükseklik × genişlik
 [Resim Kulübü] [Bahar Yarışması ikincisi]  ← rozet bileşenleri (yalnızca varsa)
 ```
-- Varyantlar: `kunye` (tam), `minimal` (yalnızca başlık + sanatçı), `none`. Portfolyo sahibi seçer.
+- Varyantlar: `kunye` (tam), `fis` (envanter fişi), `minimal` (yalnızca başlık + sanatçı), `none`. Portfolyo sahibi seçer.
+- **`fis` varyantı:** aynı bilgiler, `cetvel` çizgili alan kutularında; her kutunun sol üstünde mono alan adı ("Sanatçı", "Eser", "Teknik", "Ölçü"), içinde değer (eser başlığı yine Newsreader italik). Shelter Skin referansından; el yazısı font ve ataç gibi süsler alınmadı.
 - Boş alan gösterilmez (yıl yoksa virgül de yok).
 - Bileşen: `components/art/WallLabel.tsx` + mobil karşılığı.
 
@@ -108,7 +117,9 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 ## §5 Yerleşim
 
 ### 5.1 Izgara
-12 sütun, maksimum içerik genişliği 1440 px, kenar boşluğu `clamp(16px, 4vw, 64px)`, oluk 24 px (mobilde 16 px). Boşluk ölçeği 4'ün katları: `4 8 12 16 24 32 48 64 96 128`. Köşe yarıçapı: butonlar ve girdiler 6 px; **eserler ve paspartu 0 px** (çerçeve köşesi yuvarlanmaz); diyaloglar 12 px.
+12 sütun, maksimum içerik genişliği 1440 px, kenar boşluğu `clamp(16px, 4vw, 64px)`, oluk 24 px (mobilde 16 px). Boşluk ölçeği 4'ün katları: `4 8 12 16 24 32 48 64 96 128`. Köşe yarıçapı: butonlar ve girdiler 6 px; **eserler, paspartu, kapak ve paylaşım görselleri 0 px** (çerçeve köşesi yuvarlanmaz; referanslardaki yuvarlak köşeli kartlar alınmadı); diyaloglar 12 px.
+
+**Çizgili ızgara (kâğıt yüzeyi):** hücreler arasında oluk yerine `cetvel` çizgisi; hücre iç boşluğu 16–24 px. Satırlar yatay, sütunlar dikey çizgiyle ayrılır; dış çerçeve çizilmez (yalnızca bölüm üst çizgisi). FYLLA, Iskusstvo Kino ve sunsetlovercs referanslarının ortak dili.
 
 ### 5.2 Asma düzenleri (`components/art/`)
 
@@ -135,6 +146,15 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 └──────────────────────────────────────────────────────────────►
 ```
 
+**Rotunda (`LineHang` varyantı `curved`)** — platform sayfalarında göz hizası şeridi hafif içbükey, kavisli bir duvara asılır (müzelerdeki yuvarlak salon; Patta referansı). Eserler **aynı yükseklikte**, genişlik oranla belirlenir; her eser paspartulu ve kırpılmadan. Kavis CSS `perspective` + `rotateY` ile verilir (merkezden uzaklaştıkça en fazla ±18°), kaydırma GSAP ScrollTrigger scrub ile (§7.2-4). **768 px altında ve azaltılmış harekette düz şerit** (native yatay kaydırma + snap). Kullanım: ana sayfa "Yeni sanatçılar", eser detayında "Sanatçının diğer eserleri" (platform sayfası olduğu için). Portfolyoda kullanılmaz.
+```
+     ╲ ┌──┐                                        ┌──┐ ╱
+      ╲│  │ ┌────┐  ┌──────────┐  ┌──────┐  ┌────┐ │  │╱
+       │  │ │    │  │          │  │      │  │    │ │  │
+      ╱└──┘ └────┘  └──────────┘  └──────┘  └────┘ └──┘╲
+     ╱                                                  ╲
+```
+
 **Izgara (`GridHang`)** — eşit hücreler, eser hücrede `contain`, çevresinde paspartu. Arşiv/katalog görünümü, yarışma katılımları, panel listeleri.
 
 ### 5.3 Sayfa iskeletleri
@@ -151,12 +171,11 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 │ ┌─────────────── manşet (geniş görsel + Newsreader başlık) ┐ ┌ yazı ┐     │
 │ │                                                           │ ├ yazı ┤     │
 │ └───────────────────────────────────────────────────────────┘ └ yazı ┘     │
-│ Açık yarışmalar (son tarihe göre)                                          │
-│ ┌ kapak │ başlık │ kulüp │ "Son başvuru 3 gün sonra" ┐  × 3, yatay kaydır  │
+│ Açık yarışmalar (son tarihe göre) — çizgili 3 sütun, /yarismalar hücresi    │
 │ Kulüplerden                                                                │
-│ duyuru/haber/etkinlik listesi (kulüp logosu + başlık + tarih)              │
-│ Yeni sanatçılar                                                            │
-│ avatar + ad + unvan + 3 eser küçük görünüm  × 4                            │
+│ duyuru/haber/etkinlik listesi (kulüp logosu + başlık + tür rozeti + tarih) │
+│ Yeni sanatçılar — rotunda şeridi: her sanatçıdan 1–2 eser, altında         │
+│ minimal künye (eser + sanatçı adı, sanatçı adı portfolyoya bağlanır)       │
 └ footer: hakkında · kvkk · gizlilik · kullanım şartları · uygulamayı indir ┘
 ```
 
@@ -169,11 +188,13 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 │                                                              │
 │  ── seçilen asma düzeninde eserler (salon / göz hizası / ızgara) │
 │                                                              │
-│ Hakkında (Newsreader gövde, ≤ 72 karakter satır)              │
-│ Kulüpler: logo listesi                                        │
-│ İletişim: linkler                                             │
+│ ┌──────────────────────────────┬───────────────┬─────────────┐ │
+│ │ Hakkında (Newsreader gövde,   │ Kulüpler      │ İletişim    │ │
+│ │ ≤ 72 karakter satır)          │ logo listesi  │ linkler     │ │
+│ └──────────────────────────────┴───────────────┴─────────────┘ │
 └──────────────────────────────────────────────────────────────┘
 ```
+Bilgi blokları (Hakkında, Kulüpler, İletişim, Metin) `cetvel` çizgili hücre ızgarasında durur (sunsetlovercs referansı); mobilde tek sütun, hücreler yatay çizgiyle ayrılır. Eserler hücreye girmez, duvarda kalır. Dev bölüm numaraları portfolyoda kullanılmaz.
 Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle" (QR diyaloğunu açar).
 
 **Eser detay `/@kullaniciadi/[eser]`** (zemin = eserden türeyen ton)
@@ -191,9 +212,59 @@ Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle"
 └──────────────────────────────────────────────────────────────┘
 ```
 
+**Magazin `/magazin`** (kâğıt; Numéro referansı)
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Magazin  ← poster boyutu, sola dayalı, cümle düzeni            │
+│      ┌──────┐ ┌──────┐ ┌──────┐                                │
+│      │manşet│ │manşet│ │manşet│  ← 3 manşet kapağı başlığın     │
+│      │kapağı│ │kapağı│ │kapağı│    alt yarısına biner (§7.2-7)  │
+│      └──────┘ └──────┘ └──────┘                                │
+│ [Tümü] [Duyuru] [Haber] [Etkinlik] [Sonuçlar]  ← tür filtresi   │
+│ ───────────────────────────────────────────────────────────── │
+│ 4 Haz.     ┌────────┐   Başlık (Schibsted 21/600)               │
+│ (mono)     │ kapak  │   özet, 2 satır (grafit)                  │
+│            └────────┘   Resim Kulübü · Oku                      │
+│ ───────────────────────────────────────────────────────────── │
+│ 1 Haz.     ┌────────┐   …                                       │
+└──────────────────────────────────────────────────────────────┘
+```
+Mobilde kapaklar başlığın altına, yatay kaydırılır; satır listesi tarih + başlık üstte, kapak altta.
+
 **Magazin yazısı `/magazin/[slug]`**: tek sütun, Newsreader gövde 21/1.65, kapak tam genişlik, kulüp künyesi (logo + ad + tarih) başlığın altında, metin içinde eser gömmeleri künyeli.
 
+**Yarışmalar `/yarismalar`** (kâğıt; Iskusstvo Kino referansı) — poster başlık "Yarışmalar", altında "Açık" ve "Sonuçlananlar" bölümleri, her biri çizgili 3 sütun (768 px'te 2, 360 px'te 1):
+```
+┌──────────────────┬──────────────────┬──────────────────┐
+│ Bahar Yarışması:  │ Kâğıt Üstünde    │ …                │
+│ Kuşlar            │ Işık             │                  │
+│                   │                  │                  │
+│ [Yarışma] ⓡ   06.09│ [Yarışma] ⓡ  11.10│                  │
+│ ┌──────────────┐  │ ┌──────────────┐ │                  │
+│ │    kapak     │  │ │    kapak     │ │                  │
+│ └──────────────┘  │ └──────────────┘ │                  │
+├──────────────────┼──────────────────┼──────────────────┤
+```
+Başlık üstte (Schibsted 21/600), altında tür rozeti + kulüp logosu (ⓡ) solda, **büyük tarih** (son başvuru) sağda, kapak en altta. Sonuçlananlarda kapak `grafit` tonlu değil, renkli kalır (Iskusstvo Kino'nun gri arşivi alınmadı); tarih yerine "Sonuçlar açıklandı". Reklam alanı yok.
+
 **Kulüp sayfası `/kulupler/[slug]`**: kapak + logo + ad + okul/şehir + üye sayısı + [Katıl]/[Katılma isteği]; sekmeler: Paylaşımlar · Galeri · Yarışmalar · Üyeler.
+- **Paylaşımlar sekmesi** (FYLLA referansı): çizgili ızgara, ilk satır 2 büyük (son iki paylaşım), sonraki satırlar 3'lü; kart = kapak (0 px köşe) + mono tarih ve tür rozeti + başlık. Sütunlar arası dikey `cetvel`. Sayfalama "Önceki / Sonraki" ile, sonsuz kaydırma yok.
+- **Üyeler sekmesi**: envanter fişi kartları (aşağıda), ızgara.
+
+**Envanter fişi (`ProfileCard`)** (Shelter Skin referansı) — kulüp üyeleri, arama sonuçlarında sanatçılar, portfolyo paylaşım önizlemesi:
+```
+┌─────────────────────────────────┐
+│ ┌─────────┐  Ad                  │ ← mono alan adı
+│ │ avatar  │  Elif Aydın          │ ← Schibsted 18/600
+│ │paspartu │ ─────────────────── │
+│ └─────────┘  Unvan               │
+│              İllüstratör         │
+│ ─────────────────────────────── │
+│ Teknik         Kulüp             │
+│ Suluboya       Resim Kulübü      │
+└─────────────────────────────────┘
+```
+Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ataç, eğik polaroid yok.
 
 **Kulüp yönetimi `/kulupler/[slug]/yonetim`**: sol dikey menü (Genel bakış, Paylaşımlar, Yarışmalar, Üyeler, Davetler, Ayarlar), sağda içerik. Panel ekranları sade: tablo + form, dekorasyon yok.
 
@@ -220,6 +291,7 @@ Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle"
 - Kamera ekranları koyu (`#0F2233`): stüdyo hissi, eserin renkleri ekran parlaklığından etkilenmez.
 - Düzenle ekranında köşe tutamaçları `kadmiyum` (tek vurgu rengi burada da işlevsel).
 - Dokunma hedefi ≥ 44 pt; eylem butonları başparmak bölgesinde (alt).
+- **Yelpaze (WeTransfer Paper referansı):** eser gezinme (kendi portfolyon ve başkasının portfolyosu) ve yükleme sonrası özet ekranı. Koyu Prusya zeminde eserler defter sayfaları gibi yan yana dizilir; ortadaki tam görünür, yanlardakiler perspektifle daralır. Her sayfa paspartulu, eser kırpılmaz, köşe 0. Altta yuvarlak `titanyum` eylem butonları (Paylaş, Düzenle, Sil, Ekle). Yalnızca kullanıcı kaydırmasıyla hareket eder (§7.2-5). Web'de kullanılmaz.
 
 ---
 
@@ -248,14 +320,18 @@ Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle"
 1. **Duvara asılma (tek orkestra anı):** ana sayfa ilk yüklemede eserler soldan sağa 40 ms aralıkla belirir; her biri 8 px yukarıdan ve 0.4° eğik gelip yay ile oturur. Oturum başına bir kez (`sessionStorage`).
 2. **Eserden detaya ortak öğe geçişi:** küçük görsel büyüyerek detaydaki yerine gider (View Transitions API, `view-transition-name: artwork-{id}`; Next 16'da React `<ViewTransition>` deneysel desteği kontrol edilir; yoksa crossfade).
 3. **Duvar rengi geçişi:** sayfalar arası arka plan, sonraki sayfanın duvar rengine 420 ms'de geçer. Galeride bir odadan diğerine yürümek gibi.
-4. **Göz hizası kaydırma:** platform sayfalarında dikey kaydırmanın yatay harekete dönüşmesi (GSAP ScrollTrigger, scrub).
-5. **Yanıt hareketleri:** künyenin açılması, diyalog/sheet, beğeni (kalp 1 kez ölçeklenir), sürükle-sırala, toast.
-6. **Yumuşak kaydırma:** Lenis yalnızca masaüstü, ana sayfa ve magazinde; panel ve formlarda kapalı.
+4. **Göz hizası kaydırma (rotunda):** platform sayfalarında dikey kaydırmanın yatay harekete dönüşmesi (GSAP ScrollTrigger, scrub). Şerit kavisli duvar boyunca akar: merkeze gelen eser düzleşir, kenara giden döner (§5.2 Rotunda; Patta referansı). 768 px altında kavis ve sabitleme yok, native yatay kaydırma.
+5. **Yanıt hareketleri:** künyenin açılması, diyalog/sheet, beğeni (kalp 1 kez ölçeklenir), sürükle-sırala, toast. Mobilde yelpaze gezinmesi (§5.4; Reanimated, parmağı izler, bırakınca `hang` yayıyla yerine oturur).
+6. **Yumuşak kaydırma:** Lenis yalnızca masaüstü, ana sayfa, magazin ve yarışmalar sayfalarında; panel ve formlarda kapalı.
+7. **Manşet katmanı:** yalnızca `/magazin` girişinde, manşet kapakları kaydırmayla poster başlığın üstüne biner (kapaklar başlıktan ~%30 daha hızlı yükselir; GSAP ScrollTrigger, scrub, yalnızca ilk ekran yüksekliği boyunca). Sitedeki **tek paralaks** budur (Numéro referansı).
+8. **Cetvel çizimi:** platform sayfalarında (ana sayfa, magazin, yarışmalar, kulüp dizini) bölüm başlığının üstündeki `cetvel` çizgisi, bölüm görünür olduğunda bir kez soldan sağa çizilir (`scaleX` 0 → 1, `slow` 420 ms, `ease.standard`). **Yalnızca çizgi hareket eder**; başlık ve içerik yerinde, opak durur. Çizgili ızgaraların iç çizgileri hareket etmez.
 
-**Yapılmayacaklar:** her bölüme fade-up; her karta hover-scale; arka planda sürekli dönen öğeler; otomatik kayan karuseller; özel imleç takipçileri; sayfanın her yerinde paralaks.
+Tutarlı örüntü: platform sayfalarında hareket = **asılma** (ana sayfa duvarı, bir kez), **kaydırmaya bağlı yatay akış** (rotunda, manşet katmanı) ve **çizgi** (cetvel). Panel, form, portfolyo ve eser detayında yalnızca 2, 3 ve 5. maddeler.
+
+**Yapılmayacaklar:** her bölüme fade-up; her karta hover-scale; arka planda sürekli dönen öğeler; otomatik kayan karuseller; özel imleç takipçileri; manşet katmanı dışında paralaks; referanslardaki eğik serpiştirilmiş yüzen görseller (Numéro).
 
 ### 7.3 Azaltılmış hareket
-`prefers-reduced-motion: reduce` → asılma animasyonu yok, ortak öğe geçişi yerine 0 ms, duvar rengi anında, Lenis kapalı, ScrollTrigger yatay şerit yerine normal yatay kaydırma.
+`prefers-reduced-motion: reduce` → asılma animasyonu yok, ortak öğe geçişi yerine 0 ms, duvar rengi anında, Lenis kapalı, ScrollTrigger yatay şerit yerine normal yatay kaydırma (rotunda düz şerit olur), manşet kapakları başlığın altında sabit durur, cetvel çizgileri baştan çizili gelir. Mobil yelpaze parmağı izlemeye devam eder ama bırakınca yay yerine anında oturur.
 
 ### 7.4 Mobil
 Reanimated 4 + Gesture Handler. Ortak öğe geçişi kullanılan sürümde kararlıysa; değilse opaklık + ölçek. Haptik: çekim anında (`impactMedium`), yükleme bitince (`notificationSuccess`).
@@ -303,21 +379,32 @@ Görünürlük seçimi metni:
 
 Referans sitelerin ekran görüntülerini `docs/design/refs/` klasörüne koy (`01-ana-sayfa.png` gibi). Claude Code görselleri okuyabilir; UI görevinden önce bu klasöre bakar.
 
-| # | Site / URL | Hangi sayfa | Ne alıyoruz (yerleşim, tipografi, hareket, renk) | Ne almıyoruz |
-|---|---|---|---|---|
-| 1 | Patta (`01-topluluk-seridi-patta.jpg`) | "Let's connect" topluluk bölümü | Kavisli yatay görsel şeridi; kulüpler veya yeni sanatçılar bölümü için | Görsellerin kırpılması (eserlerde yasak) |
-| 2 | Numéro (`02-magazin-numero.jpg`) | Magazin ana sayfası | Dev başlığın üstüne binen kapaklar; tarih + görsel + başlık satır listesi | Eğik serpiştirilmiş küçük görseller |
-| 3 | FYLLA (`03-blog-fylla.jpg`) | Blog listesi | Krem zemin, ince çizgili bölmeler, 2+3 kart ızgarası, küçük mono etiketler | Yuvarlatılmış köşeli kırpılmış kartlar |
-| 4 | Iskusstvo Kino (`04-etkinlikler-iskusstvo-kino.jpg`) | Etkinlikler listesi | Çizgili ızgara, büyük tarih rakamları, kategori rozeti; duyuru ve yarışma listeleri için | Siyah-beyaz soğukluk, reklam alanı |
-| 5 | sunsetlovercs (`05-editoryal-izgara-sunsetlovercs.jpg`) | Editoryal tek sayfa | Çerçeveli hücre ızgarası, dev bölüm numaraları; portfolyo blokları için | Tamamı büyük harf metin |
-| 6 | WeTransfer Paper (`06-sayfa-yelpazesi-wetransfer.jpg`) | Defter sayfaları görünümü | Koyu mavi zeminde yelpaze gibi açılan sayfalar; sergi veya mobil eser geçişi için | Kolaj kesimleri |
-| 7 | Shelter Skin (`07-profil-karti-shelter-skin.jpg`) | Ekip tanıtım kartı | Form alanlı kart + ataçlı fotoğraf; profil kartı ve künye için | El yazısı font |
+| # | Site / URL | Hangi sayfa | Ne alıyoruz (yerleşim, tipografi, hareket, renk) | Ne almıyoruz | Kullanım yeri (Faz 3.0) |
+|---|---|---|---|---|---|
+| 1 | Patta (`01-topluluk-seridi-patta.jpg`) | "Let's connect" topluluk bölümü | Kavisli yatay görsel şeridi | Görsellerin kırpılması (eserlerde yasak); büyük harfli üst etiket | Rotunda şeridi (§5.2, §7.2-4): ana sayfa "Yeni sanatçılar", "Sanatçının diğer eserleri" |
+| 2 | Numéro (`02-magazin-numero.jpg`) | Magazin ana sayfası | Dev başlığın üstüne binen kapaklar; tarih + görsel + başlık satır listesi | Eğik serpiştirilmiş küçük görseller; büyük harfli başlık | `/magazin` girişi ve listesi (§5.3), manşet katmanı (§7.2-7), `poster` kademesi (§3.2) |
+| 3 | FYLLA (`03-blog-fylla.jpg`) | Blog listesi | İnce çizgili bölmeler, 2+3 kart ızgarası, küçük mono etiketler | Krem zemin; yuvarlatılmış köşeli kartlar; büyük harfli mono | Kulüp Paylaşımlar sekmesi (§5.3), `cetvel` (§2.1), mono meta (§3.1) |
+| 4 | Iskusstvo Kino (`04-etkinlikler-iskusstvo-kino.jpg`) | Etkinlikler listesi | Çizgili ızgara, büyük tarih rakamları, kategori rozeti | Siyah-beyaz soğukluk ve gri arşiv; reklam alanı; büyük harf | `/yarismalar` ve ana sayfa "Açık yarışmalar" (§5.3), "Büyük tarih" (§3.2), tür rozeti |
+| 5 | sunsetlovercs (`05-editoryal-izgara-sunsetlovercs.jpg`) | Editoryal tek sayfa | Çerçeveli hücre ızgarası | Tamamı büyük harf metin; dev bölüm numaraları (portfolyoda); eserlerin hücreye girmesi | Portfolyo bilgi blokları (§5.3) |
+| 6 | WeTransfer Paper (`06-sayfa-yelpazesi-wetransfer.jpg`) | Defter sayfaları görünümü | Koyu mavi zeminde yelpaze gibi açılan sayfalar, yuvarlak eylem butonları | Kolaj kesimleri; yuvarlak köşeli sayfalar | Mobil eser gezinme ve yükleme özeti (§5.4, §7.2-5); web'de yok |
+| 7 | Shelter Skin (`07-profil-karti-shelter-skin.jpg`) | Ekip tanıtım kartı | Çizgili alanlı fiş + çerçeveli fotoğraf, daktilo hissi | El yazısı font; ataç, eğik polaroid; büyük harfli alan adları | Envanter fişi `ProfileCard` (§5.3), künye `fis` varyantı (§4), mono aile (§3.1) |
 
-Kaynak URL'ler bilinmiyor (görseller ekran görüntüsü olarak geldi). "Ne alıyoruz / almıyoruz" sütunları görsellerden çıkarılmış taslaktır; kullanıcı 2026-11-16'da onayladı, Faz 3.0'da yeniden gözden geçirilir.
+Kaynak URL'ler bilinmiyor (görseller ekran görüntüsü olarak geldi). Tablo 2026-11-16'da onaylandı, 2026-11-17'de Faz 3.0'da "Kullanım yeri" sütunuyla revize edildi.
 
-**Hareket yönü (kullanıcı isteği, 2026-11-16):** Referans siteler GSAP + Lenis ile hareketli. Bu sitelerdeki animasyonlar web sitesinde dağınık değil, tutarlı bir örüntü olarak kullanılacak; yalnızca ücretsiz araçlarla (GSAP ve Lenis ücretsiz, bkz. `ARCHITECTURE.md §14`). Bu istek §7.2'deki kapalı hareket listesini genişletebilir: Faz 3.0'da hangi referans hareketinin hangi sayfada kullanılacağı çıkarılır, §7.2 ve "Yapılmayacaklar" ile çelişkiler listelenir, kullanıcı onayıyla §7 güncellenir.
+**Faz 3.0'da çözülen çelişkiler (2026-11-17, kullanıcı onaylı):**
+1. Krem zemin (FYLLA, Shelter) ↔ §1 → krem alınmadı; "kâğıt ve duvar" ayrımı, kâğıt zemini `titanyum`.
+2. Tam koyulukta ince çizgiler ↔ %12 kenarlık → yapısal bölücüler için `cetvel` token'ı.
+3. Dev başlıklar ↔ ölçek en fazla 72 → `poster` kademesi, yalnızca platform sayfalarında, sayfa başına bir.
+4. Mono ve büyük harfli etiketler ↔ eyebrow yasağı → büyük harf yasağı sürüyor; IBM Plex Mono yalnızca meta bilgi için, cümle düzeninde.
+5. Kategori rozeti ↔ "başlık üstüne etiket yok" → rozet tarihin yanında, liste satırlarında.
+6. Kırpılmış ve yuvarlak köşeli görseller ↔ eser kuralları → eserler `contain` + paspartu; kapak kırpılabilir; tüm görsellerde köşe 0.
+7. Siyah ↔ payne → payne.
+8. Hücre ızgarası portfolyoda ↔ "eser kahramandır" → yalnızca bilgi blokları, eserler duvarda.
+9. Referans hareketleri ↔ §7.2 kapalı liste → 4. madde rotunda ile genişledi, 7 (manşet katmanı) ve 8 (cetvel çizimi) eklendi, 5. maddeye mobil yelpaze eklendi.
 
-**Seçim yetkisi (kullanıcı kararı, 2026-11-16):** Kullanıcı referans animasyon veya ek örnek görsel vermeyecek. Elimizdeki referanslar durağan ekran görüntüsü olduğundan, sitede kullanılacak modern örnek görselleri (seed için §11 kuralları geçerli) ve animasyonları Claude seçer: referansların havasına ve §1 ilkelerine uygun, tutarlı bir örüntü olarak. Seçimler Faz 3.0 planında liste halinde sunulur.
+**Hareket yönü (kullanıcı isteği, 2026-11-16):** Referans siteler GSAP + Lenis ile hareketli. Bu sitelerdeki animasyonlar web sitesinde dağınık değil, tutarlı bir örüntü olarak kullanılacak; yalnızca ücretsiz araçlarla (GSAP ve Lenis ücretsiz, bkz. `ARCHITECTURE.md §14`). Faz 3.0'da uygulandı: §7.2 madde 4, 5, 7, 8 ve "Tutarlı örüntü" paragrafı.
+
+**Seçim yetkisi (kullanıcı kararı, 2026-11-16):** Kullanıcı referans animasyon veya ek örnek görsel vermeyecek. Elimizdeki referanslar durağan ekran görüntüsü olduğundan, sitede kullanılacak modern örnek görselleri (seed için §11 kuralları geçerli) ve animasyonları Claude seçer: referansların havasına ve §1 ilkelerine uygun, tutarlı bir örüntü olarak. Faz 3.0'da yapılan seçimler: hareketler §7.2, görseller §11.
 
 Referanslar eklendikten sonra Claude'a: *"docs/design/refs içindeki referanslara ve tabloya bak; DESIGN.md'yi bunlara göre revize et. Çelişen yerleri bana listele, sonra güncelle."*
 
@@ -325,5 +412,6 @@ Referanslar eklendikten sonra Claude'a: *"docs/design/refs içindeki referanslar
 
 ## §11 Görsel kaynakları (seed ve tanıtım)
 - **Eserler (demo):** Art Institute of Chicago API (`is_public_domain=true`), The Met Open Access, Rijksmuseum — kamu malı eserler. Kaynak ve lisans seed kaydına yazılır.
-- **Arayüz fotoğrafları** (atölye, malzeme dokuları, kulüp kapakları): Unsplash, Pexels.
+  - **Seçim yönü (Faz 3.0, Claude'un seçimi, kullanıcı onaylı):** ağırlık kâğıt işlerinde — çizim, suluboya, gravür, ukiyo-e baskı, pastel ve birkaç küçük yağlı boya. Gerekçe: öğrencilerin yükleyeceği işlere yakın; site gerçek kullanımda nasıl görüneceğini göstersin. Oranlar karışık olmalı (dikey, yatay, kare, en az bir panoramik), böylece salon düzeni ve rotunda gerçekçi test edilir. Fiziksel ölçüsü (`heightCm`) bilinen kayıtlar tercih edilir.
+- **Arayüz fotoğrafları** (kulüp kapakları, magazin kapakları, atölye): Unsplash, Pexels. Konu: atölye masası, boya tüpleri ve paletler, kâğıt ve tuval dokusu, boş sergi salonu, çerçeve ve asma detayları. **Yüzü tanınan kişi içeren fotoğraf kullanılmaz.**
 - **Sahte sanatçılar:** kurgusal adlar; avatar olarak baş harf veya soyut doku. Gerçek kişi fotoğrafı yok.
