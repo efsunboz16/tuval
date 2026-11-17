@@ -93,6 +93,8 @@ Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesq
 | Küçük not | Schibsted | 12 / 1.4 | 500 | |
 | Meta | IBM Plex Mono | 12 / 1.4 | 400 (alan adı 500) | `grafit`; harf aralığı normal |
 
+**Kullanım (web):** her rol tek bir sınıftır: `type-poster`, `type-display`, `type-h1`…`type-h3`, `type-headline`, `type-body`, `type-prose`, `type-artwork-title`, `type-label-info`, `type-date`, `type-small`, `type-meta`. Sınıf aileyi, boyutu, satır yüksekliğini, ağırlığı ve rolün ek özelliklerini (italik, `tabular-nums`, `opsz`) birlikte verir; `packages/tokens` `TYPE_ROLES`'tan üretilir. Renk ayrıca verilir. Tailwind'in `text-sm font-semibold` gibi ham boyut/ağırlık sınıfları yeni kodda kullanılmaz.
+
 **Yapılmayacaklar:** başlıkta tek kelimeyi farklı renk/italik ile vurgulamak; büyük harfli, harf aralığı açılmış etiketler (eyebrow) — referanslarda olsa da alınmadı, Türkçe büyük harf dönüşümü (`i → İ`) de ayrıca risklidir; her başlığın üstüne küçük kategori etiketi. Kategori gerekiyorsa cümle düzeninde, sade metinle yazılır. **Tür rozeti** (duyuru, haber, etkinlik, sonuçlar, yarışma) yalnızca liste satırlarında, başlığın üstünde değil tarihin yanında durur (`Badge`, cümle düzeni).
 Metin hizası: sola dayalı. Ortalı metin yalnızca davet sayfası ve boş durumlar gibi tek mesajlı ekranlarda.
 

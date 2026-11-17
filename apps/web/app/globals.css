@@ -8,8 +8,7 @@
 
 /*
  * Semantic layer: shadcn's variable names mapped onto the tokens. Raw hex values
- * live only in packages/tokens. Font families resolve to the system stack until
- * next/font sets --font-schibsted, --font-newsreader, --font-plex-mono (ROADMAP 3.2).
+ * live only in packages/tokens. Font families come from next/font (app/fonts.ts).
  */
 @theme inline {
   --color-cetvel: var(--cetvel);

@@ -6,6 +6,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { fontVariables } from './fonts';
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
 
@@ -19,8 +21,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
 
   return (
-    <html lang={locale}>
-      <body className="min-h-dvh antialiased">
+    <html lang={locale} className={fontVariables}>
+      <body className="type-body min-h-dvh antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

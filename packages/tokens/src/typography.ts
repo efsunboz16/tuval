@@ -80,14 +80,16 @@ export const TYPE_ROLES = {
   },
   /** Interface body text. */
   body: { family: 'sans', size: 16, lineHeight: 1.5, weight: 400 },
-  /** Long-form reading text; keep lines at 60–72 characters. */
+  /**
+   * Long-form reading text; keep lines at 60–72 characters. The optical size
+   * follows the font size (`font-optical-sizing: auto`), which lands in 16–24.
+   */
   prose: {
     family: 'serif',
     size: 21,
     fluid: 'clamp(18px, 0.3vw + 17px, 21px)',
     lineHeight: 1.65,
     weight: 400,
-    opticalSize: 20,
   },
   /** Artwork title in a wall label: always italic. */
   'artwork-title': {

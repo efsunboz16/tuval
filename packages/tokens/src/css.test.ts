@@ -16,7 +16,7 @@ describe('theme.css', () => {
     expect(onDisk).toBe(css);
   });
 
-  it('is a single static Tailwind theme block', () => {
+  it('has a single static Tailwind theme block', () => {
     expect(css.match(/@theme static \{/g)).toHaveLength(1);
     expect(css.trimEnd().endsWith('}')).toBe(true);
   });
@@ -24,6 +24,27 @@ describe('theme.css', () => {
   it('declares each variable once', () => {
     const names = [...css.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('has one type-* utility per role, using only declared variables', () => {
+    const utilities = [...css.matchAll(/^@utility type-([\w-]+) \{/gm)].map((m) => m[1]);
+    expect(utilities).toEqual(Object.keys(TYPE_ROLES));
+
+    const declared = new Set([...css.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
+    const used = [...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
+    // --font-schibsted and friends come from next/font and carry a fallback.
+    expect(used.filter((name) => !declared.has(name))).toEqual([]);
+  });
+
+  it('gives each role its extras', () => {
+    const rule = (role: string) => new RegExp(`@utility type-${role} \\{[^}]*\\}`).exec(css)?.[0];
+    expect(rule('artwork-title')).toContain('font-style: italic;');
+    expect(rule('artwork-title')).toContain('var(--font-serif)');
+    expect(rule('date')).toContain('font-variant-numeric: tabular-nums;');
+    expect(rule('headline')).toContain("font-variation-settings: 'opsz' 72;");
+    expect(rule('meta')).toContain('var(--font-mono)');
+    expect(rule('poster')).toContain('letter-spacing: var(--text-poster--letter-spacing);');
+    expect(rule('body')).not.toContain('letter-spacing');
   });
 
   it('emits every wall with text and secondary colours', () => {

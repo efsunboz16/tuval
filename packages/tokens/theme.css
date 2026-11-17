@@ -109,3 +109,101 @@
   --duration-base: 220ms;
   --duration-slow: 420ms;
 }
+
+/* Typography helpers (DESIGN.md §3.2): `type-h1`, `type-artwork-title`, ... */
+@utility type-poster {
+  font-family: var(--font-sans);
+  font-size: var(--text-poster);
+  line-height: var(--text-poster--line-height);
+  font-weight: var(--text-poster--font-weight);
+  letter-spacing: var(--text-poster--letter-spacing);
+}
+
+@utility type-display {
+  font-family: var(--font-sans);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: var(--text-display--font-weight);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+
+@utility type-h1 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  font-weight: var(--text-h1--font-weight);
+  letter-spacing: var(--text-h1--letter-spacing);
+}
+
+@utility type-h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  font-weight: var(--text-h2--font-weight);
+}
+
+@utility type-h3 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h3);
+  line-height: var(--text-h3--line-height);
+  font-weight: var(--text-h3--font-weight);
+}
+
+@utility type-headline {
+  font-family: var(--font-serif);
+  font-size: var(--text-headline);
+  line-height: var(--text-headline--line-height);
+  font-weight: var(--text-headline--font-weight);
+  font-variation-settings: 'opsz' 72;
+}
+
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: var(--text-body--font-weight);
+}
+
+@utility type-prose {
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  font-weight: var(--text-prose--font-weight);
+}
+
+@utility type-artwork-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-artwork-title);
+  line-height: var(--text-artwork-title--line-height);
+  font-weight: var(--text-artwork-title--font-weight);
+  font-style: italic;
+}
+
+@utility type-label-info {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-info);
+  line-height: var(--text-label-info--line-height);
+  font-weight: var(--text-label-info--font-weight);
+}
+
+@utility type-date {
+  font-family: var(--font-sans);
+  font-size: var(--text-date);
+  line-height: var(--text-date--line-height);
+  font-weight: var(--text-date--font-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-small {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  font-weight: var(--text-small--font-weight);
+}
+
+@utility type-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  font-weight: var(--text-meta--font-weight);
+}
