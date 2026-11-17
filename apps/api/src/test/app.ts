@@ -2,6 +2,7 @@ import { createApp, type AppDeps } from '../app';
 import type { Db } from '../db/client';
 import { createLogger } from '../lib/logger';
 import type { Actor } from '../lib/session';
+import { createMemoryJobQueue } from './jobs';
 import { createMemoryStorage } from './storage';
 
 export const TEST_APP_URL = 'http://localhost:3000';
@@ -20,6 +21,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     getSession: () => Promise.resolve(null),
     db: undefined as unknown as Db,
     storage: createMemoryStorage(),
+    jobs: createMemoryJobQueue(),
     ...overrides,
   });
 }

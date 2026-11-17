@@ -1,3 +1,5 @@
+import type { ArtworkStatus, ArtworkVisibility } from '@tuval/shared';
+
 import { AppError } from './errors';
 import type { Actor } from './session';
 
@@ -5,11 +7,16 @@ import type { Actor } from './session';
  * Authorisation matrix (ARCHITECTURE.md §6) as a pure function.
  * Every service function calls `assertCan` before touching data; the UI hiding a
  * button is never the check. Club and editorial rows are added with their features.
+ * Visitors (no actor) may only view; viewing a hidden resource is answered as "not
+ * found" by the services, so its existence does not leak.
  */
 
-export type Action = 'profile.view' | 'profile.read' | 'profile.update' | 'username.change';
+export type ProfileAction = 'profile.view' | 'profile.read' | 'profile.update' | 'username.change';
+export type ArtworkAction =
+  'artwork.view' | 'artwork.create' | 'artwork.update' | 'artwork.delete' | 'artwork.like';
+export type Action = ProfileAction | ArtworkAction;
 
-export interface Resource {
+export interface ProfileResource {
   type: 'profile';
   ownerId: string;
   /** Needed for `profile.view`: whether the owner has made the portfolio public. */
@@ -18,14 +25,49 @@ export interface Resource {
   ownerActive?: boolean;
 }
 
+/**
+ * An artwork as the rules need it. For `artwork.create` it is the work about to be made
+ * (only `ownerId` matters); every other action describes the stored row.
+ */
+export interface ArtworkResource {
+  type: 'artwork';
+  ownerId: string;
+  visibility?: ArtworkVisibility;
+  status?: ArtworkStatus;
+  deleted?: boolean;
+  /** The owner's portfolio is published and the owner is not suspended. */
+  ownerPublic?: boolean;
+}
+
+export type Resource = ProfileResource | ArtworkResource;
+
 /** Actions that only read; allowed for suspended accounts so they can still see their data. */
 const READ_ACTIONS: ReadonlySet<Action> = new Set(['profile.read']);
 
+/**
+ * Whether people other than the owner may see an artwork: shown somewhere (not private),
+ * processed, not deleted, and its artist's portfolio is public.
+ */
+function visibleToOthers(resource: ArtworkResource): boolean {
+  return (
+    resource.visibility !== undefined &&
+    resource.visibility !== 'private' &&
+    resource.status === 'ready' &&
+    resource.deleted !== true &&
+    resource.ownerPublic === true
+  );
+}
+
 export function can(actor: Actor | null, action: Action, resource: Resource): boolean {
-  // The one action open to visitors: looking at a public profile. Owners always see their own.
-  if (action === 'profile.view') {
+  // Open to visitors: looking at a public profile or artwork. Owners always see their own.
+  if (action === 'profile.view' && resource.type === 'profile') {
     if (actor?.userId === resource.ownerId) return true;
     return resource.published === true && resource.ownerActive === true;
+  }
+  if (action === 'artwork.view' && resource.type === 'artwork') {
+    if (resource.deleted === true) return false;
+    if (actor?.userId === resource.ownerId) return true;
+    return visibleToOthers(resource);
   }
 
   if (!actor) return false;
@@ -33,11 +75,22 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
   // Suspended and deletion-pending accounts cannot perform any write.
   if (!READ_ACTIONS.has(action) && actor.status !== 'active') return false;
 
+  const owns = resource.ownerId === actor.userId;
   switch (action) {
     case 'profile.read':
     case 'profile.update':
     case 'username.change':
-      return resource.ownerId === actor.userId;
+      return resource.type === 'profile' && owns;
+    case 'artwork.create':
+      return resource.type === 'artwork' && owns;
+    case 'artwork.update':
+    case 'artwork.delete':
+      return resource.type === 'artwork' && owns && resource.deleted !== true;
+    case 'artwork.like':
+      // Likes measure other people's interest: not your own work, and only what you can see.
+      return resource.type === 'artwork' && !owns && visibleToOthers(resource);
+    default:
+      return false;
   }
 }
 

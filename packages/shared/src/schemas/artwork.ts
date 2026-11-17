@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isPosition, POSITION_MAX_LENGTH } from '../position';
+
 /** Techniques (ARCHITECTURE.md §5.4). Display names live in the apps' i18n files. */
 export const MEDIUMS = [
   'yagli_boya',
@@ -73,3 +75,190 @@ export const artworkSummarySchema = z.object({
   image: artworkImageSchema,
 });
 export type ArtworkSummary = z.infer<typeof artworkSummarySchema>;
+
+// ---------------------------------------------------------------------------
+// Writing artworks (ROADMAP 4.2, ARCHITECTURE.md §5.4, §7, §8.3)
+
+/** Who can see an artwork: only the owner, the portfolio's visitors, or also the public gallery. */
+export const ARTWORK_VISIBILITIES = ['private', 'profile', 'public'] as const;
+export type ArtworkVisibility = (typeof ARTWORK_VISIBILITIES)[number];
+
+export const ARTWORK_STATUSES = ['draft', 'uploading', 'processing', 'ready', 'failed'] as const;
+export type ArtworkStatus = (typeof ARTWORK_STATUSES)[number];
+
+/** The app sends a digitised JPEG (HEIC is converted on the device); PNG for flat scans. */
+export const ARTWORK_UPLOAD_TYPES = ['image/jpeg', 'image/png'] as const;
+export type ArtworkUploadType = (typeof ARTWORK_UPLOAD_TYPES)[number];
+
+export const ARTWORK_MAX_BYTES = 25 * 1024 * 1024;
+export const ARTWORK_MAX_PIXELS = 40_000_000;
+export const ARTWORK_TITLE_MAX = 120;
+export const ARTWORK_DESCRIPTION_MAX = 2000;
+export const ARTWORK_MEDIUM_NOTE_MAX = 120;
+export const ARTWORK_TAGS_MAX = 10;
+export const ARTWORK_TAG_MAX = 32;
+/** Largest height, width or depth in cm (a 100 m mural is still a number, not an error). */
+export const ARTWORK_DIMENSION_MAX = 10_000;
+
+const trimmed = (max: number) => z.string().trim().min(1).max(max);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((value) => (value === '' ? null : value))
+    .nullable();
+
+/** Centimetres with at most one decimal (a ruler's millimetre). */
+const dimension = z
+  .number()
+  .positive()
+  .max(ARTWORK_DIMENSION_MAX)
+  .refine((value) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6, {
+    message: 'At most one decimal',
+  })
+  .nullable();
+
+const year = z
+  .number()
+  .int()
+  .min(1000)
+  .refine((value) => value <= new Date().getFullYear(), { message: 'Not in the future' })
+  .nullable();
+
+/** Tags compare in lowercase Turkish ("İzmir" and "izmir" are one tag); single spaces inside. */
+export const artworkTagSchema = z
+  .string()
+  .transform((value) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR'))
+  .pipe(z.string().min(1).max(ARTWORK_TAG_MAX));
+
+export const artworkTagsSchema = z
+  .array(artworkTagSchema)
+  .transform((tags) => [...new Set(tags)])
+  .pipe(z.array(z.string()).max(ARTWORK_TAGS_MAX));
+
+/** The wall label fields an artist fills in; shared by the draft and the edit form. */
+export const artworkMetadataSchema = z.object({
+  title: trimmed(ARTWORK_TITLE_MAX),
+  description: optionalText(ARTWORK_DESCRIPTION_MAX).optional(),
+  year: year.optional(),
+  medium: z.enum(MEDIUMS),
+  mediumNote: optionalText(ARTWORK_MEDIUM_NOTE_MAX).optional(),
+  surface: z.enum(SURFACES).nullable().optional(),
+  heightCm: dimension.optional(),
+  widthCm: dimension.optional(),
+  depthCm: dimension.optional(),
+  tags: artworkTagsSchema.optional(),
+});
+export type ArtworkMetadata = z.infer<typeof artworkMetadataSchema>;
+
+/** The file the app is about to upload, as it measured it. The API checks it again after the upload. */
+export const artworkFileSchema = z
+  .object({
+    mime: z.enum(ARTWORK_UPLOAD_TYPES),
+    bytes: z.number().int().min(1).max(ARTWORK_MAX_BYTES),
+    width: z.number().int().min(1).max(20_000),
+    height: z.number().int().min(1).max(20_000),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  })
+  .refine((file) => file.width * file.height <= ARTWORK_MAX_PIXELS, {
+    message: 'Too many pixels',
+    path: ['width'],
+  });
+export type ArtworkFile = z.infer<typeof artworkFileSchema>;
+
+/** POST /artworks/drafts */
+export const artworkDraftSchema = artworkMetadataSchema.extend({
+  visibility: z.enum(ARTWORK_VISIBILITIES).default('profile'),
+  /** Must be true when `visibility` is 'public' (checked by the API: PUBLIC_CONSENT_REQUIRED). */
+  publicConsent: z.boolean().optional(),
+  file: artworkFileSchema,
+});
+export type ArtworkDraftInput = z.infer<typeof artworkDraftSchema>;
+
+/** PATCH /artworks/:id: any subset of the label, and the visibility. */
+export const artworkUpdateSchema = artworkMetadataSchema.partial().extend({
+  visibility: z.enum(ARTWORK_VISIBILITIES).optional(),
+  /** Must be true when `visibility` is set to 'public'. */
+  publicConsent: z.boolean().optional(),
+});
+export type ArtworkUpdateInput = z.infer<typeof artworkUpdateSchema>;
+
+/** PUT /me/artworks/order: new places for the moved works only. */
+export const ARTWORK_ORDER_MAX = 100;
+export const artworkOrderSchema = z
+  .array(
+    z.object({
+      artworkId: z.uuid(),
+      position: z.string().min(1).max(POSITION_MAX_LENGTH).refine(isPosition, 'Not a position'),
+    }),
+  )
+  .min(1)
+  .max(ARTWORK_ORDER_MAX)
+  .refine((items) => new Set(items.map((item) => item.artworkId)).size === items.length, {
+    message: 'Each artwork once',
+  });
+export type ArtworkOrderInput = z.infer<typeof artworkOrderSchema>;
+
+/** An artwork as its owner manages it: every field, whatever its state. */
+export const ownArtworkSchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  year: z.number().int().nullable(),
+  medium: z.enum(MEDIUMS),
+  mediumNote: z.string().nullable(),
+  surface: z.enum(SURFACES).nullable(),
+  heightCm: z.number().nullable(),
+  widthCm: z.number().nullable(),
+  depthCm: z.number().nullable(),
+  tags: z.array(z.string()),
+  visibility: z.enum(ARTWORK_VISIBILITIES),
+  status: z.enum(ARTWORK_STATUSES),
+  position: z.string(),
+  /** Null until the image has been processed. */
+  image: artworkImageSchema.nullable(),
+  likeCount: z.number().int(),
+  publicConsentAt: z.iso.datetime().nullable(),
+  publishedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type OwnArtwork = z.infer<typeof ownArtworkSchema>;
+
+/** A one-off presigned PUT for the artwork's image (same shape as profile media). */
+export const artworkUploadSchema = z.object({
+  key: z.string(),
+  url: z.url(),
+  method: z.literal('PUT'),
+  headers: z.record(z.string(), z.string()),
+  expiresAt: z.iso.datetime(),
+});
+
+/** Response of POST /artworks/drafts. */
+export const artworkDraftTicketSchema = z.object({
+  artwork: ownArtworkSchema,
+  upload: artworkUploadSchema,
+});
+export type ArtworkDraftTicket = z.infer<typeof artworkDraftTicketSchema>;
+
+/** GET /artworks/:id for visitors: the summary plus the detail page fields. */
+export const artworkDetailSchema = artworkSummarySchema.extend({
+  description: z.string().nullable(),
+  tags: z.array(z.string()),
+  wallTint: hexColor.nullable(),
+  palette: z.array(hexColor),
+  likeCount: z.number().int(),
+  likedByMe: z.boolean(),
+  publishedAt: z.iso.datetime().nullable(),
+  isOwner: z.boolean(),
+});
+export type ArtworkDetail = z.infer<typeof artworkDetailSchema>;
+
+/** Response of POST/DELETE /artworks/:id/like. */
+export const artworkLikeSchema = z.object({
+  liked: z.boolean(),
+  likeCount: z.number().int(),
+});
+export type ArtworkLike = z.infer<typeof artworkLikeSchema>;

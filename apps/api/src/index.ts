@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { createAuth, createSessionReader } from './auth';
 import { env } from './env';
 import { createDb, createPool, pingDb } from './db/client';
+import { createLoggingJobQueue } from './lib/jobs';
 import { createLogger } from './lib/logger';
 import { createSmtpMailer } from './lib/mailer';
 import { createS3Storage } from './lib/storage';
@@ -54,6 +55,8 @@ const app = createApp({
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
     buckets: { public: env.S3_BUCKET_PUBLIC, private: env.S3_BUCKET_PRIVATE },
   }),
+  // pg-boss arrives in ROADMAP 4.3; until then jobs are only logged.
+  jobs: createLoggingJobQueue(logger),
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

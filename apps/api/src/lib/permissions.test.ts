@@ -87,3 +87,76 @@ describe('profile.view', () => {
     );
   });
 });
+
+describe('artworks (ARCHITECTURE.md §6: own artworks; public ones for everyone)', () => {
+  const other = testActor({ userId: '019a8f2e-0000-7000-8000-000000000002' });
+  // A platform admin who is not the artist.
+  const admin = testActor({
+    userId: '019a8f2e-0000-7000-8000-000000000003',
+    platformRole: 'admin',
+  });
+  const shown = {
+    type: 'artwork',
+    ownerId: me.userId,
+    visibility: 'profile',
+    status: 'ready',
+    deleted: false,
+    ownerPublic: true,
+  } as const;
+
+  it('shows a ready, non-private work of a public portfolio to visitors and other users', () => {
+    for (const visibility of ['profile', 'public'] as const) {
+      expect(can(null, 'artwork.view', { ...shown, visibility })).toBe(true);
+      expect(can(other, 'artwork.view', { ...shown, visibility })).toBe(true);
+    }
+  });
+
+  it.each([
+    ['private', { visibility: 'private' }],
+    ['still processing', { status: 'processing' }],
+    ['failed', { status: 'failed' }],
+    ['deleted', { deleted: true }],
+    ['portfolio not public or owner suspended', { ownerPublic: false }],
+  ] as const)('hides a work that is %s from everyone else', (_, change) => {
+    expect(can(null, 'artwork.view', { ...shown, ...change })).toBe(false);
+    expect(can(other, 'artwork.view', { ...shown, ...change })).toBe(false);
+    expect(can(admin, 'artwork.view', { ...shown, ...change })).toBe(false);
+  });
+
+  it('lets owners see their own work in any state, except once deleted', () => {
+    expect(can(me, 'artwork.view', { ...shown, visibility: 'private', status: 'uploading' })).toBe(
+      true,
+    );
+    expect(can(me, 'artwork.view', { ...shown, deleted: true })).toBe(false);
+  });
+
+  it('lets only the owner create, edit and delete', () => {
+    for (const action of ['artwork.create', 'artwork.update', 'artwork.delete'] as const) {
+      expect(can(me, action, shown), action).toBe(true);
+      expect(can(other, action, shown), action).toBe(false);
+      expect(can(null, action, shown), action).toBe(false);
+      expect(can(admin, action, shown)).toBe(false);
+    }
+    expect(can(me, 'artwork.update', { ...shown, deleted: true })).toBe(false);
+  });
+
+  it('lets signed-in users like works they can see, but not their own', () => {
+    expect(can(other, 'artwork.like', shown)).toBe(true);
+    expect(can(me, 'artwork.like', shown)).toBe(false);
+    expect(can(null, 'artwork.like', shown)).toBe(false);
+    expect(can(other, 'artwork.like', { ...shown, visibility: 'private' })).toBe(false);
+  });
+
+  it.each(['suspended', 'pending_deletion'] as const)('a %s account cannot write', (status) => {
+    const actor = testActor({ status });
+    for (const action of ['artwork.create', 'artwork.update', 'artwork.delete'] as const) {
+      expect(can(actor, action, shown), action).toBe(false);
+    }
+    expect(can(testActor({ ...other, status }), 'artwork.like', shown)).toBe(false);
+  });
+
+  it('never mixes resource types', () => {
+    expect(can(me, 'artwork.update', ownProfile)).toBe(false);
+    expect(can(me, 'profile.update', shown)).toBe(false);
+  });
+});

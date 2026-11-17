@@ -220,6 +220,9 @@ Kurallar:
 - **artworks**: `id`, `ownerId FK→user`, `title`, `slug` (başlıktan + kısa ID), `description?` (≤ 2000), `year?`, `medium` (enum: `yagli_boya`, `akrilik`, `suluboya`, `guaj`, `karakalem`, `kalem`, `murekkep`, `pastel`, `kolaj`, `karisik`, `dijital`, `diger`), `mediumNote?`, `surface?` (`tuval`, `kagit`, `karton`, `ahsap`, `diger`), `heightCm?`, `widthCm?`, `depthCm?`, `tags text[]` (≤ 10), `visibility: 'private'|'profile'|'public'`, `publicConsentAt?` (public'e geçerken açık onay zamanı), `status: 'draft'|'uploading'|'processing'|'ready'|'failed'`, `position text` (fractional index), `aspectRatio numeric`, `dominantColor?` (hex), `palette text[]` (5 hex), `wallTint?` (detay sayfası zemini, DESIGN §2.4), `thumbhash?`, `digitization jsonb?` (pipeline sürümü, köşeler, ayarlar, kalite skoru), `uploadSessionId?`, `publishedAt?`, `featuredAt?`, `featuredBy?`, `likeCount int`, `viewCount int`, `searchText`, `deletedAt?`
   - Görünürlük: `private` = yalnızca sahibi · `profile` = portfolyoda görünür, genel galeride yok · `public` = portfolyo + genel galeri + kulüp/magazin seçkileri. `public` yalnızca açık onayla (`publicConsentAt`) seçilebilir.
   - Boyut sırası müze künyesi gibi: **yükseklik × genişlik**.
+  - Başkaları bir eseri yalnızca `ready`, `private` değil, silinmemiş ve sahibinin portfolyosu yayında + hesabı askıda değilse görür; görmediği eser 404'tür (403 değil; varlığı sızmaz). Sahibi kendi eserini beğenemez.
+  - `position` kolonu `COLLATE "C"`: fractional index anahtarları bayt sırasıyla karşılaştırılır (`en_US` gibi dil sıralaması `B0`'ı `a0` ile `c0` arasına koyardı). Yardımcılar `packages/shared/src/position.ts` (`fractional-indexing`).
+  - Taslakta beyan edilen dosya (`mime`, `bytes`, `width`, `height`, `sha256`) `digitization.declared` içinde tutulur; `complete` HEAD sonucunu bununla karşılaştırır.
 - **artwork_assets**: `id`, `artworkId FK`, `kind: 'original'|'digitized'|'variant'|'raw_frame'`, `variant?` (`w320`,`w640`,`w1280`,`w2048`,`og`), `format` (`jpeg`,`webp`,`avif`), `bucket: 'private'|'public'`, `storageKey UQ`, `width`, `height`, `bytes`, `sha256`
 - **likes**: `PK(userId, artworkId)`, `createdAt`
 - **collections** (Backlog): seriler/sanal sergiler
@@ -305,7 +308,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | POST | `/me/media/complete` | `{ purpose, key }` → sahiplik + HEAD kontrolü, sharp ile yeniden kodlama (metadata silinir), public bucket'a yazar, profili günceller; ham yükleme her durumda silinir |
 | GET / PUT | `/me/portfolio` | Blok verisini oku / kaydet (Zod doğrulamalı) |
 | POST | `/me/portfolio/publish` | Yayına al |
-| PUT | `/me/artworks/order` | `{ artworkId, position }[]` |
+| PUT | `/me/artworks/order` | `{ artworkId, position }[]` (yalnızca taşınanlar, ≤ 100) |
+| GET | `/me/artworks/:id` | Sahibin görünümü, her durumda (işlenirken takip için) |
 | POST | `/me/delete` | Hesap silme isteği (30 gün) · `POST /me/delete/cancel` |
 | GET | `/me/export` | KVKK veri dışa aktarma (Faz 10) |
 | GET | `/profiles/:username` | Public profil + portfolyo verisi |
@@ -317,9 +321,9 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET | `/artworks` | Genel galeri: `?medium=&tag=&sort=recent|popular|featured&cursor=` |
 | GET | `/artworks/:id` | Detay (görünürlük kontrolü) |
 | POST | `/artworks/drafts` | Taslak + presigned PUT URL'leri. Body: metadata + dosya bilgisi (`mime`, `bytes`, `width`, `height`, `sha256`), `uploadSessionId?` |
-| POST | `/artworks/:id/complete` | Yükleme bitti → HEAD ile boyut/tip doğrula → `processing` → `artwork.process` işi |
+| POST | `/artworks/:id/complete` | Yükleme bitti → HEAD ile boyut/tip doğrula (beyanla aynı olmalı; değilse nesne silinir, `failed`) → `processing` → `artwork.process` işi. `processing`/`ready` iken tekrar çağrı değişiklik yapmaz |
 | PATCH | `/artworks/:id` | Metadata, görünürlük (public için `publicConsent: true` zorunlu) |
-| DELETE | `/artworks/:id` | Soft delete + varlık temizleme işi |
+| DELETE | `/artworks/:id` | Soft delete + `artwork.delete-assets` işi |
 | POST / DELETE | `/artworks/:id/like` | Beğen / geri al |
 
 **Yükleme oturumları (QR)**

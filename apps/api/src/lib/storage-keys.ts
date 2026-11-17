@@ -44,7 +44,11 @@ function hash(value: string): string {
   return value;
 }
 
-export function uploadKey(userId: string, purpose: UploadPurpose, uuid = randomUUID()): string {
+export function uploadKey(
+  userId: string,
+  purpose: UploadPurpose,
+  uuid: string = randomUUID(),
+): string {
   return `uploads/${id(userId)}/${purpose}/${id(uuid)}`;
 }
 

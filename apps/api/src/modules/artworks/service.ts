@@ -1,0 +1,466 @@
+import {
+  ARTWORK_IMAGE_FORMATS,
+  ARTWORK_MAX_BYTES,
+  ARTWORK_UPLOAD_TYPES,
+  normalize,
+  positionBetween,
+  slugify,
+  slugWithId,
+  type ArtworkDetail,
+  type ArtworkDraftInput,
+  type ArtworkDraftTicket,
+  type ArtworkImageData,
+  type ArtworkLike,
+  type ArtworkOrderInput,
+  type ArtworkUpdateInput,
+  type ArtworkVisibility,
+  type OwnArtwork,
+} from '@tuval/shared';
+
+import type { Db } from '../../db/client';
+import { publicAssetUrl } from '../../lib/assets';
+import { AppError } from '../../lib/errors';
+import type { JobQueue } from '../../lib/jobs';
+import { assertCan, can, type ArtworkResource } from '../../lib/permissions';
+import type { Actor } from '../../lib/session';
+import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
+import { uploadKey } from '../../lib/storage-keys';
+import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
+import { ensureProfile } from '../profiles/service';
+import {
+  findArtworkById,
+  findArtworkForViewing,
+  findAssets,
+  findLastPosition,
+  findOwnedArtworkIds,
+  hasLiked,
+  insertArtwork,
+  setLike,
+  transitionStatus,
+  updateArtworkById,
+  updatePositions,
+  type Artwork,
+  type ArtworkAsset,
+  type NewArtwork,
+} from './repository';
+
+// ---------------------------------------------------------------------------
+// Helpers
+
+function resourceOf(artwork: Artwork, ownerPublic = false): ArtworkResource {
+  return {
+    type: 'artwork',
+    ownerId: artwork.ownerId,
+    visibility: artwork.visibility,
+    status: artwork.status,
+    deleted: artwork.deletedAt !== null,
+    ownerPublic,
+  };
+}
+
+/** Other people's artworks they may not see are "not found", so their existence does not leak. */
+function notFound(): AppError {
+  return new AppError('NOT_FOUND', 'Artwork not found');
+}
+
+/** The artwork the actor owns, or NOT_FOUND (also for other people's works). */
+async function findOwned(db: Db, actor: Actor, id: string): Promise<Artwork> {
+  const artwork = await findArtworkById(db, id);
+  if (!artwork || artwork.ownerId !== actor.userId) throw notFound();
+  return artwork;
+}
+
+function searchTextOf(title: string, tags: readonly string[]): string {
+  return normalize([title, ...tags].join(' '));
+}
+
+/** A new title keeps the slug's short id, so the id part of old links stays the same. */
+function retitledSlug(slug: string, title: string): string {
+  const id = slug.split('-').at(-1) ?? '';
+  const base = slugify(title);
+  return base ? `${base}-${id}` : id;
+}
+
+function requireConsent(visibility: ArtworkVisibility | undefined, consent: boolean | undefined) {
+  if (visibility === 'public' && consent !== true) {
+    throw new AppError(
+      'PUBLIC_CONSENT_REQUIRED',
+      'Showing an artwork in the public gallery needs the artist to agree',
+    );
+  }
+}
+
+const SHOWN_FORMATS: ReadonlySet<string> = new Set(ARTWORK_IMAGE_FORMATS);
+
+/**
+ * The image as pages draw it, from the processed variants. Public variants are plain
+ * URLs; a private work's variants are short-lived signed links for its owner.
+ */
+async function imageOf(
+  storage: Storage,
+  artwork: Artwork,
+  assets: ArtworkAsset[],
+): Promise<ArtworkImageData | null> {
+  if (artwork.status !== 'ready') return null;
+  const shown = assets.filter(
+    (asset) =>
+      asset.kind === 'variant' &&
+      asset.variant !== null &&
+      asset.variant !== 'og' &&
+      SHOWN_FORMATS.has(asset.format),
+  );
+  if (shown.length === 0) return null;
+
+  const variants = await Promise.all(
+    shown
+      .sort((a, b) => a.width - b.width)
+      .map(async (asset) => ({
+        width: asset.width,
+        format: asset.format as (typeof ARTWORK_IMAGE_FORMATS)[number],
+        url:
+          asset.bucket === 'public'
+            ? (publicAssetUrl(asset.storageKey) as string)
+            : await storage.presignGet({
+                bucket: 'private',
+                key: asset.storageKey,
+                expiresInSeconds: PRIVATE_VIEW_URL_TTL_SECONDS,
+              }),
+      })),
+  );
+
+  return {
+    aspectRatio: artwork.aspectRatio,
+    thumbhash: artwork.thumbhash,
+    dominantColor: artwork.dominantColor,
+    variants,
+  };
+}
+
+const iso = (date: Date | null) => (date === null ? null : date.toISOString());
+
+export function toOwnArtwork(artwork: Artwork, image: ArtworkImageData | null): OwnArtwork {
+  return {
+    id: artwork.id,
+    slug: artwork.slug,
+    title: artwork.title,
+    description: artwork.description,
+    year: artwork.year,
+    medium: artwork.medium,
+    mediumNote: artwork.mediumNote,
+    surface: artwork.surface,
+    heightCm: artwork.heightCm,
+    widthCm: artwork.widthCm,
+    depthCm: artwork.depthCm,
+    tags: artwork.tags,
+    visibility: artwork.visibility,
+    status: artwork.status,
+    position: artwork.position,
+    image,
+    likeCount: artwork.likeCount,
+    publicConsentAt: iso(artwork.publicConsentAt),
+    publishedAt: iso(artwork.publishedAt),
+    createdAt: artwork.createdAt.toISOString(),
+    updatedAt: artwork.updatedAt.toISOString(),
+  };
+}
+
+async function ownView(db: Db, storage: Storage, artwork: Artwork): Promise<OwnArtwork> {
+  const assets = artwork.status === 'ready' ? await findAssets(db, artwork.id) : [];
+  return toOwnArtwork(artwork, await imageOf(storage, artwork, assets));
+}
+
+// ---------------------------------------------------------------------------
+// Writing
+
+/**
+ * POST /artworks/drafts: creates the artwork at the end of the portfolio, waiting for
+ * its image, and hands out a presigned PUT for it. Type and size are signed into the URL;
+ * `completeArtworkUpload` checks the stored object again.
+ */
+export async function createArtworkDraft(
+  db: Db,
+  storage: Storage,
+  actor: Actor,
+  input: ArtworkDraftInput,
+  now = new Date(),
+): Promise<ArtworkDraftTicket> {
+  assertCan(actor, 'artwork.create', { type: 'artwork', ownerId: actor.userId });
+  requireConsent(input.visibility, input.publicConsent);
+
+  // Artworks hang in a portfolio; make sure there is one.
+  await ensureProfile(db, { userId: actor.userId, name: actor.name });
+
+  const tags = input.tags ?? [];
+  const { file } = input;
+  const artwork = await insertArtwork(db, {
+    ownerId: actor.userId,
+    title: input.title,
+    slug: slugWithId(input.title),
+    description: input.description ?? null,
+    year: input.year ?? null,
+    medium: input.medium,
+    mediumNote: input.mediumNote ?? null,
+    surface: input.surface ?? null,
+    heightCm: input.heightCm ?? null,
+    widthCm: input.widthCm ?? null,
+    depthCm: input.depthCm ?? null,
+    tags,
+    visibility: input.visibility,
+    publicConsentAt: input.visibility === 'public' ? now : null,
+    status: 'uploading',
+    position: positionBetween(await findLastPosition(db, actor.userId), null),
+    // Corrected by the pipeline once it has measured the real image.
+    aspectRatio: file.width / file.height,
+    // What the app said it would send; the pipeline compares it with what arrived.
+    digitization: { declared: { ...file } },
+    searchText: searchTextOf(input.title, tags),
+  });
+
+  const key = uploadKey(actor.userId, 'artwork', artwork.id);
+  const url = await storage.presignPut({
+    bucket: 'private',
+    key,
+    contentType: file.mime,
+    contentLength: file.bytes,
+    expiresInSeconds: UPLOAD_URL_TTL_SECONDS,
+  });
+
+  return {
+    artwork: toOwnArtwork(artwork, null),
+    upload: {
+      key,
+      url,
+      method: 'PUT',
+      headers: { 'Content-Type': file.mime },
+      expiresAt: new Date(now.getTime() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString(),
+    },
+  };
+}
+
+interface DeclaredFile {
+  mime: string;
+  bytes: number;
+}
+
+function declaredFile(artwork: Artwork): DeclaredFile | null {
+  const declared = (artwork.digitization as { declared?: DeclaredFile } | null)?.declared;
+  return declared ?? null;
+}
+
+/**
+ * POST /artworks/:id/complete: the PUT has finished. The stored object must match what
+ * was declared (R2 cannot enforce a size range on presigned uploads, so HEAD decides).
+ * A mismatch deletes the object and fails the artwork; a match queues processing.
+ * Calling it again while processing (or once ready) returns the artwork unchanged.
+ */
+export async function completeArtworkUpload(
+  db: Db,
+  storage: Storage,
+  jobs: JobQueue,
+  actor: Actor,
+  id: string,
+): Promise<OwnArtwork> {
+  const artwork = await findOwned(db, actor, id);
+  assertCan(actor, 'artwork.update', resourceOf(artwork));
+
+  if (artwork.status === 'processing' || artwork.status === 'ready') {
+    return ownView(db, storage, artwork);
+  }
+  if (artwork.status !== 'uploading') {
+    throw new AppError('CONFLICT', 'This artwork is not waiting for an upload', {
+      status: artwork.status,
+    });
+  }
+
+  const key = uploadKey(actor.userId, 'artwork', artwork.id);
+  const info = await storage.head('private', key);
+  if (!info) throw new AppError('UPLOAD_NOT_FOUND', 'Nothing was uploaded for this artwork');
+
+  const declared = declaredFile(artwork);
+  const accepted =
+    info.bytes <= ARTWORK_MAX_BYTES &&
+    ARTWORK_UPLOAD_TYPES.some((type) => type === info.contentType) &&
+    declared !== null &&
+    info.bytes === declared.bytes &&
+    info.contentType === declared.mime;
+
+  if (!accepted) {
+    await storage.delete('private', key);
+    await updateArtworkById(db, artwork.id, { status: 'failed' });
+    throw new AppError('UPLOAD_INVALID', 'The uploaded file is not the one that was declared');
+  }
+
+  const processing = await transitionStatus(db, artwork.id, 'uploading', {
+    status: 'processing',
+  });
+  // Another complete got there first; it has queued the job.
+  if (!processing) return ownView(db, storage, await findOwned(db, actor, id));
+
+  await jobs.send('artwork.process', { artworkId: artwork.id });
+  return toOwnArtwork(processing, null);
+}
+
+/**
+ * PATCH /artworks/:id: label fields and visibility. Choosing 'public' needs consent each
+ * time it is chosen; crossing between private and shown moves the processed files.
+ */
+export async function updateArtwork(
+  db: Db,
+  storage: Storage,
+  jobs: JobQueue,
+  actor: Actor,
+  id: string,
+  input: ArtworkUpdateInput,
+  now = new Date(),
+): Promise<OwnArtwork> {
+  const artwork = await findOwned(db, actor, id);
+  assertCan(actor, 'artwork.update', resourceOf(artwork));
+
+  const visibility = input.visibility ?? artwork.visibility;
+  if (input.visibility === 'public' && artwork.visibility !== 'public') {
+    requireConsent(input.visibility, input.publicConsent);
+  }
+
+  const values: Partial<NewArtwork> = {};
+  if (input.title !== undefined) {
+    values.title = input.title;
+    values.slug = retitledSlug(artwork.slug, input.title);
+  }
+  if (input.description !== undefined) values.description = input.description;
+  if (input.year !== undefined) values.year = input.year;
+  if (input.medium !== undefined) values.medium = input.medium;
+  if (input.mediumNote !== undefined) values.mediumNote = input.mediumNote;
+  if (input.surface !== undefined) values.surface = input.surface;
+  if (input.heightCm !== undefined) values.heightCm = input.heightCm;
+  if (input.widthCm !== undefined) values.widthCm = input.widthCm;
+  if (input.depthCm !== undefined) values.depthCm = input.depthCm;
+  if (input.tags !== undefined) values.tags = input.tags;
+  if (input.title !== undefined || input.tags !== undefined) {
+    values.searchText = searchTextOf(values.title ?? artwork.title, values.tags ?? artwork.tags);
+  }
+
+  if (visibility !== artwork.visibility) {
+    values.visibility = visibility;
+    if (visibility === 'public') values.publicConsentAt = now;
+  }
+  if (artwork.publishedAt === null && artwork.status === 'ready' && visibility !== 'private') {
+    values.publishedAt = now;
+  }
+
+  if (Object.keys(values).length === 0) return ownView(db, storage, artwork);
+  const updated = await updateArtworkById(db, artwork.id, values);
+
+  // Ready files live in the bucket matching the visibility (§8.3 step 6). Works still
+  // processing are written to the right bucket when the pipeline finishes.
+  const crossed = (artwork.visibility === 'private') !== (visibility === 'private');
+  if (crossed && artwork.status === 'ready') {
+    await jobs.send('artwork.move-assets', { artworkId: artwork.id });
+  }
+
+  return ownView(db, storage, updated);
+}
+
+/** DELETE /artworks/:id: soft delete now, files later (a job). */
+export async function deleteArtwork(
+  db: Db,
+  jobs: JobQueue,
+  actor: Actor,
+  id: string,
+  now = new Date(),
+): Promise<void> {
+  const artwork = await findOwned(db, actor, id);
+  assertCan(actor, 'artwork.delete', resourceOf(artwork));
+  await updateArtworkById(db, artwork.id, { deletedAt: now });
+  await jobs.send('artwork.delete-assets', { artworkId: artwork.id });
+}
+
+/** PUT /me/artworks/order: new positions for the moved works; all must be the actor's. */
+export async function reorderArtworks(
+  db: Db,
+  actor: Actor,
+  items: ArtworkOrderInput,
+): Promise<void> {
+  assertCan(actor, 'artwork.update', { type: 'artwork', ownerId: actor.userId });
+
+  if (new Set(items.map((item) => item.position)).size !== items.length) {
+    throw new AppError('VALIDATION_ERROR', 'Two artworks cannot take the same place');
+  }
+
+  const ids = items.map((item) => item.artworkId);
+  const owned = await findOwnedArtworkIds(db, actor.userId, ids);
+  const missing = ids.filter((artworkId) => !owned.has(artworkId));
+  if (missing.length > 0) {
+    throw new AppError('NOT_FOUND', 'Some artworks were not found', { artworkIds: missing });
+  }
+
+  await updatePositions(db, actor.userId, items);
+}
+
+/** POST / DELETE /artworks/:id/like. Repeating either is harmless. */
+export async function setArtworkLike(
+  db: Db,
+  actor: Actor,
+  id: string,
+  liked: boolean,
+): Promise<ArtworkLike> {
+  const found = await findArtworkForViewing(db, id);
+  const resource = found && resourceOf(found.artwork, found.ownerPublic);
+  if (!found || !resource || !can(actor, 'artwork.view', resource)) throw notFound();
+  assertCan(actor, 'artwork.like', resource);
+
+  const likeCount = await setLike(db, actor.userId, id, liked);
+  return { liked, likeCount };
+}
+
+// ---------------------------------------------------------------------------
+// Reading
+
+/** GET /me/artworks/:id: the owner's view, in any state (e.g. polled while processing). */
+export async function getOwnArtwork(
+  db: Db,
+  storage: Storage,
+  actor: Actor,
+  id: string,
+): Promise<OwnArtwork> {
+  return ownView(db, storage, await findOwned(db, actor, id));
+}
+
+/** GET /artworks/:id: the detail page, for anyone allowed to see the work once it is ready. */
+export async function getArtwork(
+  db: Db,
+  storage: Storage,
+  actor: Actor | null,
+  id: string,
+): Promise<ArtworkDetail> {
+  const found = await findArtworkForViewing(db, id);
+  const resource = found && resourceOf(found.artwork, found.ownerPublic);
+  if (!found || !resource || !can(actor, 'artwork.view', resource)) throw notFound();
+
+  const { artwork, artist } = found;
+  const image = await imageOf(storage, artwork, await findAssets(db, artwork.id));
+  // Not drawable yet (still uploading or processing): the owner follows it in the panel.
+  if (!image) throw notFound();
+
+  return {
+    id: artwork.id,
+    slug: artwork.slug,
+    title: artwork.title,
+    year: artwork.year,
+    medium: artwork.medium,
+    mediumNote: artwork.mediumNote,
+    surface: artwork.surface,
+    heightCm: artwork.heightCm,
+    widthCm: artwork.widthCm,
+    depthCm: artwork.depthCm,
+    artist,
+    image,
+    description: artwork.description,
+    tags: artwork.tags,
+    wallTint: artwork.wallTint,
+    palette: artwork.palette,
+    likeCount: artwork.likeCount,
+    likedByMe: actor ? await hasLiked(db, actor.userId, artwork.id) : false,
+    publishedAt: iso(artwork.publishedAt),
+    isOwner: actor?.userId === artwork.ownerId,
+  };
+}

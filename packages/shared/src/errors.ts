@@ -17,6 +17,8 @@ export const ERROR_STATUS = {
   UPLOAD_NOT_FOUND: 404,
   /** The uploaded file is not an accepted image, or breaks the size limits. */
   UPLOAD_INVALID: 422,
+  /** Showing an artwork in the public gallery needs `publicConsent: true` with the change. */
+  PUBLIC_CONSENT_REQUIRED: 400,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

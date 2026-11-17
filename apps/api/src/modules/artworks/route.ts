@@ -1,0 +1,215 @@
+import { createRoute, z } from '@hono/zod-openapi';
+import {
+  artworkDetailSchema,
+  artworkDraftSchema,
+  artworkDraftTicketSchema,
+  artworkLikeSchema,
+  artworkOrderSchema,
+  artworkUpdateSchema,
+  errorBodySchema,
+  ownArtworkSchema,
+} from '@tuval/shared';
+import type { Context, MiddlewareHandler } from 'hono';
+
+import type { Db } from '../../db/client';
+import type { JobQueue } from '../../lib/jobs';
+import { errorResponses, json } from '../../lib/openapi';
+import { rateLimit } from '../../lib/rate-limit';
+import { createRouter, type AppEnv } from '../../lib/router';
+import { requireSession, type GetSession } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
+import {
+  completeArtworkUpload,
+  createArtworkDraft,
+  deleteArtwork,
+  getArtwork,
+  getOwnArtwork,
+  reorderArtworks,
+  setArtworkLike,
+  updateArtwork,
+} from './service';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const idParam = z.object({ id: z.uuid() });
+const notFound = json(errorBodySchema, 'No such artwork, or it is not visible to you');
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
+  body: { required: true, content: { 'application/json': { schema } } },
+});
+
+const draftRoute = createRoute({
+  method: 'post',
+  path: '/drafts',
+  tags: ['Artworks'],
+  summary: 'Create an artwork waiting for its image, with a presigned PUT for the image',
+  request: body(artworkDraftSchema),
+  responses: { 201: json(artworkDraftTicketSchema, 'Draft and upload ticket'), ...errorResponses },
+});
+
+const completeRoute = createRoute({
+  method: 'post',
+  path: '/{id}/complete',
+  tags: ['Artworks'],
+  summary: 'The image upload has finished: check it and queue processing',
+  request: { params: idParam },
+  responses: {
+    200: json(ownArtworkSchema, 'Artwork, now processing'),
+    404: json(errorBodySchema, 'NOT_FOUND or UPLOAD_NOT_FOUND'),
+    409: json(errorBodySchema, 'Not waiting for an upload'),
+    422: json(errorBodySchema, 'UPLOAD_INVALID: the file is not the declared one'),
+    ...errorResponses,
+  },
+});
+
+const updateRoute = createRoute({
+  method: 'patch',
+  path: '/{id}',
+  tags: ['Artworks'],
+  summary: "Edit the wall label or visibility ('public' needs publicConsent: true)",
+  request: { params: idParam, ...body(artworkUpdateSchema) },
+  responses: { 200: json(ownArtworkSchema, 'Updated artwork'), 404: notFound, ...errorResponses },
+});
+
+const deleteRoute = createRoute({
+  method: 'delete',
+  path: '/{id}',
+  tags: ['Artworks'],
+  summary: 'Delete an artwork (its files are removed in the background)',
+  request: { params: idParam },
+  responses: { 204: { description: 'Deleted' }, 404: notFound, ...errorResponses },
+});
+
+const likeRoute = createRoute({
+  method: 'post',
+  path: '/{id}/like',
+  tags: ['Artworks'],
+  summary: "Like someone else's artwork",
+  request: { params: idParam },
+  responses: { 200: json(artworkLikeSchema, 'Liked'), 404: notFound, ...errorResponses },
+});
+
+const unlikeRoute = createRoute({
+  method: 'delete',
+  path: '/{id}/like',
+  tags: ['Artworks'],
+  summary: 'Take a like back',
+  request: { params: idParam },
+  responses: { 200: json(artworkLikeSchema, 'Not liked'), 404: notFound, ...errorResponses },
+});
+
+const detailRoute = createRoute({
+  method: 'get',
+  path: '/{id}',
+  tags: ['Artworks'],
+  summary: 'An artwork for its detail page',
+  request: { params: idParam },
+  responses: {
+    200: json(artworkDetailSchema, 'Artwork'),
+    400: errorResponses[400],
+    404: notFound,
+  },
+});
+
+export interface ArtworkRouteDeps {
+  db: Db;
+  getSession: GetSession;
+  storage: Storage;
+  jobs: JobQueue;
+}
+
+const byUser = (c: Context<AppEnv>) => c.get('actor').userId;
+
+/** Reading is open to visitors; every other method needs a session. */
+function writesNeedSession(getSession: GetSession): MiddlewareHandler<AppEnv> {
+  const required = requireSession(getSession);
+  return (c, next) => (c.req.method === 'GET' ? next() : required(c, next));
+}
+
+/** /api/v1/artworks */
+export function createArtworkRoutes({ db, getSession, storage, jobs }: ArtworkRouteDeps) {
+  const router = createRouter();
+
+  router.use(writesNeedSession(getSession));
+  // ARCHITECTURE.md §11: upload URLs are limited per user per hour.
+  router.post('/drafts', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
+  const writeLimit = rateLimit({ limit: 60, windowMs: MINUTE, key: byUser });
+  router.on(['POST', 'PATCH', 'DELETE'], '/:id', writeLimit);
+  router.on(['POST', 'DELETE'], '/:id/*', writeLimit);
+
+  return router
+    .openapi(draftRoute, async (c) =>
+      c.json(await createArtworkDraft(db, storage, c.get('actor'), c.req.valid('json')), 201),
+    )
+    .openapi(completeRoute, async (c) =>
+      c.json(
+        await completeArtworkUpload(db, storage, jobs, c.get('actor'), c.req.valid('param').id),
+        200,
+      ),
+    )
+    .openapi(updateRoute, async (c) =>
+      c.json(
+        await updateArtwork(
+          db,
+          storage,
+          jobs,
+          c.get('actor'),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+        ),
+        200,
+      ),
+    )
+    .openapi(deleteRoute, async (c) => {
+      await deleteArtwork(db, jobs, c.get('actor'), c.req.valid('param').id);
+      return c.body(null, 204);
+    })
+    .openapi(likeRoute, async (c) =>
+      c.json(await setArtworkLike(db, c.get('actor'), c.req.valid('param').id, true), 200),
+    )
+    .openapi(unlikeRoute, async (c) =>
+      c.json(await setArtworkLike(db, c.get('actor'), c.req.valid('param').id, false), 200),
+    )
+    .openapi(detailRoute, async (c) => {
+      const actor = await getSession(c.req.raw.headers);
+      return c.json(await getArtwork(db, storage, actor, c.req.valid('param').id), 200);
+    });
+}
+
+const orderRoute = createRoute({
+  method: 'put',
+  path: '/order',
+  tags: ['Me'],
+  summary: 'Move artworks in the portfolio: new positions for the moved ones only',
+  request: body(artworkOrderSchema),
+  responses: {
+    204: { description: 'Saved' },
+    404: json(errorBodySchema, 'An artwork is not yours or does not exist'),
+    ...errorResponses,
+  },
+});
+
+const ownArtworkRoute = createRoute({
+  method: 'get',
+  path: '/{id}',
+  tags: ['Me'],
+  summary: 'One of my artworks, in any state (e.g. while it is processing)',
+  request: { params: idParam },
+  responses: { 200: json(ownArtworkSchema, 'Artwork'), 404: notFound, ...errorResponses },
+});
+
+/** /api/v1/me/artworks */
+export function createMeArtworkRoutes({ db, getSession, storage }: Omit<ArtworkRouteDeps, 'jobs'>) {
+  const router = createRouter();
+  router.use(requireSession(getSession));
+  router.put('/order', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
+
+  return router
+    .openapi(orderRoute, async (c) => {
+      await reorderArtworks(db, c.get('actor'), c.req.valid('json'));
+      return c.body(null, 204);
+    })
+    .openapi(ownArtworkRoute, async (c) =>
+      c.json(await getOwnArtwork(db, storage, c.get('actor'), c.req.valid('param').id), 200),
+    );
+}

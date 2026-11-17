@@ -14,6 +14,7 @@ import {
 } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
+import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
@@ -31,17 +32,7 @@ import {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-const json = <Schema extends z.ZodType>(schema: Schema, description: string) => ({
-  description,
-  content: { 'application/json': { schema } },
-});
-
-const errors = {
-  400: json(errorBodySchema, 'Validation failed'),
-  401: json(errorBodySchema, 'Not signed in'),
-  403: json(errorBodySchema, 'Not allowed'),
-  429: json(errorBodySchema, 'Too many requests'),
-};
+const errors = errorResponses;
 
 const meRoute = createRoute({
   method: 'get',

@@ -6,10 +6,12 @@ import { secureHeaders } from 'hono/secure-headers';
 
 import type { Db } from './db/client';
 import { handleError, handleNotFound } from './lib/errors';
+import type { JobQueue } from './lib/jobs';
 import { requestLogger, type Logger } from './lib/logger';
 import { createRouter } from './lib/router';
 import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
+import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
 
@@ -20,6 +22,7 @@ export interface AppDeps extends HealthDeps {
   getSession: GetSession;
   db: Db;
   storage: Storage;
+  jobs: JobQueue;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
 }
@@ -32,6 +35,7 @@ export function createApp({
   getSession,
   db,
   storage,
+  jobs,
 }: AppDeps) {
   const app = createRouter();
 
@@ -80,7 +84,9 @@ export function createApp({
   // Routes are chained so their types flow into `AppType` for the typed client.
   return app
     .route('/api/v1/health', createHealthRoutes({ pingDb }))
+    .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage }))
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
+    .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession }));
 }
 

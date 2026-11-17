@@ -4,6 +4,7 @@ export * from './errors';
 export * from './hanging';
 export * from './permissions';
 export * from './portfolio';
+export * from './position';
 export * from './schemas';
 export * from './text';
 export * from './username';
