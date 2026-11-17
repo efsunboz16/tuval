@@ -284,3 +284,10 @@
     animation: none !important;
   }
 }
+
+/* The heart of a new like scales once (DESIGN.md §7.2-5). */
+@keyframes like-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}

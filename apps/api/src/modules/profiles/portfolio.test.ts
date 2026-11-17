@@ -1,5 +1,6 @@
 import {
   positionBetween,
+  type ArtworkDetail,
   type ErrorBody,
   type PortfolioData,
   type ProfileArtworksPage,
@@ -25,9 +26,9 @@ describe('portfolio endpoints', () => {
 
   /** Random surnames: test files run in parallel transactions (see artworks.test.ts). */
   async function createArtist(
-    options: { published?: boolean; status?: 'active' | 'suspended' } = {},
+    options: { published?: boolean; status?: 'active' | 'suspended'; minor?: boolean } = {},
   ): Promise<Actor & { username: string }> {
-    const { published = true, status = 'active' } = options;
+    const { published = true, status = 'active', minor = false } = options;
     const suffix = Array.from({ length: 8 }, () =>
       String.fromCharCode(97 + Math.floor(Math.random() * 26)),
     ).join('');
@@ -38,7 +39,9 @@ describe('portfolio endpoints', () => {
     const profile = await ensureProfile(testDb.db, {
       userId: row.id,
       name,
-      ...(published ? { consents } : {}),
+      ...(published
+        ? { consents: minor ? { ...consents, isMinor: true, guardianConsent: true } : consents }
+        : {}),
     });
     return { ...testActor({ userId: row.id, name, email, status }), username: profile.username };
   }
@@ -52,6 +55,7 @@ describe('portfolio endpoints', () => {
       visibility?: 'private' | 'profile' | 'public';
       status?: 'processing' | 'ready';
       bucket?: 'public' | 'private';
+      slug?: string;
     } = {},
   ) {
     const { visibility = 'profile', status = 'ready', bucket = 'public' } = options;
@@ -59,7 +63,7 @@ describe('portfolio endpoints', () => {
     const artwork = await insertArtwork(testDb.db, {
       ownerId: owner.userId,
       title,
-      slug: `${title.toLowerCase().replace(/\W+/g, '-')}-ab12`,
+      slug: options.slug ?? `${title.toLowerCase().replace(/\W+/g, '-')}-ab12`,
       medium: 'suluboya',
       visibility,
       status,
@@ -208,5 +212,81 @@ describe('portfolio endpoints', () => {
     expect(profile.portfolio).toEqual(data);
     expect(profile.wall).toBe('prusya');
     expect(profile.ogImageUrl).toMatch(new RegExp(`/art/${shown.id}/og-00000000\\.jpg$`));
+  });
+
+  describe('GET /profiles/:username/artworks/:slug', () => {
+    const detail = (username: string, slug: string, viewer: Actor | null = null) =>
+      app(viewer).request(`/api/v1/profiles/${username}/artworks/${slug}`);
+
+    it('finds a work by its address, also by the short id alone after a retitle', async () => {
+      const artist = await createArtist();
+      const artwork = await addArtwork(artist, 'Gece', { slug: 'gece-manzarasi-k3f9' });
+
+      const res = await detail(artist.username, 'gece-manzarasi-k3f9');
+      expect(res.status).toBe(200);
+      expect((await res.json()) as ArtworkDetail).toMatchObject({
+        id: artwork.id,
+        slug: 'gece-manzarasi-k3f9',
+        artist: { username: artist.username },
+        isOwner: false,
+        noindex: false,
+        ogImageUrl: expect.stringMatching(/\/og-00000000\.jpg$/) as string,
+      });
+
+      // An old title in the link, the same short id: still this work (the page redirects).
+      for (const slug of ['eski-baslik-k3f9', 'k3f9', 'GECE-MANZARASI-K3F9']) {
+        const old = await detail(artist.username, slug);
+        expect(old.status, slug).toBe(200);
+        expect(((await old.json()) as ArtworkDetail).slug).toBe('gece-manzarasi-k3f9');
+      }
+    });
+
+    it('answers 404 for another artist, an unknown id, or a malformed slug', async () => {
+      const artist = await createArtist();
+      const other = await createArtist();
+      await addArtwork(artist, 'Gece', { slug: 'gece-k3f9' });
+
+      for (const [username, slug] of [
+        [other.username, 'gece-k3f9'],
+        [artist.username, 'gece-zzzz'],
+        [artist.username, 'gece-10l1'],
+        ['boyle.biri.yok', 'gece-k3f9'],
+      ] as const) {
+        const res = await detail(username, slug);
+        expect(res.status, `${username}/${slug}`).toBe(404);
+        expect(((await res.json()) as ErrorBody).error.code).toBe('NOT_FOUND');
+      }
+    });
+
+    it('shows a private work only to its owner, and unfinished ones to no one', async () => {
+      const artist = await createArtist();
+      const stranger = await createArtist();
+      await addArtwork(artist, 'Gizli', {
+        slug: 'gizli-p7q8',
+        visibility: 'private',
+        bucket: 'private',
+      });
+      await addArtwork(artist, 'Yarım', { slug: 'yarim-r5s6', status: 'processing' });
+
+      expect((await detail(artist.username, 'gizli-p7q8')).status).toBe(404);
+      expect((await detail(artist.username, 'gizli-p7q8', stranger)).status).toBe(404);
+      const own = await detail(artist.username, 'gizli-p7q8', artist);
+      expect(own.status).toBe(200);
+      // Its files are private: no public share image, and never indexed.
+      expect((await own.json()) as ArtworkDetail).toMatchObject({
+        isOwner: true,
+        ogImageUrl: null,
+        noindex: true,
+      });
+      expect((await detail(artist.username, 'yarim-r5s6', artist)).status).toBe(404);
+    });
+
+    it("asks search engines not to index a minor's work", async () => {
+      const minor = await createArtist({ minor: true });
+      await addArtwork(minor, 'Kuş', { slug: 'kus-m2n3' });
+      const res = await detail(minor.username, 'kus-m2n3');
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as ArtworkDetail).noindex).toBe(true);
+    });
   });
 });

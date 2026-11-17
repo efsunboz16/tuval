@@ -1,6 +1,8 @@
 import type { ArtworkSummary, LabelStyle } from '@tuval/shared';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
+import { artworkTransitionName, SharedElement } from '@/components/shell/shared-element';
 import { getArtworkText } from '@/lib/artwork-text';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +14,11 @@ interface GridHangProps {
   label?: LabelStyle;
   hrefFor?: (artwork: ArtworkSummary) => string;
   priorityCount?: number;
+  /**
+   * Each work morphs into its detail page's image (DESIGN.md §7.2-2). Only where a work
+   * appears once on the page, since a transition name must be unique.
+   */
+  sharedTransition?: boolean;
   className?: string;
 }
 
@@ -24,10 +31,17 @@ export async function GridHang({
   artworks,
   label = 'minimal',
   hrefFor,
+  sharedTransition = false,
   priorityCount = 0,
   className,
 }: GridHangProps) {
   const text = await getArtworkText();
+  const shared = (node: ReactNode, id: string) =>
+    sharedTransition ? (
+      <SharedElement name={artworkTransitionName(id)}>{node}</SharedElement>
+    ) : (
+      node
+    );
 
   return (
     <ul
@@ -54,10 +68,10 @@ export async function GridHang({
           <li key={artwork.id} className="grid content-start gap-3">
             {hrefFor ? (
               <Link href={hrefFor(artwork)} className="block">
-                {picture}
+                {shared(picture, artwork.id)}
               </Link>
             ) : (
-              picture
+              shared(picture, artwork.id)
             )}
             <WallLabel artwork={artwork} variant={label} />
           </li>

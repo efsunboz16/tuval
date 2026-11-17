@@ -35,6 +35,7 @@ export const config = {
     // Portfolios first: usernames may contain dots (efsun.yilmaz), which the file rule
     // below would mistake for an extension.
     '/@:username',
+    '/@:username/:slug',
     // Everything except the API proxy, Next internals and files with an extension.
     '/((?!api/|_next/|.*\\.[a-zA-Z0-9]+$).*)',
   ],

@@ -7,8 +7,9 @@ import {
   type SalonStep,
 } from '@tuval/shared';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
+import { artworkTransitionName, SharedElement } from '@/components/shell/shared-element';
 import { getArtworkText } from '@/lib/artwork-text';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,11 @@ interface SalonWallProps {
   hrefFor?: (artwork: ArtworkSummary) => string;
   /** How many works at the start load with high priority (LCP). */
   priorityCount?: number;
+  /**
+   * Each work morphs into its detail page's image (DESIGN.md §7.2-2). Only where a work
+   * appears once on the page, since a transition name must be unique.
+   */
+  sharedTransition?: boolean;
   className?: string;
 }
 
@@ -38,10 +44,17 @@ const cqi = (fraction: number) => `${Math.floor(fraction * 100 * 1000) / 1000}cq
 export async function SalonWall({
   artworks,
   hrefFor,
+  sharedTransition = false,
   priorityCount = 0,
   className,
 }: SalonWallProps) {
   const text = await getArtworkText();
+  const shared = (node: ReactNode, id: string) =>
+    sharedTransition ? (
+      <SharedElement name={artworkTransitionName(id)}>{node}</SharedElement>
+    ) : (
+      node
+    );
   const items = artworks.map((artwork) => ({
     aspectRatio: artwork.image.aspectRatio,
     scale: physicalScale(artwork.heightCm),
@@ -90,10 +103,10 @@ export async function SalonWall({
             >
               {hrefFor ? (
                 <Link href={hrefFor(artwork)} className="block">
-                  {picture}
+                  {shared(picture, artwork.id)}
                 </Link>
               ) : (
-                picture
+                shared(picture, artwork.id)
               )}
             </li>
           );

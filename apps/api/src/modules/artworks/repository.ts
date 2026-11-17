@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, like, lt, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import { artworkAssets, artworks, likes, portfolios, profiles, user } from '../../db/schema';
@@ -29,12 +29,13 @@ export interface ArtworkForViewing {
   artist: { username: string; firstName: string; lastName: string };
   /** The artist's portfolio is published and their account is active. */
   ownerPublic: boolean;
+  /** Self-declared under 18: the work's page asks not to be indexed (ARCHITECTURE.md §11). */
+  ownerMinor: boolean;
 }
 
-/** An artwork with what decides who may see it, and the artist as a card shows them. */
-export async function findArtworkForViewing(
+async function findOneForViewing(
   db: Db,
-  id: string,
+  condition: SQL | undefined,
 ): Promise<ArtworkForViewing | undefined> {
   const [row] = await db
     .select({
@@ -42,6 +43,7 @@ export async function findArtworkForViewing(
       username: profiles.username,
       firstName: profiles.firstName,
       lastName: profiles.lastName,
+      isMinor: profiles.isMinor,
       ownerStatus: user.status,
       portfolioStatus: portfolios.status,
     })
@@ -49,14 +51,40 @@ export async function findArtworkForViewing(
     .innerJoin(user, eq(user.id, artworks.ownerId))
     .innerJoin(profiles, eq(profiles.userId, artworks.ownerId))
     .leftJoin(portfolios, eq(portfolios.userId, artworks.ownerId))
-    .where(and(eq(artworks.id, id), isNull(artworks.deletedAt)))
+    .where(and(condition, isNull(artworks.deletedAt)))
+    // Short ids may repeat within one artist (4 characters); the oldest work keeps its link.
+    .orderBy(artworks.createdAt)
     .limit(1);
   if (!row) return undefined;
   return {
     artwork: row.artwork,
     artist: { username: row.username, firstName: row.firstName, lastName: row.lastName },
     ownerPublic: row.ownerStatus === 'active' && row.portfolioStatus === 'published',
+    ownerMinor: row.isMinor,
   };
+}
+
+/** An artwork with what decides who may see it, and the artist as a card shows them. */
+export function findArtworkForViewing(db: Db, id: string): Promise<ArtworkForViewing | undefined> {
+  return findOneForViewing(db, eq(artworks.id, id));
+}
+
+/**
+ * The same, found from its page address: the artist's username and the slug's short id
+ * (`…-k3f9`), so links keep working after the title, and with it the slug, changes.
+ */
+export function findArtworkForViewingBySlug(
+  db: Db,
+  username: string,
+  slugId: string,
+): Promise<ArtworkForViewing | undefined> {
+  return findOneForViewing(
+    db,
+    and(
+      eq(profiles.username, username),
+      or(eq(artworks.slug, slugId), like(artworks.slug, `%-${slugId}`)),
+    ),
+  );
 }
 
 /** The last place in the owner's portfolio, or null when it is empty. */

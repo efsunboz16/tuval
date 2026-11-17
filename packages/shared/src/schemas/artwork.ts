@@ -258,6 +258,10 @@ export const artworkDetailSchema = artworkSummarySchema.extend({
   likedByMe: z.boolean(),
   publishedAt: z.iso.datetime().nullable(),
   isOwner: z.boolean(),
+  /** Share image (1200×630, the work on its wall tint); null while the work is private. */
+  ogImageUrl: z.url().nullable(),
+  /** Ask search engines not to index the page: the artist is a minor or not published. */
+  noindex: z.boolean(),
 });
 export type ArtworkDetail = z.infer<typeof artworkDetailSchema>;
 

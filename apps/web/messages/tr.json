@@ -494,8 +494,6 @@
   },
   "portfolio": {
     "avatarAlt": "{name} profil fotoğrafı",
-    "share": "Paylaş",
-    "copied": "Bağlantı kopyalandı.",
     "artworks": "Eserler",
     "featured": "Öne çıkan eser",
     "about": "Hakkında",
@@ -504,5 +502,22 @@
     "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin.",
     "metaDescription": "{name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
     "metaDescriptionWithTitle": "{title}. {name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}."
+  },
+  "share": {
+    "label": "Paylaş",
+    "copied": "Bağlantı kopyalandı."
+  },
+  "artworkPage": {
+    "back": "{name} portfolyosu",
+    "description": "Açıklama",
+    "tags": "Etiketler",
+    "more": "Sanatçının diğer eserleri",
+    "metaDescription": "{title}, {artist}. {technique}.",
+    "like": {
+      "count": "{count, plural, =0 {Henüz beğeni yok} other {# beğeni}}",
+      "signIn": "Beğenmek için giriş yap",
+      "action": "Beğen",
+      "unit": "{count, plural, other {beğeni}}"
+    }
   }
 }

@@ -1,7 +1,9 @@
 import { physicalScale, type ArtworkSummary, type LabelStyle } from '@tuval/shared';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 
+import { artworkTransitionName, SharedElement } from '@/components/shell/shared-element';
 import { getArtworkText } from '@/lib/artwork-text';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +26,11 @@ interface LineHangProps {
   pinned?: boolean;
   label?: LabelStyle;
   hrefFor?: (artwork: ArtworkSummary) => string;
+  /**
+   * Each work morphs into its detail page's image (DESIGN.md §7.2-2). Only where a work
+   * appears once on the page, since a transition name must be unique.
+   */
+  sharedTransition?: boolean;
   className?: string;
 }
 
@@ -39,9 +46,16 @@ export async function LineHang({
   pinned = false,
   label = 'minimal',
   hrefFor,
+  sharedTransition = false,
   className,
 }: LineHangProps) {
   const text = await getArtworkText();
+  const shared = (node: ReactNode, id: string) =>
+    sharedTransition ? (
+      <SharedElement name={artworkTransitionName(id)}>{node}</SharedElement>
+    ) : (
+      node
+    );
   const t = await getTranslations('art.lineHang');
   const curved = variant === 'curved';
 
@@ -82,10 +96,10 @@ export async function LineHang({
             <div className="flex h-(--line-band) items-center">
               {hrefFor ? (
                 <Link href={hrefFor(artwork)} className="block">
-                  {picture}
+                  {shared(picture, artwork.id)}
                 </Link>
               ) : (
-                picture
+                shared(picture, artwork.id)
               )}
             </div>
             {label === 'none' ? null : <WallLabel artwork={artwork} variant={label} />}

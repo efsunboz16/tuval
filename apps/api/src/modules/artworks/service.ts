@@ -36,6 +36,7 @@ import { ensureProfile } from '../profiles/service';
 import {
   findArtworkById,
   findArtworkForViewing,
+  findArtworkForViewingBySlug,
   findAssets,
   findAssetsOf,
   findLastPosition,
@@ -49,6 +50,7 @@ import {
   updatePositions,
   type Artwork,
   type ArtworkAsset,
+  type ArtworkForViewing,
   type NewArtwork,
   type PortfolioCursor,
 } from './repository';
@@ -434,21 +436,22 @@ export async function getOwnArtwork(
   return ownView(db, storage, await findOwned(db, actor, id));
 }
 
-/** GET /artworks/:id: the detail page, for anyone allowed to see the work once it is ready. */
-export async function getArtwork(
+/** The detail page's data, for anyone allowed to see the work once it is ready. */
+async function detailOf(
   db: Db,
   storage: Storage,
   actor: Actor | null,
-  id: string,
+  found: ArtworkForViewing | undefined,
 ): Promise<ArtworkDetail> {
-  const found = await findArtworkForViewing(db, id);
   const resource = found && resourceOf(found.artwork, found.ownerPublic);
   if (!found || !resource || !can(actor, 'artwork.view', resource)) throw notFound();
 
   const { artwork, artist } = found;
-  const image = await imageOf(storage, artwork, await findAssets(db, artwork.id));
+  const assets = await findAssets(db, artwork.id);
+  const image = await imageOf(storage, artwork, assets);
   // Not drawable yet (still uploading or processing): the owner follows it in the panel.
   if (!image) throw notFound();
+  const og = assets.find((asset) => asset.variant === 'og' && asset.bucket === 'public');
 
   return {
     id: artwork.id,
@@ -471,7 +474,41 @@ export async function getArtwork(
     likedByMe: actor ? await hasLiked(db, actor.userId, artwork.id) : false,
     publishedAt: iso(artwork.publishedAt),
     isOwner: actor?.userId === artwork.ownerId,
+    ogImageUrl: publicAssetUrl(og?.storageKey ?? null),
+    noindex: found.ownerMinor || !found.ownerPublic || artwork.visibility === 'private',
   };
+}
+
+/** GET /artworks/:id */
+export async function getArtwork(
+  db: Db,
+  storage: Storage,
+  actor: Actor | null,
+  id: string,
+): Promise<ArtworkDetail> {
+  return detailOf(db, storage, actor, await findArtworkForViewing(db, id));
+}
+
+/** The short id a slug ends with (`gece-manzarasi-k3f9` → `k3f9`), or null if it has none. */
+function slugIdOf(slug: string): string | null {
+  const id = slug.split('-').at(-1) ?? '';
+  return /^[2-9a-z]{1,32}$/.test(id) ? id : null;
+}
+
+/**
+ * GET /profiles/:username/artworks/:slug: the detail page by its address. Matching the
+ * short id alone keeps old links alive after a retitle; the page then redirects to `slug`.
+ */
+export async function getArtworkBySlug(
+  db: Db,
+  storage: Storage,
+  actor: Actor | null,
+  username: string,
+  slug: string,
+): Promise<ArtworkDetail> {
+  const slugId = slugIdOf(slug);
+  if (!slugId) throw notFound();
+  return detailOf(db, storage, actor, await findArtworkForViewingBySlug(db, username, slugId));
 }
 
 // ---------------------------------------------------------------------------

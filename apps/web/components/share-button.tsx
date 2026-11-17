@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
  * otherwise the link goes to the clipboard and a short note says so.
  */
 export function ShareButton({ title }: { title: string }) {
-  const t = useTranslations('portfolio');
+  const t = useTranslations('share');
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -32,7 +32,7 @@ export function ShareButton({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-3">
       <Button type="button" variant="outline" onClick={() => void share()}>
-        {t('share')}
+        {t('label')}
       </Button>
       <span role="status" className="type-label-info text-muted-foreground">
         {copied ? t('copied') : null}

@@ -46,7 +46,7 @@ export async function GalleryBlock({
       {heading}
       {hanging === 'line' ? (
         // Portfolios scroll the line natively; pinning is for platform pages (DESIGN.md §5.2).
-        <LineHang artworks={artworks} label={settings.label} hrefFor={hrefFor} />
+        <LineHang artworks={artworks} label={settings.label} hrefFor={hrefFor} sharedTransition />
       ) : (
         <div className="mx-auto w-full max-w-page px-(--page-margin)">
           {hanging === 'grid' ? (
@@ -54,10 +54,16 @@ export async function GalleryBlock({
               artworks={artworks}
               label={settings.label}
               hrefFor={hrefFor}
+              sharedTransition
               priorityCount={PRIORITY}
             />
           ) : (
-            <SalonWall artworks={artworks} hrefFor={hrefFor} priorityCount={PRIORITY} />
+            <SalonWall
+              artworks={artworks}
+              hrefFor={hrefFor}
+              sharedTransition
+              priorityCount={PRIORITY}
+            />
           )}
         </div>
       )}

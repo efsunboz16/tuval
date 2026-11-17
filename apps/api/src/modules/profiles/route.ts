@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  artworkDetailSchema,
   changeUsernameSchema,
   errorBodySchema,
   mediaCompleteSchema,
@@ -21,7 +22,7 @@ import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
-import { listProfileArtworks } from '../artworks/service';
+import { getArtworkBySlug, listProfileArtworks } from '../artworks/service';
 import { completeUpload, createUploadUrl } from '../media/service';
 import {
   changeUsername,
@@ -201,6 +202,23 @@ const profileArtworksRoute = createRoute({
   },
 });
 
+const profileArtworkRoute = createRoute({
+  method: 'get',
+  path: '/{username}/artworks/{slug}',
+  tags: ['Profiles'],
+  summary: 'An artwork by its page address (/@username/slug)',
+  request: {
+    params: z.object({
+      username: z.string().min(1).max(64),
+      slug: z.string().min(1).max(200),
+    }),
+  },
+  responses: {
+    200: json(artworkDetailSchema, 'Artwork'),
+    404: json(errorBodySchema, 'No such artwork, or the viewer may not see it'),
+  },
+});
+
 /** Public: no session required. A session only matters for owners viewing their own draft. */
 export function createProfileRoutes({ db, getSession, storage }: MeRouteDeps) {
   return createRouter()
@@ -214,5 +232,17 @@ export function createProfileRoutes({ db, getSession, storage }: MeRouteDeps) {
       const username = c.req.valid('param').username.toLocaleLowerCase('tr-TR');
       const page = await listProfileArtworks(db, storage, actor, username, c.req.valid('query'));
       return c.json(page, 200);
+    })
+    .openapi(profileArtworkRoute, async (c) => {
+      const actor = await getSession(c.req.raw.headers);
+      const { username, slug } = c.req.valid('param');
+      const artwork = await getArtworkBySlug(
+        db,
+        storage,
+        actor,
+        username.toLocaleLowerCase('tr-TR'),
+        slug.toLowerCase(),
+      );
+      return c.json(artwork, 200);
     });
 }

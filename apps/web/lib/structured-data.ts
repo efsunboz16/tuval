@@ -1,4 +1,4 @@
-import type { ArtworkSummary, PublicProfile } from '@tuval/shared';
+import type { ArtworkDetail, ArtworkSummary, PublicProfile } from '@tuval/shared';
 
 import type { ArtworkText } from '@/lib/artwork-text';
 import { artworkPath, portfolioPath } from '@/lib/paths';
@@ -48,4 +48,30 @@ export function portfolioJsonLd(
 /** JSON for a <script> element: `<` escaped, so no value can close the tag early. */
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\u003c');
+}
+
+/** schema.org data for one artwork's page: the `VisualArtwork` and the `Person` who made it. */
+export function artworkJsonLd(artwork: ArtworkDetail, text: ArtworkText) {
+  const { username } = artwork.artist;
+  const largest = artwork.image.variants.at(-1);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VisualArtwork',
+    name: artwork.title,
+    url: absoluteUrl(artworkPath(username, artwork.slug)),
+    artMedium: text.technique(artwork),
+    ...(largest ? { image: largest.url } : {}),
+    ...(artwork.description ? { description: artwork.description } : {}),
+    ...(artwork.tags.length > 0 ? { keywords: artwork.tags.join(', ') } : {}),
+    ...(artwork.year == null ? {} : { dateCreated: String(artwork.year) }),
+    ...(artwork.heightCm == null ? {} : { height: `${artwork.heightCm} cm` }),
+    ...(artwork.widthCm == null ? {} : { width: `${artwork.widthCm} cm` }),
+    ...(artwork.depthCm == null ? {} : { depth: `${artwork.depthCm} cm` }),
+    creator: {
+      '@type': 'Person',
+      '@id': `${absoluteUrl(portfolioPath(username))}#person`,
+      name: text.artistName(artwork),
+      url: absoluteUrl(portfolioPath(username)),
+    },
+  };
 }

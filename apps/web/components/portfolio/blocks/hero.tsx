@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { cn } from '@/lib/utils';
 
-import { ShareButton } from '../share-button';
+import { ShareButton } from '@/components/share-button';
 import type { BlockProps, PortfolioContext } from './types';
 
 const LAYOUT = {

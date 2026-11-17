@@ -30,12 +30,13 @@ export async function FeaturedBlock({
       <h2 id={`${props.id}-title`} className="sr-only">
         {t('featured')}
       </h2>
-      <Link href={context.hrefFor(artwork)} className="block justify-self-center">
+      <Link href={context.hrefFor(artwork)} className="flex w-full justify-center">
         <ArtworkImage
           image={artwork.image}
           alt={text.alt(artwork)}
           sizes="(min-width: 1024px) 60vw, 100vw"
-          className="max-h-[80vh] w-auto max-w-full"
+          // At most 80 % of the screen high, at its own proportions.
+          style={{ width: `min(100%, ${(80 * artwork.image.aspectRatio).toFixed(2)}vh)` }}
         />
       </Link>
       {label ? <WallLabel artwork={artwork} variant={label} /> : null}
