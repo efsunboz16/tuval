@@ -241,6 +241,20 @@
 }
 
 /*
+ * Artwork images fade in once decoded (components/art/fade-in-image.tsx). Only
+ * where scripts run: otherwise nothing would ever reveal them.
+ */
+@media (scripting: enabled) {
+  [data-fade] {
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+  [data-fade][data-loaded] {
+    opacity: 1;
+  }
+}
+
+/*
  * View Transitions (DESIGN.md §7.2-2): React's <ViewTransition> runs them on
  * navigation. Shared elements (<SharedElement>) morph with the page timing.
  */

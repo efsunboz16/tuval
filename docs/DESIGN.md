@@ -85,6 +85,7 @@ Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesq
 | H1 | Schibsted | 48 / 1.08 | 700 | −0.015em |
 | H2 | Schibsted | 36 / 1.12 | 700 | |
 | H3 | Schibsted | 24 / 1.25 | 600 | |
+| Kart / satır başlığı | Schibsted | 18–21 / 1.25 | 600 | Magazin ve yarışma satırları, envanter fişindeki ad (3.5'te eklendi) |
 | Manşet başlığı (magazin) | Newsreader | 48–60 / 1.08 | 500, opsz 72 | |
 | Gövde (arayüz) | Schibsted | 16 / 1.5 | 400 | |
 | Etiket (kontrol) | Schibsted | 14 / 1.3 | 500 | Buton metni, form etiketi, menü öğesi, sekme (3.3'te eklendi) |
@@ -94,7 +95,7 @@ Yedek eşleşme (Türkçe karakter testinden biri geçemezse): Bricolage Grotesq
 | Küçük not | Schibsted | 12 / 1.4 | 500 | |
 | Meta | IBM Plex Mono | 12 / 1.4 | 400 (alan adı 500) | `grafit`; harf aralığı normal |
 
-**Kullanım (web):** her rol tek bir sınıftır: `type-poster`, `type-display`, `type-h1`…`type-h3`, `type-headline`, `type-body`, `type-label`, `type-prose`, `type-artwork-title`, `type-label-info`, `type-date`, `type-small`, `type-meta`. Sınıf aileyi, boyutu, satır yüksekliğini, ağırlığı ve rolün ek özelliklerini (italik, `tabular-nums`, `opsz`) birlikte verir; `packages/tokens` `TYPE_ROLES`'tan üretilir. Renk ayrıca verilir. Tailwind'in `text-sm font-semibold` gibi ham boyut/ağırlık sınıfları yeni kodda kullanılmaz.
+**Kullanım (web):** her rol tek bir sınıftır: `type-poster`, `type-display`, `type-h1`…`type-h3`, `type-title`, `type-headline`, `type-body`, `type-label`, `type-prose`, `type-artwork-title`, `type-label-info`, `type-date`, `type-small`, `type-meta`. Sınıf aileyi, boyutu, satır yüksekliğini, ağırlığı ve rolün ek özelliklerini (italik, `tabular-nums`, `opsz`) birlikte verir; `packages/tokens` `TYPE_ROLES`'tan üretilir. Renk ayrıca verilir. Tailwind'in `text-sm font-semibold` gibi ham boyut/ağırlık sınıfları yeni kodda kullanılmaz.
 
 **Yapılmayacaklar:** başlıkta tek kelimeyi farklı renk/italik ile vurgulamak; büyük harfli, harf aralığı açılmış etiketler (eyebrow) — referanslarda olsa da alınmadı, Türkçe büyük harf dönüşümü (`i → İ`) de ayrıca risklidir; her başlığın üstüne küçük kategori etiketi. Kategori gerekiyorsa cümle düzeninde, sade metinle yazılır. **Tür rozeti** (duyuru, haber, etkinlik, sonuçlar, yarışma) yalnızca liste satırlarında, başlığın üstünde değil tarihin yanında durur (`Badge`, cümle düzeni).
 Metin hizası: sola dayalı. Ortalı metin yalnızca davet sayfası ve boş durumlar gibi tek mesajlı ekranlarda.

@@ -104,6 +104,55 @@
     "placeholder": "Bu metin hazırlanıyor.",
     "home": "Ana sayfaya dön"
   },
+  "art": {
+    "medium": {
+      "yagli_boya": "Yağlı boya",
+      "akrilik": "Akrilik",
+      "suluboya": "Suluboya",
+      "guaj": "Guaj",
+      "karakalem": "Karakalem",
+      "kalem": "Kalem",
+      "murekkep": "Mürekkep",
+      "pastel": "Pastel",
+      "kolaj": "Kolaj",
+      "karisik": "Karışık teknik",
+      "dijital": "Dijital",
+      "diger": "Diğer teknik"
+    },
+    "surface": {
+      "tuval": "Tuval",
+      "kagit": "Kâğıt",
+      "karton": "Karton",
+      "ahsap": "Ahşap"
+    },
+    "onSurface": "{surface} üzerine {medium}",
+    "dimensions": "{height} × {width} cm",
+    "dimensionsWithDepth": "{height} × {width} × {depth} cm",
+    "alt": "{title}, {artist}, {technique}",
+    "label": {
+      "artist": "Sanatçı",
+      "artwork": "Eser",
+      "technique": "Teknik",
+      "dimensions": "Ölçü"
+    },
+    "profileCard": {
+      "name": "Ad",
+      "title": "Unvan",
+      "technique": "Teknik",
+      "club": "Kulüp"
+    },
+    "lineHang": {
+      "label": "{count} eser, yatay kaydırılır"
+    },
+    "lightbox": {
+      "open": "{title} eserini büyüt",
+      "hint": "Tekerlekle, iki parmakla ya da + ve − tuşlarıyla yakınlaştır; sürükleyerek ya da ok tuşlarıyla gez.",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "reset": "Sığdır",
+      "close": "Kapat"
+    }
+  },
   "nav": {
     "label": "Ana menü",
     "skipToContent": "İçeriğe geç",
@@ -221,7 +270,7 @@
   },
   "designPage": {
     "title": "Tasarım sistemi",
-    "intro": "Yalnızca geliştirmede açılır. Token'lar, tipografi ve asma düzenleri 3.7'de eklenecek.",
+    "intro": "Yalnızca geliştirmede açılır. Token'lar ve tipografi ölçeği 3.7'de eklenecek. Eserler soyut, üretilmiş örneklerdir; sanatçılar kurgusaldır.",
     "sections": {
       "buttons": "Butonlar",
       "fields": "Form alanları",
@@ -230,7 +279,21 @@
       "tabs": "Sekmeler",
       "badges": "Rozetler ve avatar",
       "skeleton": "İskelet yükleme",
-      "empty": "Boş durum"
+      "empty": "Boş durum",
+      "art": "Sanat bileşenleri",
+      "salon": "Salon duvarı",
+      "line": "Göz hizası (portfolyo: kendiliğinden yatay kaydırma)",
+      "rotunda": "Rotunda (platform sayfaları: kaydırmayla akan kavisli duvar)",
+      "grid": "Izgara",
+      "labels": "Künye varyantları",
+      "profileCards": "Envanter fişi",
+      "lightbox": "Büyük görüntüleme"
+    },
+    "art": {
+      "labelOnWall": "Envanter fişi duvar üstünde",
+      "badgeClub": "Resim Kulübü",
+      "badgeAward": "Bahar Yarışması ikincisi",
+      "lightboxHint": "Esere dokun ya da tıkla."
     },
     "sample": {
       "publish": "Yayınla",

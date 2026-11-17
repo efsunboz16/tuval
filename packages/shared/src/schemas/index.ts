@@ -1,4 +1,5 @@
 // Zod schemas shared by web, mobile and API. One file per domain.
+export * from './artwork';
 export * from './auth';
 export * from './common';
 export * from './media';

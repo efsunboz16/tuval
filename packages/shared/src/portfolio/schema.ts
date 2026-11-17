@@ -19,7 +19,8 @@ export const WALLS = [
   'venedik',
 ] as const;
 export const HANGINGS = ['salon', 'line', 'grid'] as const;
-export const LABEL_STYLES = ['kunye', 'minimal', 'none'] as const;
+/** Wall label styles (DESIGN.md §4): full label, inventory card, title + artist only, none. */
+export const LABEL_STYLES = ['kunye', 'fis', 'minimal', 'none'] as const;
 
 export const wallSchema = z.enum(WALLS);
 export const hangingSchema = z.enum(HANGINGS);

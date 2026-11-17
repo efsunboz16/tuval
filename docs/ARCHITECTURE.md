@@ -606,6 +606,7 @@ SENTRY_DSN=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public
 DEV_WEB_UPLOAD=false                     # yalnızca geliştirme: mobil hazır olana kadar web'den test yüklemesi
+DEV_PAGES=false                          # /tasarim gibi geliştirme sayfalarını prod derlemesinde de aç (yalnızca CI e2e; gerçek ortamda asla)
 
 # --- mobile (app.config.ts → extra) ---
 EXPO_PUBLIC_API_URL=http://192.168.x.x:4000   # telefonun erişebileceği LAN IP

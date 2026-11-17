@@ -140,13 +140,18 @@ jobs:
         run: pnpm --filter @tuval/web exec playwright install --with-deps chromium
 
       # Tests run against a production build of the web app (see playwright.config.ts).
+      # DEV_PAGES keeps the development-only pages (/tasarim) in that build, for the
+      # component tests. Never set it in a real deployment.
       - name: Build the web app
         run: pnpm --filter @tuval/web build
+        env:
+          DEV_PAGES: 'true'
 
       - name: Run Playwright
         run: pnpm --filter @tuval/web test:e2e
         env:
           E2E_SERVER: prod
+          DEV_PAGES: 'true'
 
       - name: Upload the report and traces
         if: failure()

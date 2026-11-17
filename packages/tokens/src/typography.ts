@@ -69,6 +69,17 @@ export const TYPE_ROLES = {
   },
   h2: { family: 'sans', size: 36, lineHeight: 1.12, weight: 700 },
   h3: { family: 'sans', size: 24, lineHeight: 1.25, weight: 600 },
+  /**
+   * Title in a card or list row: magazine and competition rows (21/600), the
+   * inventory card's name (18/600). Added in 3.5.
+   */
+  title: {
+    family: 'sans',
+    size: 21,
+    fluid: 'clamp(18px, 0.3vw + 17px, 21px)',
+    lineHeight: 1.25,
+    weight: 600,
+  },
   /** Magazine headline. */
   headline: {
     family: 'serif',

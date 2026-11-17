@@ -106,11 +106,19 @@ test('a portfolio takes its wall colour, the panel is paper with its own menu', 
   );
 });
 
+/**
+ * The home page's server status line only changes once client code runs, so it
+ * marks hydration. (networkidle is not reliable on a production server.)
+ */
+async function waitForHydration(page: Page) {
+  await expect(page.getByText('Kontrol ediliyor…')).toBeHidden();
+}
+
 test.describe('smooth scrolling', () => {
   test('runs on the home page on desktop only', async ({ page }) => {
     await page.goto('/');
-    // Settled and hydrated, so a missing class means Lenis really did not start.
-    await page.waitForLoadState('networkidle');
+    // Hydrated, so a missing class means Lenis really did not start.
+    await waitForHydration(page);
     if (isMobile()) {
       await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
     } else {
@@ -126,7 +134,7 @@ test.describe('smooth scrolling', () => {
   test('stays off with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await waitForHydration(page);
     await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
   });
 });

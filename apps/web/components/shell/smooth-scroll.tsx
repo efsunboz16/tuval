@@ -1,5 +1,7 @@
 'use client';
 
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useEffect } from 'react';
 
@@ -33,6 +35,9 @@ export function SmoothScroll() {
       anchors: true,
       stopInertiaOnNavigate: true,
     });
+    // Pinned and scrubbed sections (LineHang) follow the smoothed position.
+    gsap.registerPlugin(ScrollTrigger);
+    lenis.on('scroll', () => ScrollTrigger.update());
     return () => lenis.destroy();
   }, [enabled]);
 

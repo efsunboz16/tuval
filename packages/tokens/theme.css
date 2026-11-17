@@ -66,6 +66,9 @@
   --text-h3: 24px;
   --text-h3--line-height: 1.25;
   --text-h3--font-weight: 600;
+  --text-title: clamp(18px, 0.3vw + 17px, 21px);
+  --text-title--line-height: 1.25;
+  --text-title--font-weight: 600;
   --text-headline: clamp(36px, 3vw + 24px, 60px);
   --text-headline--line-height: 1.08;
   --text-headline--font-weight: 500;
@@ -150,6 +153,13 @@
   font-size: var(--text-h3);
   line-height: var(--text-h3--line-height);
   font-weight: var(--text-h3--font-weight);
+}
+
+@utility type-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: var(--text-title--font-weight);
 }
 
 @utility type-headline {

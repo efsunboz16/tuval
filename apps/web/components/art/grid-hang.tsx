@@ -1,0 +1,68 @@
+import type { ArtworkSummary, LabelStyle } from '@tuval/shared';
+import Link from 'next/link';
+
+import { getArtworkText } from '@/lib/artwork-text';
+import { cn } from '@/lib/utils';
+
+import { ArtworkImage } from './artwork-image';
+import { WallLabel } from './wall-label';
+
+interface GridHangProps {
+  artworks: ArtworkSummary[];
+  label?: LabelStyle;
+  hrefFor?: (artwork: ArtworkSummary) => string;
+  priorityCount?: number;
+  className?: string;
+}
+
+/**
+ * Grid hanging (DESIGN.md §5.2): equal square cells, each work whole inside its
+ * passe-partout. The archive and catalogue view: competition entries, panel
+ * lists. 2 columns on phones, 3 from 640px, 4 from 1024px.
+ */
+export async function GridHang({
+  artworks,
+  label = 'minimal',
+  hrefFor,
+  priorityCount = 0,
+  className,
+}: GridHangProps) {
+  const text = await getArtworkText();
+
+  return (
+    <ul
+      data-slot="grid-hang"
+      className={cn('grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4', className)}
+    >
+      {artworks.map((artwork, index) => {
+        const { aspectRatio } = artwork.image;
+        const picture = (
+          // Passe-partout: titanyum mat (DESIGN.md §2.1), night mat in the dark theme. A
+          // light edge sets it off from paper; on walls the wall does that.
+          <div className="grid aspect-square place-items-center border border-border bg-titanyum p-[10%] on-wall:border-transparent dark:bg-gece-paspartu">
+            <ArtworkImage
+              image={artwork.image}
+              alt={text.alt(artwork)}
+              sizes="(min-width: 1024px) 20vw, (min-width: 640px) 28vw, 42vw"
+              priority={index < priorityCount}
+              // Whole inside the square: landscape works fill the width, portrait ones the height.
+              className={aspectRatio >= 1 ? 'w-full' : 'h-full'}
+            />
+          </div>
+        );
+        return (
+          <li key={artwork.id} className="grid content-start gap-3">
+            {hrefFor ? (
+              <Link href={hrefFor(artwork)} className="block">
+                {picture}
+              </Link>
+            ) : (
+              picture
+            )}
+            <WallLabel artwork={artwork} variant={label} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "slug": "iki-alan",
+    "aspectRatio": 0.75,
+    "thumbhash": "WkkGHQj42Hp3t3iHeI9GyNh/iPdX",
+    "dominantColor": "#C8A868"
+  },
+  {
+    "slug": "kiyi",
+    "aspectRatio": 1.45,
+    "thumbhash": "rQgKFYKIh4eIeHiPeId3e3dwfQe3",
+    "dominantColor": "#C8B888"
+  },
+  {
+    "slug": "daire",
+    "aspectRatio": 1,
+    "thumbhash": "dAgGBwDl13t4d4eNqHKI+BiIWDz3loAP",
+    "dominantColor": "#E8E8D8"
+  },
+  {
+    "slug": "dikey-ritim",
+    "aspectRatio": 0.5,
+    "thumbhash": "qggKHAL4h3h3iHV4h9d4iIAYCA==",
+    "dominantColor": "#E8E8D8"
+  },
+  {
+    "slug": "panorama",
+    "aspectRatio": 3.2,
+    "thumbhash": "HCkKKoaYmIiMh/d3mI+Myfg=",
+    "dominantColor": "#D89858"
+  },
+  {
+    "slug": "izgara",
+    "aspectRatio": 1.25,
+    "thumbhash": "8AcGDoDI2LZ3eIiPhoaH13eHyYbfDPg=",
+    "dominantColor": "#E8E8D8"
+  },
+  {
+    "slug": "gece",
+    "aspectRatio": 0.8,
+    "thumbhash": "D8cBDgJMIah6U2iHmUPZQGq2SYCG+Yg=",
+    "dominantColor": "#183848"
+  },
+  {
+    "slug": "katmanlar",
+    "aspectRatio": 0.7,
+    "thumbhash": "cRgGDQL2iXiG6Gh4mYtlh7mf1fZJ",
+    "dominantColor": "#E8E8D8"
+  }
+]
