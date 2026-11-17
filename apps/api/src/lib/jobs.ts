@@ -1,8 +1,8 @@
-import type { Logger } from './logger';
+import type { PgBoss } from 'pg-boss';
 
 /**
- * Background jobs (ARCHITECTURE.md §8.3). Services only enqueue; pg-boss runs them
- * (ROADMAP 4.3). Payloads carry ids, never file bytes or personal data.
+ * Background jobs (ARCHITECTURE.md §8.3). Services only enqueue; the worker
+ * (`jobs/worker.ts`) runs them. Payloads carry ids, never file bytes or personal data.
  */
 export interface JobPayloads {
   /** Turn an uploaded original into variants, thumbhash and palette. */
@@ -11,20 +11,40 @@ export interface JobPayloads {
   'artwork.move-assets': { artworkId: string };
   /** A soft-deleted artwork: remove its files from both buckets. */
   'artwork.delete-assets': { artworkId: string };
+  /** Nightly: uploads nobody completed, and drafts stuck waiting for one. */
+  'cleanup.orphan-uploads': Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
+
+export const JOB_NAMES = [
+  'artwork.process',
+  'artwork.move-assets',
+  'artwork.delete-assets',
+  'cleanup.orphan-uploads',
+] as const satisfies readonly JobName[];
+
+/**
+ * Three attempts in all (§8.3 step 5): the first run and two retries, 30 s then about 60 s
+ * apart. A job that is still running after 10 minutes is considered lost and retried.
+ */
+export const JOB_RETRY = {
+  retryLimit: 2,
+  retryDelay: 30,
+  retryBackoff: true,
+  retryDelayMax: 600,
+  expireInSeconds: 600,
+} as const;
 
 export interface JobQueue {
   send<Name extends JobName>(name: Name, data: JobPayloads[Name]): Promise<void>;
 }
 
-/** Until the worker exists (ROADMAP 4.3): records what would have run. */
-export function createLoggingJobQueue(logger: Logger): JobQueue {
+/** Enqueues into pg-boss. The boss must be started and the queues created (`jobs/boss.ts`). */
+export function createPgBossQueue(boss: PgBoss): JobQueue {
   return {
-    send(name, data) {
-      logger.info({ job: name, data }, 'job queued (no worker yet)');
-      return Promise.resolve();
+    async send(name, data) {
+      await boss.send(name, data);
     },
   };
 }

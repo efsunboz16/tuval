@@ -1,0 +1,39 @@
+import { parseUploadKey, UPLOADS_PREFIX } from '../lib/storage-keys';
+import { failStaleDrafts, findProcessingIds } from '../modules/artworks/repository';
+import type { JobHandler } from './context';
+
+/** An upload this old was abandoned: presigned PUTs live 10 minutes, completes follow at once. */
+export const ORPHAN_UPLOAD_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Every night at 03:00 Istanbul time. */
+export const ORPHAN_CLEANUP_CRON = '0 3 * * *';
+
+/**
+ * `cleanup.orphan-uploads`: deletes uploads older than a day that nothing will use, and
+ * fails the drafts that waited a day for an upload that never came. An artwork's upload
+ * stays while the artwork is still processing (a worker that was down must find it).
+ */
+export const cleanupOrphanUploads: JobHandler<'cleanup.orphan-uploads'> = async (deps) => {
+  const { db, storage, logger } = deps;
+  const before = new Date((deps.now?.() ?? new Date()).getTime() - ORPHAN_UPLOAD_AGE_MS);
+
+  const old = (await storage.list('private', UPLOADS_PREFIX)).filter(
+    (object) => object.lastModified !== undefined && object.lastModified < before,
+  );
+  const parsed = old.map((object) => ({ key: object.key, upload: parseUploadKey(object.key) }));
+  const waiting = await findProcessingIds(
+    db,
+    parsed.flatMap(({ upload }) => (upload?.purpose === 'artwork' ? [upload.uuid] : [])),
+  );
+  const orphans = parsed
+    .filter(({ upload }) => !(upload?.purpose === 'artwork' && waiting.has(upload.uuid)))
+    .map(({ key }) => key);
+
+  await storage.deleteMany('private', orphans);
+  const failedDrafts = await failStaleDrafts(db, before);
+
+  logger.info(
+    { deletedUploads: orphans.length, keptForProcessing: waiting.size, failedDrafts },
+    'cleanup.orphan-uploads',
+  );
+};

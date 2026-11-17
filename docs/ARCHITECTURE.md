@@ -455,6 +455,13 @@ public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
          posts/{postId}/{sha8}.webp
 ```
 
+**Worker (`apps/api/src/jobs/`, Faz 4.3):** pg-boss kendi `pgboss` şemasında (Drizzle'ın dışında). API her zaman iş gönderir; `WORKER_INLINE=true` iken işleri aynı süreçte de çalıştırır, `false` ise ayrı süreç `pnpm --filter @tuval/api start:worker`. Her kuyrukta aynı anda tek iş (bellek), 3 deneme (`retryLimit: 2`, 30 sn'den başlayan üstel geri çekilme), 10 dk'da bitmeyen iş yeniden denenir.
+- `artwork.process`: görsel bir kez çözülür (EXIF yönü, sRGB, 8 bit) ve her çıktı bu piksellerden yeniden kodlanır; metadata hiçbir çıktıda kalmaz. Varyant genişlikleri kaynağı geçmez (kaynağı aşan ilk genişlik kaynak genişliğinde üretilir, büyütme yok). Orijinal metadata'sız q95 JPEG olarak `originals/`'a (private) yazılır, tek kullanımlık yükleme silinir. Palet: 64 px örnek → median cut + k-means (5 renk, kapladığı alana göre sıralı; ilki `dominantColor`), `wallTint` = açık tema tonu (`packages/shared/src/color.ts`, koyu tema aynı fonksiyonla `dominantColor`'dan). Okunamayan dosya denemesiz `failed`; diğer hatalar son denemeden sonra `failed`. Sonuç kilitli satıra tek transaction'da yazılır; bu arada silinen eserin dosyaları temizlenir, görünürlüğü değişen eser için `artwork.move-assets` kuyruğa girer.
+- `artwork.move-assets`: varyantları görünürlüğün istediği bucket'a kopyala → kaydı güncelle → diğer bucket'tan sil (tekrar çalıştırılabilir). Not: public'ten private'a geçen bir varyant CDN önbelleğinde süresi dolana kadar kalabilir; anahtarı tahmin edilemez (içerik hash'i) ve hiçbir yanıtta artık dönmez.
+- `artwork.delete-assets`: kayıtlı varlıklar + `art/{id}/` ve `originals/{userId}/{id}/` klasörleri + yükleme; satırlar en son silinir.
+- `cleanup.orphan-uploads` (her gece 03:00 İstanbul): 24 saatten eski yüklemeleri siler (eseri hâlâ `processing` olanlar hariç), 24 saattir `uploading` kalan taslakları `failed` yapar.
+- Bildirimler (`artwork.processed`/`artwork.failed`) bildirim tablosu gelene kadar yalnızca log'a yazılır.
+
 Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden dönen anahtar yalnızca `parseUploadKey` ile kabul edilir. Depolama arayüzü (`lib/storage.ts`): presigned PUT/GET, HEAD, get/put, bucket'lar arası `copy` (sunucu tarafında; byte API'den geçmez), klasör `list`, `delete`/`deleteMany`/`deletePrefix` (R2 uyumu için tekil silmeler, en çok 8 paralel). Private nesneler sahibine 15 dk'lık presigned GET ile gösterilir; sayfa her açılışta yenisini ister.
 
 ### 8.4 Kulüp oluşturma ve davet bağlantısı

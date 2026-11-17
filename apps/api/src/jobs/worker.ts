@@ -1,0 +1,53 @@
+import type { PgBoss } from 'pg-boss';
+
+import { JOB_NAMES, JOB_RETRY, type JobName, type JobPayloads } from '../lib/jobs';
+import { deleteArtworkAssets, moveArtworkAssets } from './artwork-assets';
+import { processArtwork } from './artwork-process';
+import { cleanupOrphanUploads, ORPHAN_CLEANUP_CRON } from './cleanup';
+import type { Attempt, JobDeps, JobHandler, JobHandlers } from './context';
+
+export const JOB_HANDLERS: JobHandlers = {
+  'artwork.process': processArtwork,
+  'artwork.move-assets': moveArtworkAssets,
+  'artwork.delete-assets': deleteArtworkAssets,
+  'cleanup.orphan-uploads': cleanupOrphanUploads,
+};
+
+/** pg-boss counts retries from 0; the last attempt is the one no retry follows. */
+export function attemptOf(retryCount: number): Attempt {
+  return { number: retryCount + 1, last: retryCount >= JOB_RETRY.retryLimit };
+}
+
+/** Runs one job by name. A throw makes pg-boss retry it (or fail it after the last try). */
+export async function runJob<Name extends JobName>(
+  deps: JobDeps,
+  name: Name,
+  data: JobPayloads[Name],
+  attempt: Attempt,
+): Promise<void> {
+  const handler = JOB_HANDLERS[name] as JobHandler<Name>;
+  try {
+    await handler(deps, data, attempt);
+  } catch (error) {
+    deps.logger.error({ err: error, job: name, data, attempt: attempt.number }, 'job failed');
+    throw error;
+  }
+}
+
+/**
+ * Subscribes to every queue and schedules the nightly cleanup. One job at a time per
+ * queue: image work is memory-heavy and the free hosting tier is small.
+ */
+export async function startWorker(boss: PgBoss, deps: JobDeps): Promise<void> {
+  for (const name of JOB_NAMES) {
+    await boss.work<JobPayloads[typeof name]>(
+      name,
+      { localConcurrency: 1, batchSize: 1, pollingIntervalSeconds: 2 },
+      async (jobs) => {
+        for (const job of jobs) await runJob(deps, name, job.data, attemptOf(job.retryCount));
+      },
+    );
+  }
+  await boss.schedule('cleanup.orphan-uploads', ORPHAN_CLEANUP_CRON, {}, { tz: 'Europe/Istanbul' });
+  deps.logger.info({ queues: JOB_NAMES }, 'worker started');
+}

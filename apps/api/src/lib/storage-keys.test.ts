@@ -7,6 +7,7 @@ import {
   clubImageKey,
   coverKey,
   originalKey,
+  originalPrefix,
   parseUploadKey,
   postImageKey,
   rawFrameKey,
@@ -53,6 +54,8 @@ describe('storage keys (ARCHITECTURE.md §8.3)', () => {
     expect(() => originalKey(USER, `${ARTWORK}/..`, 'abcdef12')).toThrow();
     expect(() => avatarKey(USER, '../x')).toThrow();
     expect(() => artworkVariantKey(ARTWORK, 'w320', 'ABCDEF12', 'webp')).toThrow();
+    expect(originalPrefix(USER, ARTWORK)).toBe(`originals/${USER}/${ARTWORK}/`);
+    expect(() => originalPrefix(USER, '../x')).toThrow();
     expect(() => rawFrameKey(ARTWORK, -1)).toThrow();
     expect(() => rawFrameKey(ARTWORK, 1.5)).toThrow();
   });
@@ -61,6 +64,7 @@ describe('storage keys (ARCHITECTURE.md §8.3)', () => {
     expect(parseUploadKey(`uploads/${USER}/artwork/${OTHER}`)).toEqual({
       userId: USER,
       purpose: 'artwork',
+      uuid: OTHER,
     });
     for (const key of [
       `uploads/${USER}/banner/${OTHER}`,

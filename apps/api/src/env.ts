@@ -8,6 +8,16 @@ const optional = z.preprocess((value) => (value === '' ? undefined : value), z.s
  * (storage keys, ...) together with the code that needs them.
  * The full planned list lives in `.env.example`.
  */
+/** 'true' / 'false' from the environment; anything else is an error. */
+const flag = (fallback: boolean) =>
+  z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .enum(['true', 'false'])
+      .default(fallback ? 'true' : 'false')
+      .transform((value) => value === 'true'),
+  );
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -39,6 +49,9 @@ const envSchema = z.object({
   PUBLIC_ASSET_BASE_URL: z
     .url({ protocol: /^https?$/ })
     .transform((value) => value.replace(/\/+$/, '')),
+
+  /** Run the pg-boss worker inside the API process (one service on free hosting). */
+  WORKER_INLINE: flag(true),
 });
 
 export type Env = z.infer<typeof envSchema>;

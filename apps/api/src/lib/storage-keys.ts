@@ -56,14 +56,28 @@ export function uploadKey(
  * Reads a key a client sent back. Returns null for anything that is not exactly an
  * upload key, so `..`, other prefixes or extra segments never reach the storage.
  */
-export function parseUploadKey(key: string): { userId: string; purpose: UploadPurpose } | null {
+export function parseUploadKey(
+  key: string,
+): { userId: string; purpose: UploadPurpose; uuid: string } | null {
   const match = UPLOAD_KEY.exec(key);
   if (!match) return null;
-  return { userId: match[1] as string, purpose: match[2] as UploadPurpose };
+  return {
+    userId: match[1] as string,
+    purpose: match[2] as UploadPurpose,
+    uuid: match[3] as string,
+  };
 }
+
+/** Folder of all uploads, for the nightly cleanup. */
+export const UPLOADS_PREFIX = 'uploads/';
 
 export function originalKey(userId: string, artworkId: string, contentHash: string): string {
   return `originals/${id(userId)}/${id(artworkId)}/${hash(contentHash)}.jpg`;
+}
+
+/** Folder holding an artwork's kept originals, for deleting them together. */
+export function originalPrefix(userId: string, artworkId: string): string {
+  return `originals/${id(userId)}/${id(artworkId)}/`;
 }
 
 export function rawFrameKey(artworkId: string, frame: number): string {

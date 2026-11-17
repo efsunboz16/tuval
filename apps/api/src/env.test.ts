@@ -25,7 +25,14 @@ describe('parseEnv', () => {
       PORT: 4000,
       LOG_LEVEL: 'info',
       S3_REGION: 'auto',
+      WORKER_INLINE: true,
     });
+  });
+
+  it('reads WORKER_INLINE as a true/false flag', () => {
+    expect(parseEnv({ ...valid, WORKER_INLINE: 'false' }).WORKER_INLINE).toBe(false);
+    expect(parseEnv({ ...valid, WORKER_INLINE: '' }).WORKER_INLINE).toBe(true);
+    expect(() => parseEnv({ ...valid, WORKER_INLINE: 'yes' })).toThrow(/WORKER_INLINE/);
   });
 
   it('drops a trailing slash from the public asset URL', () => {

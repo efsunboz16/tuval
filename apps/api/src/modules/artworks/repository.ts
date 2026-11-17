@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import { artworkAssets, artworks, likes, portfolios, profiles, user } from '../../db/schema';
@@ -6,6 +6,7 @@ import { artworkAssets, artworks, likes, portfolios, profiles, user } from '../.
 export type Artwork = typeof artworks.$inferSelect;
 export type NewArtwork = typeof artworks.$inferInsert;
 export type ArtworkAsset = typeof artworkAssets.$inferSelect;
+export type NewArtworkAsset = typeof artworkAssets.$inferInsert;
 
 export async function insertArtwork(db: Db, values: NewArtwork): Promise<Artwork> {
   const [row] = await db.insert(artworks).values(values).returning();
@@ -186,4 +187,95 @@ export async function setLike(
     if (!row) throw new Error('like on a missing artwork');
     return row.likeCount;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Background jobs
+
+/** Any artwork, deleted or not: the jobs that clean up after a delete need it. */
+export async function findArtworkIncludingDeleted(
+  db: Db,
+  id: string,
+): Promise<Artwork | undefined> {
+  const [row] = await db.select().from(artworks).where(eq(artworks.id, id)).limit(1);
+  return row;
+}
+
+export type FinishOutcome =
+  | { done: true; artwork: Artwork }
+  | { done: false; reason: 'deleted' | 'not-processing'; artwork: Artwork | undefined };
+
+/**
+ * Records a processed artwork: its files and derived values, `status = ready`. The row is
+ * locked first, so a delete or a second run in between is seen and nothing is written.
+ */
+export async function finishProcessing(
+  db: Db,
+  id: string,
+  values: (artwork: Artwork) => Partial<NewArtwork>,
+  assets: Omit<NewArtworkAsset, 'artworkId'>[],
+): Promise<FinishOutcome> {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(artworks)
+      .where(eq(artworks.id, id))
+      .for('update')
+      .limit(1);
+    if (!current || current.deletedAt !== null) {
+      return { done: false, reason: 'deleted', artwork: current };
+    }
+    if (current.status !== 'processing') {
+      return { done: false, reason: 'not-processing', artwork: current };
+    }
+
+    if (assets.length > 0) {
+      await tx.insert(artworkAssets).values(assets.map((asset) => ({ ...asset, artworkId: id })));
+    }
+    const [row] = await tx
+      .update(artworks)
+      .set({ ...values(current), status: 'ready' })
+      .where(eq(artworks.id, id))
+      .returning();
+    if (!row) throw new Error('artwork update matched no row');
+    return { done: true, artwork: row };
+  });
+}
+
+export async function setAssetBucket(
+  db: Db,
+  assetId: string,
+  bucket: ArtworkAsset['bucket'],
+): Promise<void> {
+  await db.update(artworkAssets).set({ bucket }).where(eq(artworkAssets.id, assetId));
+}
+
+export async function deleteAssetRows(db: Db, artworkId: string): Promise<void> {
+  await db.delete(artworkAssets).where(eq(artworkAssets.artworkId, artworkId));
+}
+
+/** Of the given ids, the artworks still waiting for the worker. Their uploads must stay. */
+export async function findProcessingIds(db: Db, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: artworks.id })
+    .from(artworks)
+    .where(and(inArray(artworks.id, ids), eq(artworks.status, 'processing')));
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Drafts whose upload never completed before `before`: nothing will arrive any more. */
+export async function failStaleDrafts(db: Db, before: Date): Promise<number> {
+  const rows = await db
+    .update(artworks)
+    .set({ status: 'failed' })
+    .where(
+      and(
+        eq(artworks.status, 'uploading'),
+        lt(artworks.createdAt, before),
+        isNull(artworks.deletedAt),
+      ),
+    )
+    .returning({ id: artworks.id });
+  return rows.length;
 }
