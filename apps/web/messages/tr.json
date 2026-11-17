@@ -270,7 +270,7 @@
   },
   "designPage": {
     "title": "Tasarım sistemi",
-    "intro": "Yalnızca geliştirmede açılır. Token'lar ve tipografi ölçeği 3.7'de eklenecek. Eserler soyut, üretilmiş örneklerdir; sanatçılar kurgusaldır.",
+    "intro": "Yalnızca geliştirmede açılır. Token'lar, tipografi, bileşenler ve sanat bileşenleri tek sayfada. Eserler soyut, üretilmiş örneklerdir; sanatçılar kurgusaldır.",
     "sections": {
       "buttons": "Butonlar",
       "fields": "Form alanları",
@@ -287,7 +287,8 @@
       "grid": "Izgara",
       "labels": "Künye varyantları",
       "profileCards": "Envanter fişi",
-      "lightbox": "Büyük görüntüleme"
+      "lightbox": "Büyük görüntüleme",
+      "components": "Bileşenler"
     },
     "art": {
       "labelOnWall": "Envanter fişi duvar üstünde",
@@ -346,6 +347,116 @@
       },
       "empty": "Henüz eser yok. İlk eserini telefonundan ekle.",
       "emptyAction": "Eser ekle"
+    },
+    "toc": "Bu sayfada",
+    "tokens": {
+      "sections": {
+        "renkler": "Renkler",
+        "duvarlar": "Duvar renkleri",
+        "tipografi": "Tipografi",
+        "turkce": "Türkçe karakterler",
+        "olcu": "Boşluk, köşe, düzen",
+        "hareket": "Hareket",
+        "odak": "Odak göstergesi"
+      },
+      "colorGroups": {
+        "base": "Temel palet",
+        "status": "Durum renkleri",
+        "lines": "Çizgiler",
+        "dark": "Karanlık tema: gece galerisi"
+      },
+      "colorUsage": {
+        "gesso": "Varsayılan sayfa zemini; astarlanmış tuval",
+        "titanyum": "Kâğıt zemin, paspartu, kart, form alanı; koyu zeminde metin",
+        "payne": "Ana metin, birincil buton, ikonlar; siyahın yerine",
+        "grafit": "İkincil metin",
+        "prusya": "Ana sayfa duvarı, koyu bölümler",
+        "kadmiyum": "Tek vurgu: odak halkası, Seçki, son tarih. Metin rengi değil",
+        "krom": "Başarı",
+        "alizarin": "Hata ve silme",
+        "okr": "Uyarı metni",
+        "kenarlik": "Kart ve ayırıcı kenarı",
+        "girdi": "Form alanı sınırı (3:1)",
+        "cetvel": "Kâğıtta yapısal çizgi; duvarda kullanılmaz",
+        "gece": "Karanlık zemin",
+        "gece-yuzey": "Karanlık yüzey",
+        "gece-ikincil": "Karanlıkta ikincil metin",
+        "gece-paspartu": "Karanlıkta paspartu",
+        "krom-gece": "Karanlıkta başarı",
+        "alizarin-gece": "Karanlıkta hata",
+        "okr-gece": "Karanlıkta uyarı",
+        "kenarlik-gece": "Karanlıkta kenar",
+        "girdi-gece": "Karanlıkta form alanı sınırı",
+        "cetvel-gece": "Karanlıkta yapısal çizgi"
+      },
+      "wallIntro": "Portfolyo sahibi seçer. Künye metni ve ikincil metin her duvar için kontrasta göre hesaplanır; oranlar AA sınırının (4,5) üstündedir.",
+      "wallSample": {
+        "artist": "Elif Aydın",
+        "title": "Sabah Kuşları, 2026",
+        "info": "Kâğıt üzerine suluboya"
+      },
+      "wallValues": "Duvar {wall} · metin {text} · ikincil {muted}",
+      "wallContrast": "Kontrast: metin {text} · ikincil {muted}",
+      "scale": "Ölçek (px): {values} + poster",
+      "roleSpec": "{role} · {size} / {lineHeight} · {weight}",
+      "typeSamples": {
+        "poster": "Kulüpler",
+        "display": "Elif Aydın",
+        "h1": "Bahar sergisi açıldı",
+        "h2": "Yaklaşan yarışmalar",
+        "h3": "Kulüp duyuruları",
+        "title": "Suluboya atölyesi bu cumartesi",
+        "headline": "Islak kâğıtta ışığı bırakmak",
+        "body": "Eserlerini telefonla fotoğrafla; portfolyonda galeri duvarına asılsın.",
+        "label": "Taslağı kaydet",
+        "prose": "Suluboya affetmez derler. Oysa kâğıdın beyazını ışık olarak bırakmayı öğrenince, her lekenin kendi yolunu bulduğunu görürsün.",
+        "artwork-title": "Sabah Kuşları, 2026",
+        "label-info": "Kâğıt üzerine suluboya",
+        "date": "06.09",
+        "small": "Son güncelleme dün",
+        "meta": "42 × 30 cm · 17.11.2026"
+      },
+      "turkishIntro": "Her yüklü ağırlıkta ve italikte doğru görünmeli (DESIGN.md §3.1). Bu satır sayfada her zaman durur.",
+      "turkishSample": "Ğğ Iı İi Şş Çç Öö Üü",
+      "fonts": {
+        "sans": "Schibsted Grotesk {weight}",
+        "serif": "Newsreader {weight}",
+        "serifItalic": "Newsreader {weight} italik",
+        "mono": "IBM Plex Mono {weight}"
+      },
+      "spacing": "Boşluk ölçeği (px, 4’ün katları)",
+      "radius": "Köşe yarıçapı",
+      "radiusUsage": {
+        "control": "Buton, form alanı, menü",
+        "dialog": "Diyalog ve panel",
+        "art": "Eser, paspartu, kapak: köşe yok"
+      },
+      "layout": "Düzen",
+      "layoutItems": {
+        "columns": "Sütun sayısı",
+        "maxWidth": "En geniş sayfa (px)",
+        "pageMargin": "Sayfa kenar boşluğu",
+        "gutter": "Oluk (px)",
+        "gutterMobile": "Mobilde oluk (px)",
+        "touchTarget": "En küçük dokunma hedefi (pt)"
+      },
+      "motionIntro": "Hareket yalnızca DESIGN.md §7.2’deki anlarda kullanılır; azaltılmış harekette anında biter.",
+      "motion": {
+        "quick": "Buton basma, anahtar",
+        "base": "Görselin belirmesi, menüler",
+        "slow": "Sayfa ve duvar rengi geçişi, cetvel çizimi",
+        "ease-standard": "Giriş",
+        "ease-exit": "Çıkış",
+        "hang": "Eserin duvara asılması (yay)"
+      },
+      "springValue": "stiffness {stiffness} · damping {damping}",
+      "focusIntro": "Yüzey renginde boşluk, kadmiyum halka ve dışta yüzeyin metin renginde hale. Hale kontrastı taşır.",
+      "focusSurfaces": {
+        "kagit": "Kâğıt",
+        "gesso": "Gesso duvar",
+        "prusya": "Prusya duvar"
+      },
+      "focusSample": "Odaklanmış düğme"
     }
   }
 }

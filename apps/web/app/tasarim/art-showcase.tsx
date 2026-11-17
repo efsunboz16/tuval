@@ -44,7 +44,7 @@ export async function ArtShowcase() {
   );
 
   return (
-    <div data-slot="art-showcase" className="grid">
+    <div id="sanat" data-slot="art-showcase" className="grid scroll-mt-24">
       <h2 className="mx-auto w-full max-w-page border-t border-cetvel px-(--page-margin) pt-4 type-h2">
         {t('sections.art')}
       </h2>

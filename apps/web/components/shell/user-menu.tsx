@@ -38,12 +38,11 @@ export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps)
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t('menuLabel', { name })}
-        className="rounded-full focus-visible:focus-ring"
-      >
-        <Avatar>
-          {/* Decorative: the trigger's aria-label already names the account. */}
+      <DropdownMenuTrigger className="rounded-full focus-visible:focus-ring">
+        {/* The name is hidden text, not aria-label: the visible initials would
+            then be missing from it (WCAG 2.5.3, label in name). */}
+        <span className="sr-only">{t('menuLabel', { name })}</span>
+        <Avatar aria-hidden="true">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
