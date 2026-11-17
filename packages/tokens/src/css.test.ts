@@ -8,6 +8,8 @@ import { TYPE_ROLES } from './typography';
 import { WALL_COLORS } from './walls';
 
 const css = renderThemeCss();
+/** The `@theme` block alone; the rules after it (walls) reuse variable names on purpose. */
+const theme = /@theme static \{[\s\S]*?\n\}/.exec(css)?.[0] ?? '';
 
 describe('theme.css', () => {
   it('is up to date with the TS tokens (run `pnpm --filter @tuval/tokens generate`)', () => {
@@ -21,8 +23,8 @@ describe('theme.css', () => {
     expect(css.trimEnd().endsWith('}')).toBe(true);
   });
 
-  it('declares each variable once', () => {
-    const names = [...css.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
+  it('declares each theme variable once', () => {
+    const names = [...theme.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -30,7 +32,7 @@ describe('theme.css', () => {
     const utilities = [...css.matchAll(/^@utility type-([\w-]+) \{/gm)].map((m) => m[1]);
     expect(utilities).toEqual(Object.keys(TYPE_ROLES));
 
-    const declared = new Set([...css.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
+    const declared = new Set([...theme.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
     const used = [...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
     // --font-schibsted and friends come from next/font and carry a fallback.
     expect(used.filter((name) => !declared.has(name))).toEqual([]);
@@ -59,6 +61,18 @@ describe('theme.css', () => {
     for (const role of Object.keys(TYPE_ROLES)) {
       expect(css).toContain(`--text-${role}:`);
       expect(css).toContain(`--text-${role}--line-height:`);
+    }
+  });
+
+  it('gives every wall a page rule and a section rule using its own colours', () => {
+    for (const wall of Object.keys(WALL_COLORS)) {
+      const selector = `:root:has([data-page-wall='${wall}']),\n[data-wall='${wall}'] {`;
+      const start = css.indexOf(selector);
+      expect(start).toBeGreaterThan(-1);
+      const rule = css.slice(start, css.indexOf('}', start));
+      expect(rule).toContain(`--wall: var(--color-wall-${wall});`);
+      expect(rule).toContain(`--wall-text: var(--color-wall-${wall}-text);`);
+      expect(rule).toContain(`--wall-muted: var(--color-wall-${wall}-muted);`);
     }
   });
 

@@ -107,9 +107,12 @@ export async function listConsentTypes(
 export async function findProfileForViewing(
   db: Db,
   username: string,
-): Promise<{ profile: Profile; published: boolean; ownerActive: boolean } | undefined> {
+): Promise<
+  | { profile: Profile; portfolio: Portfolio | undefined; published: boolean; ownerActive: boolean }
+  | undefined
+> {
   const [row] = await db
-    .select({ profile: profiles, portfolioStatus: portfolios.status, ownerStatus: user.status })
+    .select({ profile: profiles, portfolio: portfolios, ownerStatus: user.status })
     .from(profiles)
     .innerJoin(user, eq(user.id, profiles.userId))
     .leftJoin(portfolios, eq(portfolios.userId, profiles.userId))
@@ -119,7 +122,8 @@ export async function findProfileForViewing(
 
   return {
     profile: row.profile,
-    published: row.portfolioStatus === 'published',
+    portfolio: row.portfolio ?? undefined,
+    published: row.portfolio?.status === 'published',
     ownerActive: row.ownerStatus === 'active',
   };
 }

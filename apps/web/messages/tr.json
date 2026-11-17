@@ -104,6 +104,35 @@
     "placeholder": "Bu metin hazırlanıyor.",
     "home": "Ana sayfaya dön"
   },
+  "nav": {
+    "label": "Ana menü",
+    "skipToContent": "İçeriğe geç",
+    "explore": "Keşfet",
+    "magazine": "Magazin",
+    "competitions": "Yarışmalar",
+    "clubs": "Kulüpler",
+    "search": "Ara",
+    "openMenu": "Menüyü aç",
+    "menuTitle": "Menü"
+  },
+  "footer": {
+    "label": "Site bilgileri",
+    "tagline": "Portfolyon, galerin ve kulübün tek yerde.",
+    "about": "Hakkında",
+    "privacy": "KVKK aydınlatma metni",
+    "privacyPolicy": "Gizlilik",
+    "terms": "Kullanım şartları",
+    "cookies": "Çerezler",
+    "getApp": "Uygulamayı indir"
+  },
+  "panelNav": {
+    "label": "Panel menüsü",
+    "overview": "Genel bakış",
+    "artworks": "Eserlerim",
+    "portfolio": "Portfolyo",
+    "profile": "Profil",
+    "account": "Hesap"
+  },
   "header": {
     "accountNav": "Hesap",
     "signIn": "Giriş yap",

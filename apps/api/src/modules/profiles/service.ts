@@ -400,6 +400,7 @@ export async function getPublicProfile(
     school: guarded ? null : profile.school,
     links: guarded ? [] : profile.links,
     avatarUrl: publicAssetUrl(profile.avatarKey),
+    wall: portfolioData(found.portfolio).root.props.wall,
     noindex: guarded || !found.published,
     isOwner: actor?.userId === profile.userId,
   };

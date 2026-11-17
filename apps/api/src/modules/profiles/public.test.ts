@@ -2,7 +2,7 @@ import type { ErrorBody, PublicProfile } from '@tuval/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { profiles, user } from '../../db/schema';
+import { portfolios, profiles, user } from '../../db/schema';
 import type { Actor } from '../../lib/session';
 import { buildTestApp, testActor } from '../../test/app';
 import { useTestDb } from '../../test/db';
@@ -64,6 +64,7 @@ describe('GET /api/v1/profiles/:username', () => {
       school: 'Güzel Sanatlar Lisesi',
       links: [{ label: 'Site', url: 'https://example.com' }],
       avatarUrl: null,
+      wall: 'gesso',
       noindex: false,
       isOwner: false,
     });
@@ -110,6 +111,22 @@ describe('GET /api/v1/profiles/:username', () => {
   it('matches usernames case-insensitively', async () => {
     await createArtist('Efsun Yılmaz');
     expect((await view('EfsunYilmaz')).status).toBe(200);
+  });
+
+  it("returns the portfolio's wall colour", async () => {
+    const artist = await createArtist('Efsun Yılmaz');
+    const [portfolio] = await testDb.db
+      .select()
+      .from(portfolios)
+      .where(eq(portfolios.userId, artist.userId));
+    if (!portfolio) throw new Error('portfolio missing');
+    const data = portfolio.data;
+    await testDb.db
+      .update(portfolios)
+      .set({ data: { ...data, root: { props: { ...data.root.props, wall: 'viridyan' } } } })
+      .where(eq(portfolios.userId, artist.userId));
+
+    expect(((await (await view('efsunyilmaz')).json()) as PublicProfile).wall).toBe('viridyan');
   });
 
   it('marks the owner when they view their own published profile', async () => {

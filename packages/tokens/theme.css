@@ -217,3 +217,53 @@
   line-height: var(--text-meta--line-height);
   font-weight: var(--text-meta--font-weight);
 }
+
+/* Wall surfaces (DESIGN.md §2.3): `data-page-wall` paints the page, `data-wall` one section. */
+:root:has([data-page-wall='gesso']),
+[data-wall='gesso'] {
+  --wall: var(--color-wall-gesso);
+  --wall-text: var(--color-wall-gesso-text);
+  --wall-muted: var(--color-wall-gesso-muted);
+}
+
+:root:has([data-page-wall='adacayi']),
+[data-wall='adacayi'] {
+  --wall: var(--color-wall-adacayi);
+  --wall-text: var(--color-wall-adacayi-text);
+  --wall-muted: var(--color-wall-adacayi-muted);
+}
+
+:root:has([data-page-wall='okr']),
+[data-wall='okr'] {
+  --wall: var(--color-wall-okr);
+  --wall-text: var(--color-wall-okr-text);
+  --wall-muted: var(--color-wall-okr-muted);
+}
+
+:root:has([data-page-wall='kursun']),
+[data-wall='kursun'] {
+  --wall: var(--color-wall-kursun);
+  --wall-text: var(--color-wall-kursun-text);
+  --wall-muted: var(--color-wall-kursun-muted);
+}
+
+:root:has([data-page-wall='viridyan']),
+[data-wall='viridyan'] {
+  --wall: var(--color-wall-viridyan);
+  --wall-text: var(--color-wall-viridyan-text);
+  --wall-muted: var(--color-wall-viridyan-muted);
+}
+
+:root:has([data-page-wall='prusya']),
+[data-wall='prusya'] {
+  --wall: var(--color-wall-prusya);
+  --wall-text: var(--color-wall-prusya-text);
+  --wall-muted: var(--color-wall-prusya-muted);
+}
+
+:root:has([data-page-wall='venedik']),
+[data-wall='venedik'] {
+  --wall: var(--color-wall-venedik);
+  --wall-text: var(--color-wall-venedik-text);
+  --wall-muted: var(--color-wall-venedik-muted);
+}

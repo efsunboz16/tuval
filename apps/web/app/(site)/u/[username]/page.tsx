@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cache } from 'react';
 
-import { SiteHeader } from '@/components/site-header';
+import { WallSurface } from '@/components/shell/wall-surface';
 import { api } from '@/lib/api';
 import { requestCookieHeader } from '@/lib/session';
 
@@ -45,9 +45,9 @@ export default async function ProfilePage({ params }: PageProps<'/u/[username]'>
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
 
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto grid max-w-3xl gap-4 px-6 py-10">
+    // The portfolio is the artist's room: the page takes their wall colour.
+    <WallSurface wall={profile.wall}>
+      <div className="mx-auto grid max-w-3xl gap-4 px-(--page-margin) py-10">
         {profile.avatarUrl ? (
           // Already a processed 512 px WebP from our storage; next/image is not used for it.
           // eslint-disable-next-line @next/next/no-img-element
@@ -64,7 +64,7 @@ export default async function ProfilePage({ params }: PageProps<'/u/[username]'>
         {profile.title ? <p>{profile.title}</p> : null}
         {profile.bio ? <p className="whitespace-pre-line">{profile.bio}</p> : null}
         <p className="type-body border-t pt-4">{profile.isOwner ? t('emptyOwn') : t('empty')}</p>
-      </main>
-    </>
+      </div>
+    </WallSurface>
   );
 }

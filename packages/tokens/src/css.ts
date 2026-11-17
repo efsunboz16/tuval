@@ -98,6 +98,29 @@ function typeUtilities(): string {
     .join('\n\n');
 }
 
+/**
+ * Wall surfaces (DESIGN.md §1, §2.3). Each wall sets `--wall`, `--wall-text` and
+ * `--wall-muted` in two places:
+ * - on the whole document when the page declares itself a room
+ *   (`data-page-wall`), so the page ground and the header follow the wall;
+ * - on any element marked `data-wall`, for a wall that is one section of a page.
+ * The web app maps these onto its semantic colours.
+ */
+function wallSurfaceRules(): string {
+  return Object.keys(WALL_THEMES)
+    .map((name) =>
+      [
+        `:root:has([data-page-wall='${name}']),`,
+        `[data-wall='${name}'] {`,
+        `  --wall: var(--color-wall-${name});`,
+        `  --wall-text: var(--color-wall-${name}-text);`,
+        `  --wall-muted: var(--color-wall-${name}-muted);`,
+        '}',
+      ].join('\n'),
+    )
+    .join('\n\n');
+}
+
 function block(title: string, declarations: Declarations): string {
   const lines = declarations.map(([name, value]) => `  ${name}: ${value};`);
   return [`  /* ${title} */`, ...lines].join('\n');
@@ -124,6 +147,9 @@ export function renderThemeCss(): string {
     '',
     '/* Typography helpers (DESIGN.md §3.2): `type-h1`, `type-artwork-title`, ... */',
     typeUtilities(),
+    '',
+    '/* Wall surfaces (DESIGN.md §2.3): `data-page-wall` paints the page, `data-wall` one section. */',
+    wallSurfaceRules(),
     '',
   ].join('\n');
 }

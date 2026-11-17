@@ -73,7 +73,8 @@ test('the user menu shows the account, links to the portfolio, and signs out', a
   await page.getByRole('button', { name: 'Işıl Çağlar hesap menüsü' }).click();
   await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Giriş yap' })).toBeVisible();
+  // The account menu gives way to the sign-in link (inside the menu sheet below 1024px).
+  await expect(page.getByRole('button', { name: /hesap menüsü$/ })).toHaveCount(0);
 
   const cookies = await page.context().cookies();
   expect(

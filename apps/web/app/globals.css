@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 /* Design tokens (packages/tokens): palette, walls, type roles, radii, motion. */
 @import '@tuval/tokens/theme.css';
+/* Smooth scrolling on the pages that allow it (components/shell/smooth-scroll.tsx). */
+@import 'lenis/dist/lenis.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -53,8 +55,19 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Paper surface (DESIGN.md §1): titanyum ground, payne text, gesso for quiet fills. */
-:root {
+/*
+ * Paper surface (DESIGN.md §1): titanyum ground, payne text, gesso for quiet fills.
+ * Overlays (dialogs, sheets, menus) declare the same values on themselves, so they
+ * stay paper even when the page underneath is a wall.
+ */
+:root,
+:where(
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='select-content']
+) {
   --background: var(--color-titanyum);
   --foreground: var(--color-payne);
   --card: var(--color-titanyum);
@@ -93,7 +106,15 @@
 }
 
 /* "Gece galerisi" (DESIGN.md §2.2). */
-.dark {
+.dark,
+.dark
+  :where(
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='select-content']
+  ) {
   --background: var(--color-gece);
   --foreground: var(--color-titanyum);
   --card: var(--color-gece-yuzey);
@@ -129,6 +150,49 @@
   --sidebar-ring: var(--color-kadmiyum);
 }
 
+/* An overlay's own ground is the popover colour, so its focus-ring gap matches it. */
+[data-slot='dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-sub-content'],
+[data-slot='select-content'] {
+  --background: var(--popover);
+  --ring-halo: var(--popover-foreground);
+}
+
+/*
+ * Walls (DESIGN.md §1, §2.3). A page that is a room renders <WallSurface>, which
+ * marks it with data-page-wall; @tuval/tokens then sets --wall, --wall-text and
+ * --wall-muted for the whole document (or for one data-wall section). Here they
+ * become the semantic colours, so the ground, the header, text, quiet fills and
+ * the focus halo all follow the wall. No cetvel lines on walls (§2.1).
+ */
+:root:has([data-page-wall]),
+[data-wall] {
+  --background: var(--wall);
+  --foreground: var(--wall-text);
+  --muted-foreground: var(--wall-muted);
+  --primary: var(--wall-text);
+  --primary-foreground: var(--wall);
+  --secondary: color-mix(in oklch, var(--wall-text) 10%, var(--wall));
+  --secondary-foreground: var(--wall-text);
+  --muted: color-mix(in oklch, var(--wall-text) 10%, var(--wall));
+  --accent: color-mix(in oklch, var(--wall-text) 10%, var(--wall));
+  --accent-foreground: var(--wall-text);
+  --border: color-mix(in oklch, var(--wall-text) 14%, var(--wall));
+  /* wall-muted passes 4.5:1 on its wall, so it more than covers the 3:1 a field edge needs. */
+  --input: var(--wall-muted);
+  --ring-halo: var(--wall-text);
+}
+
+[data-wall] {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Styles that differ when the page is a wall, e.g. `on-wall:border-transparent`. */
+@custom-variant on-wall (:root:has([data-page-wall]) &);
+
 /*
  * Two-tone focus indicator (DESIGN.md §9): a gap in the surface colour, the
  * kadmiyum ring, then a halo in the surface's text colour, which carries the
@@ -149,8 +213,17 @@
   * {
     @apply border-border;
   }
+  /*
+   * The body survives client navigation, so when the next page is a different
+   * wall (or paper) its colours change here and the transition carries the
+   * visitor from one room to the next (DESIGN.md §7.2-3). The first paint is
+   * already right: the wall comes from the server-rendered page, not from JS.
+   */
   body {
     @apply bg-background text-foreground;
+    transition:
+      background-color var(--duration-slow) var(--ease-standard),
+      color var(--duration-slow) var(--ease-standard);
   }
   html {
     @apply font-sans;
@@ -168,8 +241,18 @@
 }
 
 /*
+ * View Transitions (DESIGN.md §7.2-2): React's <ViewTransition> runs them on
+ * navigation. Shared elements (<SharedElement>) morph with the page timing.
+ */
+::view-transition-group(*) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-standard);
+}
+
+/*
  * Reduced motion (DESIGN.md §7.3): CSS animations and transitions finish at
- * once. JS-driven motion (Motion, GSAP, Lenis) gets its own helpers in 3.4.
+ * once and view transitions do not animate. JS-driven motion checks
+ * usePrefersReducedMotion() (lib/motion.ts); Lenis is not started at all.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -179,5 +262,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

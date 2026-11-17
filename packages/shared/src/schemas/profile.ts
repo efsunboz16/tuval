@@ -189,6 +189,8 @@ export const publicProfileSchema = z.object({
   school: z.string().nullable(),
   links: z.array(profileLinkSchema),
   avatarUrl: z.url().nullable(),
+  /** The portfolio's wall colour (DESIGN.md §2.3); the page is painted with it. */
+  wall: wallSchema,
   /** Ask search engines not to index this profile. */
   noindex: z.boolean(),
   /** True when the viewer is the owner. */
