@@ -5,8 +5,6 @@
   "home": {
     "lead": "Portfolyon, galerin ve kulübün tek yerde.",
     "underConstruction": "Site hazırlanıyor.",
-    "signIn": "Giriş yap",
-    "signUp": "Hesap oluştur",
     "status": {
       "label": "Sunucu durumu",
       "checking": "Kontrol ediliyor…",
@@ -93,9 +91,32 @@
     }
   },
   "legal": {
-    "terms": { "title": "Kullanım şartları" },
-    "privacy": { "title": "KVKK aydınlatma metni" },
+    "terms": {
+      "title": "Kullanım şartları"
+    },
+    "privacy": {
+      "title": "KVKK aydınlatma metni"
+    },
     "placeholder": "Bu metin hazırlanıyor.",
     "home": "Ana sayfaya dön"
+  },
+  "header": {
+    "accountNav": "Hesap",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur",
+    "menuLabel": "{name} hesap menüsü",
+    "portfolio": "Portfolyom",
+    "panel": "Panel",
+    "signOut": "Çıkış yap"
+  },
+  "panel": {
+    "title": "Panel",
+    "greeting": "Merhaba {name}",
+    "underConstruction": "Eserlerin, portfolyo ayarların ve hesap ayarların burada olacak.",
+    "viewPortfolio": "Portfolyomu gör"
+  },
+  "profile": {
+    "empty": "Henüz eser yok.",
+    "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin."
   }
 }

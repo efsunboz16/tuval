@@ -1,0 +1,59 @@
+import type { PublicProfile } from '@tuval/shared';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { cache } from 'react';
+
+import { SiteHeader } from '@/components/site-header';
+import { api } from '@/lib/api';
+import { requestCookieHeader } from '@/lib/session';
+
+// Reached as /@username (see proxy.ts). A bare profile for now; the real portfolio
+// (blocks, wall colour, artworks) is ROADMAP 4.6.
+
+const loadProfile = cache(async (username: string): Promise<PublicProfile | null> => {
+  // The cookie is forwarded so owners can see their own unpublished profile.
+  const res = await api.profiles[':username'].$get(
+    { param: { username } },
+    { headers: { cookie: await requestCookieHeader() } },
+  );
+  // Read the status as a plain number: the typed client only knows the documented ones.
+  const status: number = res.status;
+  if (res.status === 200) return res.json();
+  if (status === 404) return null;
+  throw new Error(`GET /profiles/:username failed with ${status}`);
+});
+
+export async function generateMetadata({ params }: PageProps<'/u/[username]'>): Promise<Metadata> {
+  const { username } = await params;
+  const profile = await loadProfile(decodeURIComponent(username));
+  if (!profile) return {};
+
+  return {
+    title: `${profile.firstName} ${profile.lastName}`.trim(),
+    ...(profile.title ? { description: profile.title } : {}),
+    ...(profile.noindex ? { robots: { index: false, follow: false } } : {}),
+  };
+}
+
+export default async function ProfilePage({ params }: PageProps<'/u/[username]'>) {
+  const t = await getTranslations('profile');
+  const { username } = await params;
+  const profile = await loadProfile(decodeURIComponent(username));
+  if (!profile) notFound();
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto grid max-w-3xl gap-4 px-6 py-10">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {`${profile.firstName} ${profile.lastName}`.trim()}
+        </h1>
+        <p className="text-muted-foreground">@{profile.username}</p>
+        {profile.title ? <p>{profile.title}</p> : null}
+        {profile.bio ? <p className="whitespace-pre-line">{profile.bio}</p> : null}
+        <p className="border-t pt-4 text-sm">{profile.isOwner ? t('emptyOwn') : t('empty')}</p>
+      </main>
+    </>
+  );
+}

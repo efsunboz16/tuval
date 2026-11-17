@@ -10,7 +10,7 @@ import { requestLogger, type Logger } from './lib/logger';
 import { createRouter } from './lib/router';
 import { requireTrustedOrigin, type GetSession } from './lib/session';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
-import { createMeRoutes } from './modules/profiles/route';
+import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
 
 export interface AppDeps extends HealthDeps {
   logger: Logger;
@@ -70,7 +70,8 @@ export function createApp({ logger, appUrl, pingDb, authHandler, getSession, db 
   // Routes are chained so their types flow into `AppType` for the typed client.
   return app
     .route('/api/v1/health', createHealthRoutes({ pingDb }))
-    .route('/api/v1/me', createMeRoutes({ db, getSession }));
+    .route('/api/v1/me', createMeRoutes({ db, getSession }))
+    .route('/api/v1/profiles', createProfileRoutes({ db, getSession }));
 }
 
 /** Imported type-only by web and mobile: `hc<AppType>(baseUrl)`. */

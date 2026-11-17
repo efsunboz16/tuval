@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { FormMessage } from '@/components/auth/fields';
 import { ResendVerification } from '@/components/auth/resend-verification';
 import { Button } from '@/components/ui/button';
-import { AFTER_SIGN_IN_PATH } from '@/lib/auth-client';
+import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('auth.verify');

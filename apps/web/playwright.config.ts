@@ -7,6 +7,10 @@ const WEB_URL = 'http://localhost:3000';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // The dev servers compile on demand and share this machine with the browsers;
+  // more parallel workers than this starves them and pages time out.
+  workers: 3,
+  timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',

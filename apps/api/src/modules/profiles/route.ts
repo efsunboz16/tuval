@@ -4,6 +4,7 @@ import {
   errorBodySchema,
   meSchema,
   ownProfileSchema,
+  publicProfileSchema,
   updateProfileSchema,
   usernameAvailabilitySchema,
 } from '@tuval/shared';
@@ -12,7 +13,7 @@ import type { Db } from '../../db/client';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
-import { changeUsername, checkUsername, getMe, updateProfile } from './service';
+import { changeUsername, checkUsername, getMe, getPublicProfile, updateProfile } from './service';
 
 const MINUTE = 60_000;
 
@@ -101,4 +102,25 @@ export function createMeRoutes({ db, getSession }: ProfileRouteDeps) {
     .openapi(changeUsernameRoute, async (c) =>
       c.json(await changeUsername(db, c.get('actor'), c.req.valid('json').username), 200),
     );
+}
+
+const publicProfileRoute = createRoute({
+  method: 'get',
+  path: '/{username}',
+  tags: ['Profiles'],
+  summary: 'A public profile by username',
+  request: { params: z.object({ username: z.string().min(1).max(64) }) },
+  responses: {
+    200: json(publicProfileSchema, 'Profile'),
+    404: json(errorBodySchema, 'No such profile, or it is not public'),
+  },
+});
+
+/** Public: no session required. A session only matters for owners viewing their own draft. */
+export function createProfileRoutes({ db, getSession }: ProfileRouteDeps) {
+  return createRouter().openapi(publicProfileRoute, async (c) => {
+    const actor = await getSession(c.req.raw.headers);
+    const username = c.req.valid('param').username.toLocaleLowerCase('tr-TR');
+    return c.json(await getPublicProfile(db, actor, username), 200);
+  });
 }

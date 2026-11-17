@@ -12,6 +12,7 @@ import {
   type ConsentType,
   type Me,
   type OwnProfile,
+  type PublicProfile,
   type SignupConsents,
   type UpdateProfileInput,
   type UsernameAvailability,
@@ -19,13 +20,14 @@ import {
 
 import type { Db } from '../../db/client';
 import { AppError } from '../../lib/errors';
-import { assertCan } from '../../lib/permissions';
+import { assertCan, can } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
 import type { Actor } from '../../lib/session';
 import {
   findPortfolioStatus,
   findProfileByUserId,
   findProfileByUsername,
+  findProfileForViewing,
   insertConsents,
   insertPortfolioIfMissing,
   insertProfile,
@@ -283,4 +285,43 @@ export async function changeUsername(
     }
     throw error;
   }
+}
+
+/**
+ * A profile as the public sees it. Responds NOT_FOUND both when the username does not
+ * exist and when the viewer may not see it, so hidden profiles cannot be probed.
+ */
+export async function getPublicProfile(
+  db: Db,
+  actor: Actor | null,
+  username: string,
+): Promise<PublicProfile> {
+  const found = await findProfileForViewing(db, username);
+  const resource = found && {
+    type: 'profile' as const,
+    ownerId: found.profile.userId,
+    published: found.published,
+    ownerActive: found.ownerActive,
+  };
+
+  if (!found || !resource || !can(actor, 'profile.view', resource)) {
+    throw new AppError('NOT_FOUND', 'Profile not found');
+  }
+
+  const { profile } = found;
+  // Protective defaults for self-declared minors (ARCHITECTURE.md §11).
+  const guarded = profile.isMinor;
+
+  return {
+    username: profile.username,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    title: profile.title,
+    bio: profile.bio,
+    city: guarded ? null : profile.city,
+    school: guarded ? null : profile.school,
+    links: guarded ? [] : profile.links,
+    noindex: guarded || !found.published,
+    isOwner: actor?.userId === profile.userId,
+  };
 }

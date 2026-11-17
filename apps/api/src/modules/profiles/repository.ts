@@ -99,3 +99,24 @@ export async function listConsentTypes(
     .where(and(eq(consents.userId, userId), eq(consents.version, version)));
   return rows.map((row) => row.type);
 }
+
+/** A profile together with what decides whether others may see it. */
+export async function findProfileForViewing(
+  db: Db,
+  username: string,
+): Promise<{ profile: Profile; published: boolean; ownerActive: boolean } | undefined> {
+  const [row] = await db
+    .select({ profile: profiles, portfolioStatus: portfolios.status, ownerStatus: user.status })
+    .from(profiles)
+    .innerJoin(user, eq(user.id, profiles.userId))
+    .leftJoin(portfolios, eq(portfolios.userId, profiles.userId))
+    .where(eq(profiles.username, username))
+    .limit(1);
+  if (!row) return undefined;
+
+  return {
+    profile: row.profile,
+    published: row.portfolioStatus === 'published',
+    ownerActive: row.ownerStatus === 'active',
+  };
+}

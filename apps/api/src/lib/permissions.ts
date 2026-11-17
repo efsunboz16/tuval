@@ -7,14 +7,27 @@ import type { Actor } from './session';
  * button is never the check. Club and editorial rows are added with their features.
  */
 
-export type Action = 'profile.read' | 'profile.update' | 'username.change';
+export type Action = 'profile.view' | 'profile.read' | 'profile.update' | 'username.change';
 
-export type Resource = { type: 'profile'; ownerId: string };
+export interface Resource {
+  type: 'profile';
+  ownerId: string;
+  /** Needed for `profile.view`: whether the owner has made the portfolio public. */
+  published?: boolean;
+  /** Needed for `profile.view`: suspended owners are hidden from everyone else. */
+  ownerActive?: boolean;
+}
 
 /** Actions that only read; allowed for suspended accounts so they can still see their data. */
 const READ_ACTIONS: ReadonlySet<Action> = new Set(['profile.read']);
 
 export function can(actor: Actor | null, action: Action, resource: Resource): boolean {
+  // The one action open to visitors: looking at a public profile. Owners always see their own.
+  if (action === 'profile.view') {
+    if (actor?.userId === resource.ownerId) return true;
+    return resource.published === true && resource.ownerActive === true;
+  }
+
   if (!actor) return false;
 
   // Suspended and deletion-pending accounts cannot perform any write.

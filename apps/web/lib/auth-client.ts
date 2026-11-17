@@ -7,8 +7,6 @@ export const authClient = createAuthClient();
 /** Where the email verification link lands after the API has verified the token. */
 export const VERIFIED_CALLBACK_PATH = '/eposta-dogrula?durum=tamam';
 export const PASSWORD_RESET_PATH = '/sifre-sifirla';
-/** Where a signed-in user goes. Becomes the welcome flow / panel in later tasks. */
-export const AFTER_SIGN_IN_PATH = '/';
 
 const PENDING_EMAIL_KEY = 'tuval.pendingEmail';
 

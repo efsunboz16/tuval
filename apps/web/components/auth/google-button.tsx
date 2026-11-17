@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { AFTER_SIGN_IN_PATH, authClient } from '@/lib/auth-client';
+import { authClient } from '@/lib/auth-client';
+import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
 
-export function GoogleButton() {
+export function GoogleButton({ next = AFTER_SIGN_IN_PATH }: { next?: string }) {
   const t = useTranslations('auth');
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -16,7 +17,7 @@ export function GoogleButton() {
     setPending(true);
     const { error } = await authClient.signIn.social({
       provider: 'google',
-      callbackURL: AFTER_SIGN_IN_PATH,
+      callbackURL: next,
       errorCallbackURL: '/giris?hata=google',
     });
     // On success the browser is already navigating to Google.

@@ -61,3 +61,29 @@ describe('assertCan', () => {
     );
   });
 });
+
+describe('profile.view', () => {
+  const published = { ...otherProfile, published: true, ownerActive: true };
+
+  it('lets anyone, signed in or not, see a published profile of an active artist', () => {
+    expect(can(null, 'profile.view', published)).toBe(true);
+    expect(can(me, 'profile.view', published)).toBe(true);
+    expect(can(testActor({ status: 'suspended' }), 'profile.view', published)).toBe(true);
+  });
+
+  it.each([
+    ['unpublished', { ...otherProfile, published: false, ownerActive: true }],
+    ['of a suspended artist', { ...otherProfile, published: true, ownerActive: false }],
+    ['with unknown visibility', otherProfile],
+  ])('hides a profile that is %s from everyone else', (_label, resource) => {
+    expect(can(null, 'profile.view', resource)).toBe(false);
+    expect(can(me, 'profile.view', resource)).toBe(false);
+    expect(can(testActor({ platformRole: 'admin' }), 'profile.view', resource)).toBe(false);
+  });
+
+  it('always lets owners see their own profile', () => {
+    expect(can(me, 'profile.view', { ...ownProfile, published: false, ownerActive: true })).toBe(
+      true,
+    );
+  });
+});

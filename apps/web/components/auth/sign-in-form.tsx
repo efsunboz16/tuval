@@ -9,17 +9,18 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
-import {
-  AFTER_SIGN_IN_PATH,
-  authClient,
-  authErrorKey,
-  pendingEmail,
-  type AuthErrorKey,
-} from '@/lib/auth-client';
+import { authClient, authErrorKey, pendingEmail, type AuthErrorKey } from '@/lib/auth-client';
+import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
 
 import { FormMessage, TextField, useAuthErrorText, useFieldErrorText } from './fields';
 
-export function SignInForm({ initialError }: { initialError?: AuthErrorKey }) {
+interface SignInFormProps {
+  initialError?: AuthErrorKey;
+  /** Same-site path to open after signing in. */
+  next?: string;
+}
+
+export function SignInForm({ initialError, next = AFTER_SIGN_IN_PATH }: SignInFormProps) {
   const t = useTranslations('auth');
   const fieldError = useFieldErrorText();
   const authError = useAuthErrorText();
@@ -46,7 +47,7 @@ export function SignInForm({ initialError }: { initialError?: AuthErrorKey }) {
       return;
     }
 
-    router.push(AFTER_SIGN_IN_PATH);
+    router.push(next);
     router.refresh();
   }
 

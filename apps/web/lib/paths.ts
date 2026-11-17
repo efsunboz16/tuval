@@ -1,0 +1,35 @@
+/** Where a signed-in user goes when nothing else was requested. */
+export const AFTER_SIGN_IN_PATH = '/';
+export const SIGN_IN_PATH = '/giris';
+
+/** Query parameter carrying the page to return to after signing in. */
+export const NEXT_PARAM = 'sonra';
+
+/** Routes that need a session. Checked optimistically in proxy.ts and for real in layouts. */
+export const PROTECTED_PREFIXES = ['/panel', '/hosgeldin', '/admin'] as const;
+
+export function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Accepts only same-site paths, so `?sonra=` can never send someone to another site.
+ * Rejects absolute URLs, protocol-relative URLs (`//evil`) and backslash tricks (`/\evil`).
+ */
+export function safeNextPath(value: unknown): string {
+  if (typeof value !== 'string') return AFTER_SIGN_IN_PATH;
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+    return AFTER_SIGN_IN_PATH;
+  }
+  return value;
+}
+
+export function signInPathFor(returnTo: string): string {
+  return `${SIGN_IN_PATH}?${NEXT_PARAM}=${encodeURIComponent(returnTo)}`;
+}
+
+export function portfolioPath(username: string): string {
+  return `/@${username}`;
+}

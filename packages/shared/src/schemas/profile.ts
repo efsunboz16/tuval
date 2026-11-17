@@ -98,3 +98,24 @@ export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>;
 
 /** PATCH /me/username */
 export const changeUsernameSchema = z.object({ username: usernameSchema });
+
+/**
+ * What anyone may see of a profile. No email, no internal fields. For profiles
+ * declared as under 18, city, school and links are withheld and `noindex` is set.
+ */
+export const publicProfileSchema = z.object({
+  username: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  title: z.string().nullable(),
+  bio: z.string().nullable(),
+  city: z.string().nullable(),
+  school: z.string().nullable(),
+  links: z.array(profileLinkSchema),
+  /** Ask search engines not to index this profile. */
+  noindex: z.boolean(),
+  /** True when the viewer is the owner. */
+  isOwner: z.boolean(),
+});
+
+export type PublicProfile = z.infer<typeof publicProfileSchema>;
