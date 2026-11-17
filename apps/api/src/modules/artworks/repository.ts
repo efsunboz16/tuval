@@ -306,3 +306,65 @@ export async function findArtworkBySeedKey(
 export async function purgeArtwork(db: Db, id: string): Promise<void> {
   await db.delete(artworks).where(eq(artworks.id, id));
 }
+
+// ---------------------------------------------------------------------------
+// Portfolio pages (ROADMAP 4.6)
+
+/** Where a page of a portfolio's works continues: after this position (and id, for ties). */
+export interface PortfolioCursor {
+  position: string;
+  id: string;
+}
+
+const shownInPortfolio = (ownerId: string) =>
+  and(
+    eq(artworks.ownerId, ownerId),
+    eq(artworks.status, 'ready'),
+    inArray(artworks.visibility, ['profile', 'public']),
+    isNull(artworks.deletedAt),
+  );
+
+/** Ready, not private, not deleted: what a portfolio hangs, in the artist's order. */
+export async function listPortfolioArtworks(
+  db: Db,
+  ownerId: string,
+  options: { after: PortfolioCursor | null; limit: number },
+): Promise<Artwork[]> {
+  const { after, limit } = options;
+  return db
+    .select()
+    .from(artworks)
+    .where(
+      and(
+        shownInPortfolio(ownerId),
+        after
+          ? sql`(${artworks.position}, ${artworks.id}) > (${after.position} COLLATE "C", ${after.id}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(artworks.position, artworks.id)
+    .limit(limit);
+}
+
+export async function findAssetsOf(db: Db, artworkIds: string[]): Promise<ArtworkAsset[]> {
+  if (artworkIds.length === 0) return [];
+  return db.select().from(artworkAssets).where(inArray(artworkAssets.artworkId, artworkIds));
+}
+
+/** The share image of the first work a portfolio hangs (public bucket only), if any. */
+export async function findPortfolioOgKey(db: Db, ownerId: string): Promise<string | undefined> {
+  const [row] = await db
+    .select({ key: artworkAssets.storageKey })
+    .from(artworks)
+    .innerJoin(artworkAssets, eq(artworkAssets.artworkId, artworks.id))
+    .where(
+      and(
+        shownInPortfolio(ownerId),
+        eq(artworkAssets.variant, 'og'),
+        eq(artworkAssets.bucket, 'public'),
+      ),
+    )
+    .orderBy(artworks.position, artworks.id)
+    .limit(1);
+  return row?.key;
+}

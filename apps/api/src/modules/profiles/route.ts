@@ -8,6 +8,8 @@ import {
   meSchema,
   onboardingSchema,
   ownProfileSchema,
+  paginationQuerySchema,
+  profileArtworksPageSchema,
   publicProfileSchema,
   updateProfileSchema,
   usernameAvailabilitySchema,
@@ -19,6 +21,7 @@ import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
+import { listProfileArtworks } from '../artworks/service';
 import { completeUpload, createUploadUrl } from '../media/service';
 import {
   changeUsername,
@@ -183,11 +186,33 @@ const publicProfileRoute = createRoute({
   },
 });
 
+const profileArtworksRoute = createRoute({
+  method: 'get',
+  path: '/{username}/artworks',
+  tags: ['Profiles'],
+  summary: "The works a portfolio hangs, in the artist's order",
+  request: {
+    params: z.object({ username: z.string().min(1).max(64) }),
+    query: paginationQuerySchema,
+  },
+  responses: {
+    200: json(profileArtworksPageSchema, 'A page of artworks'),
+    404: json(errorBodySchema, 'No such profile, or it is not public'),
+  },
+});
+
 /** Public: no session required. A session only matters for owners viewing their own draft. */
-export function createProfileRoutes({ db, getSession }: ProfileRouteDeps) {
-  return createRouter().openapi(publicProfileRoute, async (c) => {
-    const actor = await getSession(c.req.raw.headers);
-    const username = c.req.valid('param').username.toLocaleLowerCase('tr-TR');
-    return c.json(await getPublicProfile(db, actor, username), 200);
-  });
+export function createProfileRoutes({ db, getSession, storage }: MeRouteDeps) {
+  return createRouter()
+    .openapi(publicProfileRoute, async (c) => {
+      const actor = await getSession(c.req.raw.headers);
+      const username = c.req.valid('param').username.toLocaleLowerCase('tr-TR');
+      return c.json(await getPublicProfile(db, actor, username), 200);
+    })
+    .openapi(profileArtworksRoute, async (c) => {
+      const actor = await getSession(c.req.raw.headers);
+      const username = c.req.valid('param').username.toLocaleLowerCase('tr-TR');
+      const page = await listProfileArtworks(db, storage, actor, username, c.req.valid('query'));
+      return c.json(page, 200);
+    });
 }

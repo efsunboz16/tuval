@@ -87,7 +87,7 @@ export function createApp({
     .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage }))
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
-    .route('/api/v1/profiles', createProfileRoutes({ db, getSession }));
+    .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }));
 }
 
 /** Imported type-only by web and mobile: `hc<AppType>(baseUrl)`. */

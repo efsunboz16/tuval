@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { isPosition, POSITION_MAX_LENGTH } from '../position';
+import { paginatedSchema } from './common';
 
 /** Techniques (ARCHITECTURE.md §5.4). Display names live in the apps' i18n files. */
 export const MEDIUMS = [
@@ -75,6 +76,10 @@ export const artworkSummarySchema = z.object({
   image: artworkImageSchema,
 });
 export type ArtworkSummary = z.infer<typeof artworkSummarySchema>;
+
+/** GET /profiles/:username/artworks: the works a portfolio shows, in the artist's order. */
+export const profileArtworksPageSchema = paginatedSchema(artworkSummarySchema);
+export type ProfileArtworksPage = z.infer<typeof profileArtworksPageSchema>;
 
 // ---------------------------------------------------------------------------
 // Writing artworks (ROADMAP 4.2, ARCHITECTURE.md §5.4, §7, §8.3)

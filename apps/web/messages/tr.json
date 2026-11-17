@@ -264,11 +264,6 @@
       "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
     }
   },
-  "profile": {
-    "avatarAlt": "{name} profil fotoğrafı",
-    "empty": "Henüz eser yok.",
-    "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin."
-  },
   "designPage": {
     "title": "Tasarım sistemi",
     "intro": "Yalnızca geliştirmede açılır. Token'lar, tipografi, bileşenler ve sanat bileşenleri tek sayfada. Eserler soyut, üretilmiş örneklerdir; sanatçılar kurgusaldır.",
@@ -496,5 +491,18 @@
       "timeout": "İşleme beklenenden uzun sürdü. Biraz sonra panelden kontrol et.",
       "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene."
     }
+  },
+  "portfolio": {
+    "avatarAlt": "{name} profil fotoğrafı",
+    "share": "Paylaş",
+    "copied": "Bağlantı kopyalandı.",
+    "artworks": "Eserler",
+    "featured": "Öne çıkan eser",
+    "about": "Hakkında",
+    "contact": "İletişim",
+    "empty": "Henüz eser yok.",
+    "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin.",
+    "metaDescription": "{name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
+    "metaDescriptionWithTitle": "{title}. {name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}."
   }
 }

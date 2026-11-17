@@ -27,6 +27,7 @@ import { AppError } from '../../lib/errors';
 import { assertCan, can } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
 import type { Actor } from '../../lib/session';
+import { findPortfolioOgKey } from '../artworks/repository';
 import {
   findPortfolio,
   findProfileByUserId,
@@ -389,6 +390,8 @@ export async function getPublicProfile(
   const { profile } = found;
   // Protective defaults for self-declared minors (ARCHITECTURE.md §11).
   const guarded = profile.isMinor;
+  const portfolio = portfolioData(found.portfolio);
+  const ogKey = await findPortfolioOgKey(db, profile.userId);
 
   return {
     username: profile.username,
@@ -400,7 +403,9 @@ export async function getPublicProfile(
     school: guarded ? null : profile.school,
     links: guarded ? [] : profile.links,
     avatarUrl: publicAssetUrl(profile.avatarKey),
-    wall: portfolioData(found.portfolio).root.props.wall,
+    wall: portfolio.root.props.wall,
+    portfolio,
+    ogImageUrl: publicAssetUrl(ogKey ?? null),
     noindex: guarded || !found.published,
     isOwner: actor?.userId === profile.userId,
   };

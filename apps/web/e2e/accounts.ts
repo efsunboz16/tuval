@@ -25,6 +25,7 @@ export async function signUpVerified(
   request: APIRequestContext,
   name: string,
   prefix = 'account',
+  { minor = false }: { minor?: boolean } = {},
 ): Promise<string> {
   const email = uniqueEmail(prefix);
   await page.goto('/kayit');
@@ -33,6 +34,10 @@ export async function signUpVerified(
   await page.getByLabel('Şifre').fill(PASSWORD);
   await page.getByLabel('Kullanım şartlarını kabul ediyorum.').check();
   await page.getByLabel('KVKK aydınlatma metnini okudum.').check();
+  if (minor) {
+    await page.getByLabel('18 yaşından küçüğüm.').check();
+    await page.getByLabel('Velimin bu hesabı açmama izni var.').check();
+  }
   await page.getByRole('button', { name: 'Hesap oluştur' }).click();
   await expect(page).toHaveURL('/eposta-dogrula');
   await page.goto(await linkFromEmail(request, email, 'E-posta adresini doğrula'));
@@ -57,8 +62,9 @@ export async function createAccount(
   request: APIRequestContext,
   name: string,
   prefix = 'account',
+  options: { minor?: boolean } = {},
 ): Promise<{ email: string; username: string }> {
-  const email = await signUpVerified(page, request, name, prefix);
+  const email = await signUpVerified(page, request, name, prefix, options);
   const username = await finishWelcome(page);
   return { email, username };
 }

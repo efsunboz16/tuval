@@ -1,4 +1,4 @@
-import type { ErrorBody, PublicProfile } from '@tuval/shared';
+import { defaultPortfolio, type ErrorBody, type PublicProfile } from '@tuval/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -65,6 +65,8 @@ describe('GET /api/v1/profiles/:username', () => {
       links: [{ label: 'Site', url: 'https://example.com' }],
       avatarUrl: null,
       wall: 'gesso',
+      portfolio: defaultPortfolio(),
+      ogImageUrl: null,
       noindex: false,
       isOwner: false,
     });

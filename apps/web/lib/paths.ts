@@ -35,3 +35,8 @@ export function signInPathFor(returnTo: string): string {
 export function portfolioPath(username: string): string {
   return `/@${username}`;
 }
+
+/** An artwork's detail page (ROADMAP 4.7): /@username/readable-slug-k3f9. */
+export function artworkPath(username: string, slug: string): string {
+  return `/@${username}/${slug}`;
+}

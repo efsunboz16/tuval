@@ -2,6 +2,7 @@ import {
   ARTWORK_IMAGE_FORMATS,
   ARTWORK_MAX_BYTES,
   ARTWORK_UPLOAD_TYPES,
+  isPosition,
   normalize,
   positionBetween,
   slugify,
@@ -12,10 +13,14 @@ import {
   type ArtworkImageData,
   type ArtworkLike,
   type ArtworkOrderInput,
+  type ArtworkSummary,
   type ArtworkUpdateInput,
   type ArtworkVisibility,
   type OwnArtwork,
+  type PaginationQuery,
+  type ProfileArtworksPage,
 } from '@tuval/shared';
+import { z } from 'zod';
 
 import type { Db } from '../../db/client';
 import { publicAssetUrl } from '../../lib/assets';
@@ -26,15 +31,18 @@ import type { Actor } from '../../lib/session';
 import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
 import { uploadKey } from '../../lib/storage-keys';
 import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
+import { findProfileForViewing } from '../profiles/repository';
 import { ensureProfile } from '../profiles/service';
 import {
   findArtworkById,
   findArtworkForViewing,
   findAssets,
+  findAssetsOf,
   findLastPosition,
   findOwnedArtworkIds,
   hasLiked,
   insertArtwork,
+  listPortfolioArtworks,
   setLike,
   transitionStatus,
   updateArtworkById,
@@ -42,6 +50,7 @@ import {
   type Artwork,
   type ArtworkAsset,
   type NewArtwork,
+  type PortfolioCursor,
 } from './repository';
 
 // ---------------------------------------------------------------------------
@@ -462,5 +471,105 @@ export async function getArtwork(
     likedByMe: actor ? await hasLiked(db, actor.userId, artwork.id) : false,
     publishedAt: iso(artwork.publishedAt),
     isOwner: actor?.userId === artwork.ownerId,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Portfolio (ROADMAP 4.6)
+
+function encodeCursor(cursor: PortfolioCursor): string {
+  return Buffer.from(JSON.stringify([cursor.position, cursor.id])).toString('base64url');
+}
+
+/** A cursor this endpoint did not make reads as "start over"; it never errors. */
+function decodeCursor(value: string | undefined): PortfolioCursor | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (
+      Array.isArray(parsed) &&
+      typeof parsed[0] === 'string' &&
+      isPosition(parsed[0]) &&
+      typeof parsed[1] === 'string' &&
+      z.uuid().safeParse(parsed[1]).success
+    ) {
+      return { position: parsed[0], id: parsed[1] };
+    }
+  } catch {
+    // Not ours.
+  }
+  return null;
+}
+
+/**
+ * GET /profiles/:username/artworks: the works the portfolio hangs, in the artist's order.
+ * The profile must be viewable (published and active, or the viewer's own); the owner sees
+ * what visitors see, private works stay in the panel.
+ */
+export async function listProfileArtworks(
+  db: Db,
+  storage: Storage,
+  actor: Actor | null,
+  username: string,
+  query: PaginationQuery,
+): Promise<ProfileArtworksPage> {
+  const found = await findProfileForViewing(db, username);
+  const resource = found && {
+    type: 'profile' as const,
+    ownerId: found.profile.userId,
+    published: found.published,
+    ownerActive: found.ownerActive,
+  };
+  if (!found || !resource || !can(actor, 'profile.view', resource)) {
+    throw new AppError('NOT_FOUND', 'Profile not found');
+  }
+
+  const { profile } = found;
+  const rows = await listPortfolioArtworks(db, profile.userId, {
+    after: decodeCursor(query.cursor),
+    limit: query.limit + 1,
+  });
+  const page = rows.slice(0, query.limit);
+  const assets = await findAssetsOf(
+    db,
+    page.map((artwork) => artwork.id),
+  );
+  const artist = {
+    username: profile.username,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+  };
+
+  const items: ArtworkSummary[] = [];
+  for (const artwork of page) {
+    const image = await imageOf(
+      storage,
+      artwork,
+      assets.filter((asset) => asset.artworkId === artwork.id),
+    );
+    if (!image) continue;
+    items.push({
+      id: artwork.id,
+      slug: artwork.slug,
+      title: artwork.title,
+      year: artwork.year,
+      medium: artwork.medium,
+      mediumNote: artwork.mediumNote,
+      surface: artwork.surface,
+      heightCm: artwork.heightCm,
+      widthCm: artwork.widthCm,
+      depthCm: artwork.depthCm,
+      artist,
+      image,
+    });
+  }
+
+  const last = page.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > query.limit && last
+        ? encodeCursor({ position: last.position, id: last.id })
+        : null,
   };
 }

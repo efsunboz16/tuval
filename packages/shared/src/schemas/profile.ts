@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { CLUB_ROLES, PLATFORM_ROLES, USER_STATUSES } from '../permissions';
-import { wallSchema } from '../portfolio/schema';
+import { portfolioDataSchema, wallSchema } from '../portfolio/schema';
 import { usernameSchema } from '../username';
 import { signupConsentsSchema } from './auth';
 
@@ -191,6 +191,10 @@ export const publicProfileSchema = z.object({
   avatarUrl: z.url().nullable(),
   /** The portfolio's wall colour (DESIGN.md §2.3); the page is painted with it. */
   wall: wallSchema,
+  /** Blocks and page settings (wall, hanging, label style), read through migratePortfolio. */
+  portfolio: portfolioDataSchema,
+  /** Share image: the first shown work's 1200×630 `og` variant, else null. */
+  ogImageUrl: z.url().nullable(),
   /** Ask search engines not to index this profile. */
   noindex: z.boolean(),
   /** True when the viewer is the owner. */
