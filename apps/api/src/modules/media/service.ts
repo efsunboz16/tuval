@@ -1,5 +1,3 @@
-import { createHash, randomUUID } from 'node:crypto';
-
 import {
   PROFILE_MEDIA_MAX_BYTES,
   PROFILE_MEDIA_TYPES,
@@ -15,6 +13,7 @@ import { AppError } from '../../lib/errors';
 import { assertCan } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import { IMMUTABLE_CACHE, type Storage } from '../../lib/storage';
+import { avatarKey, coverKey, parseUploadKey, sha8, uploadKey } from '../../lib/storage-keys';
 import { updateProfileByUserId } from '../profiles/repository';
 import { ensureProfile, toOwnProfile } from '../profiles/service';
 import { processProfileImage } from './image';
@@ -22,23 +21,16 @@ import { processProfileImage } from './image';
 /** Presigned upload URLs are short-lived (ARCHITECTURE.md §8.3). */
 export const UPLOAD_URL_TTL_SECONDS = 10 * 60;
 
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const UPLOAD_KEY = new RegExp(`^uploads/(${UUID})/(avatar|cover)/${UUID}$`);
-
 /** Where a processed profile image lives in the public bucket; content-addressed. */
-const PUBLIC_PREFIX = { avatar: 'avatars', cover: 'covers' } as const satisfies Record<
+const PUBLIC_KEY = { avatar: avatarKey, cover: coverKey } as const satisfies Record<
   ProfileMediaPurpose,
-  string
+  (userId: string, contentHash: string) => string
 >;
 
 const KEY_FIELD = { avatar: 'avatarKey', cover: 'coverKey' } as const satisfies Record<
   ProfileMediaPurpose,
   string
 >;
-
-function uploadKey(userId: string, purpose: ProfileMediaPurpose): string {
-  return `uploads/${userId}/${purpose}/${randomUUID()}`;
-}
 
 function isAcceptedType(value: string | undefined): boolean {
   return PROFILE_MEDIA_TYPES.some((type) => type === value);
@@ -88,12 +80,12 @@ export async function completeUpload(
 ): Promise<OwnProfile> {
   assertCan(actor, 'profile.update', { type: 'profile', ownerId: actor.userId });
 
-  const match = UPLOAD_KEY.exec(input.key);
-  if (!match || match[2] !== input.purpose) {
+  const upload = parseUploadKey(input.key);
+  if (!upload || upload.purpose !== input.purpose) {
     throw new AppError('VALIDATION_ERROR', 'Not an upload key for this purpose');
   }
   // Only the uploader may claim an upload; other people's keys are not even looked up.
-  if (match[1] !== actor.userId) {
+  if (upload.userId !== actor.userId) {
     throw new AppError('FORBIDDEN', 'This upload belongs to someone else');
   }
 
@@ -115,8 +107,7 @@ export async function completeUpload(
       throw new AppError('UPLOAD_INVALID', 'The file is not a readable image');
     }
 
-    const sha8 = createHash('sha256').update(processed).digest('hex').slice(0, 8);
-    const publicKey = `${PUBLIC_PREFIX[input.purpose]}/${actor.userId}/${sha8}.webp`;
+    const publicKey = PUBLIC_KEY[input.purpose](actor.userId, sha8(processed));
     await storage.put({
       bucket: 'public',
       key: publicKey,

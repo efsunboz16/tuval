@@ -441,7 +441,7 @@ Kurallar:
 
 Depolama anahtarları (içerik hash'li → `Cache-Control: public, max-age=31536000, immutable`):
 ```
-private: uploads/{userId}/{avatar|cover}/{uuid}     (tek kullanımlık; complete sonrası silinir)
+private: uploads/{userId}/{avatar|cover|artwork}/{uuid}   (tek kullanımlık; işlendikten sonra silinir)
          originals/{userId}/{artworkId}/{sha8}.jpg
          raw/{artworkId}/frame-{n}.jpg            (Faz 9)
 public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
@@ -450,6 +450,8 @@ public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
          clubs/{clubId}/{logo|cover}-{sha8}.webp
          posts/{postId}/{sha8}.webp
 ```
+
+Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden dönen anahtar yalnızca `parseUploadKey` ile kabul edilir. Depolama arayüzü (`lib/storage.ts`): presigned PUT/GET, HEAD, get/put, bucket'lar arası `copy` (sunucu tarafında; byte API'den geçmez), klasör `list`, `delete`/`deleteMany`/`deletePrefix` (R2 uyumu için tekil silmeler, en çok 8 paralel). Private nesneler sahibine 15 dk'lık presigned GET ile gösterilir; sayfa her açılışta yenisini ister.
 
 ### 8.4 Kulüp oluşturma ve davet bağlantısı
 1. E-postası doğrulanmış kullanıcı `/kulupler/yeni`: ad, okul, okul türü, şehir, açıklama, katılım politikası. Oluşturan `owner` olur.
