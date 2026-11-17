@@ -1,0 +1,76 @@
+import type { SeedClub } from './schema';
+
+/** Four clubs at fictional schools, one of each kind the platform expects. */
+export const SEED_CLUBS: SeedClub[] = [
+  {
+    slug: 'cizgi-atolyesi',
+    name: 'Çizgi Atölyesi',
+    schoolName: 'Kuzeytepe Üniversitesi',
+    schoolType: 'universite',
+    city: 'Ankara',
+    description:
+      'Her perşembe canlı modelden desen. Kömür, conté, kurşun kalem; hızlı etütten uzun pozlara.',
+    visibility: 'public',
+    joinPolicy: 'invite_only',
+    coverArtwork: 'aic-7231',
+    members: [
+      { username: 'zeynepilgaz', role: 'owner' },
+      { username: 'kerem.tunali', role: 'admin' },
+      { username: 'selin.karaca', role: 'member' },
+      { username: 'umut.gundogdu', role: 'member' },
+      { username: 'emre.sarikaya', role: 'member' },
+    ],
+  },
+  {
+    slug: 'islak-kagit',
+    name: 'Islak Kâğıt Suluboya Kulübü',
+    schoolName: 'Körfezkent Üniversitesi',
+    schoolType: 'universite',
+    city: 'İzmir',
+    description: 'Suluboya ve guaj çalışan öğrenciler. Hafta sonları kıyıda açık havada boyuyoruz.',
+    visibility: 'public',
+    joinPolicy: 'open',
+    coverArtwork: 'aic-38666',
+    members: [
+      { username: 'defne.ucar', role: 'owner' },
+      { username: 'selin.karaca', role: 'editor' },
+      { username: 'melis.toprak', role: 'member' },
+      { username: 'emre.sarikaya', role: 'member' },
+      { username: 'mertaksoy', role: 'member' },
+    ],
+  },
+  {
+    slug: 'mavikent-sanat',
+    name: 'Mavikent Lisesi Sanat Kulübü',
+    schoolName: 'Mavikent Anadolu Lisesi',
+    schoolType: 'lise',
+    city: 'Bursa',
+    description: 'Lise sanat kulübü. Üyelik okul içinden, öğretmen davetiyle.',
+    visibility: 'private',
+    joinPolicy: 'invite_only',
+    coverArtwork: 'aic-20803',
+    members: [
+      { username: 'ipek.sahinler', role: 'owner' },
+      { username: 'nehir.polat', role: 'member' },
+      { username: 'can.ozmen', role: 'member' },
+    ],
+  },
+  {
+    slug: 'oyma-baski',
+    name: 'Oyma Baskı Kolektifi',
+    schoolName: 'Bağımsız topluluk',
+    schoolType: 'diger',
+    city: 'İstanbul',
+    description: 'Gravür, linol ve ağaç baskı yapanların ortak atölyesi. Pres paylaşıyoruz.',
+    visibility: 'public',
+    joinPolicy: 'request',
+    coverArtwork: 'aic-65',
+    members: [
+      { username: 'mertaksoy', role: 'owner' },
+      { username: 'ipek.sahinler', role: 'admin' },
+      { username: 'kerem.tunali', role: 'editor' },
+      { username: 'tuna.erdem', role: 'member' },
+      { username: 'umut.gundogdu', role: 'member' },
+    ],
+  },
+];

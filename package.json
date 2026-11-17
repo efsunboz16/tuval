@@ -18,6 +18,7 @@
     "db:generate": "pnpm --filter @tuval/api db:generate",
     "db:migrate": "pnpm --filter @tuval/api db:migrate",
     "db:seed": "pnpm --filter @tuval/api db:seed",
+    "seed:assets": "pnpm --filter @tuval/api seed:assets",
     "db:studio": "pnpm --filter @tuval/api db:studio"
   },
   "prettier": "@tuval/config/prettier",

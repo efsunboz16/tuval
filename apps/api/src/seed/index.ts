@@ -1,6 +1,11 @@
+import { z } from 'zod';
+
 import { createDb, createPool, type Db } from '../db/client';
 import { env } from '../env';
 import { createLogger } from '../lib/logger';
+import { seedArtists } from './artists';
+import { downloadSeedAssets } from './assets';
+import { SEED_CATALOG, validateCatalog } from './catalog';
 
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
 
@@ -9,9 +14,58 @@ if (env.NODE_ENV === 'production') {
   process.exit(1);
 }
 
-/** Seeders run in order. Each must be idempotent: running twice changes nothing. */
+/** Seed-only setting, so the API's own env schema stays free of it. Unset: no sign-in. */
+const seedPassword = z
+  .preprocess((value) => (value === '' ? undefined : value), z.string().min(8).optional())
+  .safeParse(process.env.SEED_USER_PASSWORD);
+if (!seedPassword.success) {
+  logger.error('SEED_USER_PASSWORD must be at least 8 characters');
+  process.exit(1);
+}
+
+const problems = validateCatalog(SEED_CATALOG);
+if (problems.length > 0) {
+  logger.error({ problems }, 'seed catalog is inconsistent');
+  process.exit(1);
+}
+
+/**
+ * Seeders run in order. Each must be idempotent: running twice changes nothing.
+ * Artworks (4.4), clubs (6.x), posts and competitions (7.x) are written from
+ * SEED_CATALOG by seeders added with their tables.
+ */
 const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
-  // Fictional artists, clubs, posts and competitions are registered here in task 3.6.
+  {
+    name: 'artists',
+    run: async (db) => {
+      const result = await seedArtists(db, {
+        artists: SEED_CATALOG.artists,
+        logger,
+        password: seedPassword.data,
+      });
+      logger.info(
+        { ...result, canSignIn: seedPassword.data !== undefined },
+        `artists: ${result.created.length} created, ${result.existing.length} already there`,
+      );
+    },
+  },
+  {
+    // Files only (seed/assets/); the image pipeline turns them into artworks in 4.4.
+    name: 'artwork files',
+    run: async () => {
+      const result = await downloadSeedAssets({ artworks: SEED_CATALOG.artworks, logger });
+      logger.info(
+        {
+          skipped: result.skipped,
+          failed: result.failed,
+        },
+        `artwork files: ${result.downloaded.length} downloaded, ${result.kept.length} kept`,
+      );
+      if (result.failed.length > 0) {
+        logger.warn('some files failed (network?); run the seed again to retry them');
+      }
+    },
+  },
 ];
 
 const pool = createPool(env.DATABASE_URL, logger);
@@ -22,7 +76,7 @@ try {
     logger.info(`seeding ${seeder.name}`);
     await seeder.run(db);
   }
-  logger.info(seeders.length === 0 ? 'nothing to seed yet' : 'seed complete');
+  logger.info('seed complete');
 } catch (error) {
   logger.error({ err: error }, 'seed failed');
   process.exitCode = 1;
