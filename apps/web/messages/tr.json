@@ -5,6 +5,8 @@
   "home": {
     "lead": "Portfolyon, galerin ve kulübün tek yerde.",
     "underConstruction": "Site hazırlanıyor.",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur",
     "status": {
       "label": "Sunucu durumu",
       "checking": "Kontrol ediliyor…",
@@ -13,5 +15,87 @@
       "down": "Sunucuya ulaşılamıyor",
       "retry": "Yeniden dene"
     }
+  },
+  "auth": {
+    "google": "Google ile devam et",
+    "or": "ya da",
+    "backToSignIn": "Giriş sayfasına dön",
+    "fields": {
+      "name": "Ad soyad",
+      "email": "E-posta",
+      "password": "Şifre",
+      "newPassword": "Yeni şifre",
+      "passwordHint": "En az {min} karakter."
+    },
+    "signIn": {
+      "title": "Giriş yap",
+      "submit": "Giriş yap",
+      "submitting": "Giriş yapılıyor…",
+      "forgot": "Şifremi unuttum",
+      "noAccount": "Hesabın yok mu?"
+    },
+    "signUp": {
+      "title": "Hesap oluştur",
+      "submit": "Hesap oluştur",
+      "submitting": "Hesap oluşturuluyor…",
+      "haveAccount": "Zaten hesabın var mı?",
+      "consentsLegend": "Onaylar",
+      "acceptTerms": "<link>Kullanım şartlarını</link> kabul ediyorum.",
+      "acceptPrivacy": "<link>KVKK aydınlatma metnini</link> okudum.",
+      "isMinor": "18 yaşından küçüğüm.",
+      "guardianConsent": "Velimin bu hesabı açmama izni var."
+    },
+    "verify": {
+      "title": "E-posta adresini doğrula",
+      "checkInbox": "Sana bir doğrulama bağlantısı gönderdik. Gelen kutundaki bağlantıya tıkla; bağlantı 1 saat geçerli. E-posta gelmediyse yeni bir bağlantı iste.",
+      "linkExpired": "Bu doğrulama bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı iste.",
+      "resendSubmit": "Yeni bağlantı gönder",
+      "resendSubmitting": "Gönderiliyor…",
+      "resent": "Yeni bağlantı gönderildi. Gelen kutunu kontrol et.",
+      "resendLink": "Yeni bağlantı iste",
+      "doneTitle": "E-posta adresin doğrulandı",
+      "doneBody": "Hesabın hazır ve giriş yapıldı.",
+      "continue": "Devam et"
+    },
+    "reset": {
+      "title": "Şifreni sıfırla",
+      "intro": "Hesabının e-posta adresini yaz, sana şifreni yenilemen için bir bağlantı gönderelim.",
+      "requestSubmit": "Bağlantı gönder",
+      "requestSubmitting": "Gönderiliyor…",
+      "sent": "Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi. Bağlantı 1 saat geçerli.",
+      "linkExpired": "Bu şifre yenileme bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı iste.",
+      "requestAgain": "Yeni bağlantı iste",
+      "newPasswordIntro": "Hesabın için yeni bir şifre belirle.",
+      "submit": "Şifreyi kaydet",
+      "submitting": "Kaydediliyor…",
+      "done": "Şifren değişti. Yeni şifrenle giriş yapabilirsin."
+    },
+    "errors": {
+      "field": {
+        "required": "Bu alanı doldur.",
+        "invalidEmail": "Geçerli bir e-posta adresi yaz. Örnek: ad@ornek.com",
+        "passwordTooShort": "Şifre en az 8 karakter olmalı.",
+        "passwordTooLong": "Şifre en fazla 128 karakter olabilir.",
+        "nameTooShort": "Adını ve soyadını yaz.",
+        "nameTooLong": "Ad soyad en fazla 120 karakter olabilir.",
+        "mustAccept": "Devam etmek için bu kutuyu işaretle.",
+        "guardianRequired": "18 yaşından küçüksen velinin izni gerekiyor. İzin varsa bu kutuyu işaretle."
+      },
+      "server": {
+        "invalidCredentials": "E-posta ya da şifre yanlış. Bilgilerini kontrol edip yeniden dene.",
+        "emailNotVerified": "Bu e-posta adresi doğrulanmamış. Gelen kutundaki bağlantıya tıkla ya da yeni bağlantı iste.",
+        "emailInUse": "Bu e-posta adresiyle açılmış bir hesap var. Giriş yap ya da şifreni sıfırla.",
+        "consentsRequired": "Hesap açmak için kullanım şartlarını ve KVKK aydınlatma metnini onayla.",
+        "invalidToken": "Bu bağlantı geçersiz ya da süresi dolmuş.",
+        "tooManyRequests": "Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.",
+        "generic": "İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene."
+      }
+    }
+  },
+  "legal": {
+    "terms": { "title": "Kullanım şartları" },
+    "privacy": { "title": "KVKK aydınlatma metni" },
+    "placeholder": "Bu metin hazırlanıyor.",
+    "home": "Ana sayfaya dön"
   }
 }
