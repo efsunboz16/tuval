@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { createAccount as createOnboardedAccount, PASSWORD } from './accounts';
+import { createAccount as createOnboardedAccount, PASSWORD, uniqueSurname } from './accounts';
 
 /** A verified account that has finished the welcome step; returns its email. */
 async function createAccount(page: Page, request: APIRequestContext, name: string) {
@@ -89,10 +89,11 @@ test('a portfolio is public at /@username, and an unknown name is a 404', async 
   request,
   browser,
 }) => {
-  await createAccount(page, request, 'Deniz Kaya');
+  const name = `Deniz ${uniqueSurname('Kaya')}`;
+  await createAccount(page, request, name);
   await page.goto('/panel');
   await page.getByRole('link', { name: 'Portfolyomu gör' }).click();
-  await expect(page).toHaveURL(/\/@deniz\.?kaya\d*$/);
+  await expect(page).toHaveURL(/\/@deniz\.?kaya[a-z]{6}\d*$/);
   const portfolioUrl = page.url();
 
   // A visitor without any cookies sees the same page, with the visitor wording.
@@ -100,7 +101,7 @@ test('a portfolio is public at /@username, and an unknown name is a 404', async 
   const visitor = await context.newPage();
   const response = await visitor.goto(portfolioUrl);
   expect(response?.status()).toBe(200);
-  await expect(visitor.getByRole('heading', { level: 1, name: 'Deniz Kaya' })).toBeVisible();
+  await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(visitor.getByText('Henüz eser yok.')).toBeVisible();
 
   const missing = await visitor.goto('/@boyle-biri-kesinlikle-yok');

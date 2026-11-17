@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { createAccount, signUpVerified } from './accounts';
+import { createAccount, signUpVerified, uniqueSurname } from './accounts';
 
 const AVATAR = path.join(import.meta.dirname, 'fixtures', 'avatar.png');
 
@@ -17,13 +17,14 @@ test('a new artist signs up, sets up the portfolio on the welcome step and lands
   request,
   browser,
 }) => {
-  await signUpVerified(page, request, 'Efsun Yılmaz', 'welcome');
+  const name = `Efsun ${uniqueSurname('Yılmaz')}`;
+  await signUpVerified(page, request, name, 'welcome');
   await page.getByRole('link', { name: 'Devam et' }).click();
   await expect(page).toHaveURL('/hosgeldin');
   await expect(page.getByRole('heading', { name: 'Hoş geldin, Efsun' })).toBeVisible();
 
   // The username was generated from the name; the artist picks another and sees it is free.
-  await expect(page.getByLabel('Kullanıcı adı')).toHaveValue(/^efsun\.?yilmaz\d*$/);
+  await expect(page.getByLabel('Kullanıcı adı')).toHaveValue(/^efsun\.?yilmaz[a-z]{6}\d*$/);
   const username = freshUsername('efsun.');
   await page.getByLabel('Kullanıcı adı').fill(username);
   await expect(page.getByText('Bu kullanıcı adı kullanılabilir.')).toBeVisible();
@@ -41,10 +42,10 @@ test('a new artist signs up, sets up the portfolio on the welcome step and lands
   await page.getByRole('button', { name: 'Portfolyoma git' }).click();
 
   await expect(page).toHaveURL(`/@${username}`, { timeout: 15_000 });
-  await expect(page.getByRole('heading', { level: 1, name: 'Efsun Yılmaz' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByText('Resim öğrencisi')).toBeVisible();
   await expect(page.getByText('Henüz eser eklemedin.')).toBeVisible();
-  const avatar = page.getByRole('img', { name: 'Efsun Yılmaz profil fotoğrafı' });
+  const avatar = page.getByRole('img', { name: `${name} profil fotoğrafı` });
   await expect(avatar).toBeVisible();
   // Served from the public bucket as the processed WebP, and actually decoded.
   await expect(avatar).toHaveAttribute('src', /\/avatars\/[0-9a-f-]+\/[0-9a-f]{8}\.webp$/);

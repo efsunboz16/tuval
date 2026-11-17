@@ -5,6 +5,18 @@ import { linkFromEmail, uniqueEmail } from './mailpit';
 export const PASSWORD = 'cok-gizli-sifre-1';
 
 /**
+ * The surname with a run-unique letter suffix ("Kaya" → "Kayaqmfzx"). Usernames are
+ * generated from the name and fall back to `sanatci…` after 40 taken candidates, so a
+ * test that checks the generated username needs a name no earlier run has used.
+ */
+export function uniqueSurname(surname: string): string {
+  const letters = Array.from({ length: 6 }, () =>
+    String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+  ).join('');
+  return `${surname}${letters}`;
+}
+
+/**
  * Signs up through the UI and opens the verification link, which signs the user in.
  * Leaves the page on "E-posta adresin doğrulandı"; the welcome step is still ahead.
  */
