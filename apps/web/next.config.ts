@@ -9,6 +9,9 @@ const rootEnv = path.resolve(process.cwd(), '../../.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const isDev = process.env.NODE_ENV !== 'production';
+// HTTPS-only headers follow the public address, not the build mode: a production build
+// served over http://localhost (CI end-to-end tests) must not upgrade or pin anything.
+const servedOverHttps = (process.env.NEXT_PUBLIC_APP_URL ?? '').startsWith('https://');
 const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const assetOrigin = new URL(
   process.env.NEXT_PUBLIC_ASSET_BASE_URL ?? 'http://localhost:9000/tuval-public',
@@ -29,7 +32,7 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ['upgrade-insecure-requests']),
+  ...(servedOverHttps ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
 const securityHeaders = [
@@ -38,9 +41,9 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-  ...(isDev
-    ? []
-    : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]),
+  ...(servedOverHttps
+    ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {

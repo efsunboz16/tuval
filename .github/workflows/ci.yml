@@ -139,8 +139,14 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter @tuval/web exec playwright install --with-deps chromium
 
+      # Tests run against a production build of the web app (see playwright.config.ts).
+      - name: Build the web app
+        run: pnpm --filter @tuval/web build
+
       - name: Run Playwright
         run: pnpm --filter @tuval/web test:e2e
+        env:
+          E2E_SERVER: prod
 
       - name: Upload the report and traces
         if: failure()
