@@ -138,3 +138,20 @@ test.describe('smooth scrolling', () => {
     await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
   });
 });
+
+test('the site has icons for browser tabs and home screens', async ({ page, request }) => {
+  await page.goto('/');
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const hrefs = await page
+      .locator(`head link[rel="${rel}"]`)
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    expect(hrefs, rel).not.toEqual([]);
+    for (const href of hrefs) {
+      expect((await request.get(href)).status(), href).toBe(200);
+    }
+  }
+  // Browsers still ask for /favicon.ico on their own (and for non-HTML responses).
+  const ico = await request.get('/favicon.ico');
+  expect(ico.status()).toBe(200);
+  expect(ico.headers()['content-type']).toMatch(/icon/);
+});
