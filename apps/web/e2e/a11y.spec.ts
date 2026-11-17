@@ -63,4 +63,12 @@ test('signed-in pages have no accessibility violations', async ({ page, request 
   await page.goto('/panel');
   await expect(page.getByRole('navigation', { name: 'Panel menüsü' })).toBeVisible();
   await expectNoViolations(page);
+
+  // Only in builds with the development upload (ROADMAP 4.5).
+  if (process.env.DEV_WEB_UPLOAD === 'true') {
+    await page.goto('/panel/eser-yukle');
+    await expect(page.getByLabel('Görsel')).toBeVisible();
+    await page.getByLabel('Görünürlük').selectOption('public');
+    await expectNoViolations(page);
+  }
 });

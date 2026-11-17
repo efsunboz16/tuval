@@ -195,7 +195,8 @@
     "title": "Panel",
     "greeting": "Merhaba {name}",
     "underConstruction": "Eserlerin, portfolyo ayarların ve hesap ayarların burada olacak.",
-    "viewPortfolio": "Portfolyomu gör"
+    "viewPortfolio": "Portfolyomu gör",
+    "devUpload": "Geliştirme: eser yükle"
   },
   "welcome": {
     "pageTitle": "Hoş geldin",
@@ -457,6 +458,43 @@
         "prusya": "Prusya duvar"
       },
       "focusSample": "Odaklanmış düğme"
+    }
+  },
+  "devUpload": {
+    "title": "Eser yükle (geliştirme)",
+    "intro": "Eserler mobil uygulamadan yüklenir. Bu sayfa uygulama hazır olana kadar yalnızca geliştirmede açık; dosya aynı akıştan geçer.",
+    "file": "Görsel",
+    "fileHint": "JPEG ya da PNG, en fazla 25 MB ve 40 megapiksel.",
+    "fieldTitle": "Eser adı",
+    "medium": "Teknik",
+    "visibility": "Görünürlük",
+    "visibilities": {
+      "private": "Yalnızca ben",
+      "profile": "Portfolyomda",
+      "public": "Portfolyomda ve genel galeride"
+    },
+    "publicConsent": "Bu eserin genel galeride gösterilmesine izin veriyorum.",
+    "submit": "Yükle",
+    "submitting": "Yükleniyor…",
+    "steps": {
+      "measuring": "Görsel okunuyor…",
+      "drafting": "Eser kaydı açılıyor…",
+      "uploading": "Dosya depolamaya gönderiliyor…",
+      "processing": "Görsel işleniyor; bu birkaç saniye sürebilir…"
+    },
+    "ready": "“{title}” hazır.",
+    "viewPortfolio": "Portfolyomu gör",
+    "errors": {
+      "noFile": "Bir görsel seç.",
+      "wrongType": "Yalnızca JPEG ve PNG dosyaları yüklenebilir.",
+      "tooLarge": "Dosya çok büyük: en fazla 25 MB ve 40 megapiksel.",
+      "unreadable": "Bu görsel okunamadı. Başka bir dosya dene.",
+      "consent": "Genel galeride göstermek için izin kutusunu işaretle.",
+      "rejected": "Eser kaydı açılamadı. Bilgileri kontrol edip yeniden dene.",
+      "uploadFailed": "Dosya depolamaya gönderilemedi. Yeniden dene.",
+      "processingFailed": "Görsel işlenemedi. Başka bir dosya dene.",
+      "timeout": "İşleme beklenenden uzun sürdü. Biraz sonra panelden kontrol et.",
+      "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene."
     }
   }
 }

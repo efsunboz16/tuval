@@ -24,6 +24,14 @@ export default async function PanelPage() {
           {t('viewPortfolio')}
         </Link>
       </p>
+      {/* Inlined at build time (next.config.ts): the page exists exactly when this shows. */}
+      {process.env.DEV_WEB_UPLOAD === 'true' ? (
+        <p>
+          <Link href="/panel/eser-yukle" className="underline underline-offset-4">
+            {t('devUpload')}
+          </Link>
+        </p>
+      ) : null}
     </>
   );
 }

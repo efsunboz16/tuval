@@ -97,6 +97,16 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # ROADMAP 4.5: without DEV_WEB_UPLOAD the development upload page and its code are
+      # not in the build at all (`*.dev.tsx` pages, next.config.ts).
+      - name: Check the development upload is not in the build
+        run: |
+          test ! -e apps/web/.next/server/app/panel/eser-yukle
+          if grep -rl "dev-artwork-upload" apps/web/.next/server apps/web/.next/static; then
+            echo "development upload code found in the production build" >&2
+            exit 1
+          fi
+
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-24.04
@@ -141,17 +151,20 @@ jobs:
 
       # Tests run against a production build of the web app (see playwright.config.ts).
       # DEV_PAGES keeps the development-only pages (/tasarim) in that build, for the
-      # component tests. Never set it in a real deployment.
+      # component tests; DEV_WEB_UPLOAD adds the browser upload page (/panel/eser-yukle).
+      # Never set either in a real deployment.
       - name: Build the web app
         run: pnpm --filter @tuval/web build
         env:
           DEV_PAGES: 'true'
+          DEV_WEB_UPLOAD: 'true'
 
       - name: Run Playwright
         run: pnpm --filter @tuval/web test:e2e
         env:
           E2E_SERVER: prod
           DEV_PAGES: 'true'
+          DEV_WEB_UPLOAD: 'true'
 
       - name: Upload the report and traces
         if: failure()
