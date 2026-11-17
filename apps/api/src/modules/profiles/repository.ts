@@ -76,16 +76,19 @@ export async function updateUserName(db: Db, userId: string, name: string): Prom
   await db.update(user).set({ name }).where(eq(user.id, userId));
 }
 
-export async function findPortfolioStatus(
+export type Portfolio = typeof portfolios.$inferSelect;
+
+export async function findPortfolio(db: Db, userId: string): Promise<Portfolio | undefined> {
+  const [row] = await db.select().from(portfolios).where(eq(portfolios.userId, userId)).limit(1);
+  return row;
+}
+
+export async function updatePortfolioByUserId(
   db: Db,
   userId: string,
-): Promise<'draft' | 'published' | undefined> {
-  const [row] = await db
-    .select({ status: portfolios.status })
-    .from(portfolios)
-    .where(eq(portfolios.userId, userId))
-    .limit(1);
-  return row?.status;
+  values: Partial<Pick<Portfolio, 'data' | 'schemaVersion' | 'status' | 'publishedAt'>>,
+): Promise<void> {
+  await db.update(portfolios).set(values).where(eq(portfolios.userId, userId));
 }
 
 export async function listConsentTypes(

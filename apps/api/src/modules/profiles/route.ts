@@ -2,7 +2,11 @@ import { createRoute, z } from '@hono/zod-openapi';
 import {
   changeUsernameSchema,
   errorBodySchema,
+  mediaCompleteSchema,
+  mediaUploadRequestSchema,
+  mediaUploadTicketSchema,
   meSchema,
+  onboardingSchema,
   ownProfileSchema,
   publicProfileSchema,
   updateProfileSchema,
@@ -13,9 +17,19 @@ import type { Db } from '../../db/client';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
-import { changeUsername, checkUsername, getMe, getPublicProfile, updateProfile } from './service';
+import type { Storage } from '../../lib/storage';
+import { completeUpload, createUploadUrl } from '../media/service';
+import {
+  changeUsername,
+  checkUsername,
+  completeOnboarding,
+  getMe,
+  getPublicProfile,
+  updateProfile,
+} from './service';
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 const json = <Schema extends z.ZodType>(schema: Schema, description: string) => ({
   description,
@@ -75,12 +89,61 @@ const changeUsernameRoute = createRoute({
   },
 });
 
+const onboardingRoute = createRoute({
+  method: 'post',
+  path: '/onboarding',
+  tags: ['Me'],
+  summary: 'Complete the welcome step: username, title, wall colour and, if missing, consents',
+  request: {
+    body: { required: true, content: { 'application/json': { schema: onboardingSchema } } },
+  },
+  responses: {
+    200: json(meSchema, 'Current user after onboarding'),
+    409: json(errorBodySchema, 'USERNAME_TAKEN or USERNAME_CHANGE_TOO_SOON'),
+    ...errors,
+  },
+});
+
+const uploadUrlRoute = createRoute({
+  method: 'post',
+  path: '/media/upload-url',
+  tags: ['Me'],
+  summary: 'Presigned PUT for an avatar or cover image (JPEG, PNG or WebP, up to 10 MB)',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: mediaUploadRequestSchema } },
+    },
+  },
+  responses: { 200: json(mediaUploadTicketSchema, 'Upload ticket'), ...errors },
+});
+
+const completeUploadRoute = createRoute({
+  method: 'post',
+  path: '/media/complete',
+  tags: ['Me'],
+  summary: 'Process a finished upload and set it as the avatar or cover',
+  request: {
+    body: { required: true, content: { 'application/json': { schema: mediaCompleteSchema } } },
+  },
+  responses: {
+    200: json(ownProfileSchema, 'Updated profile'),
+    404: json(errorBodySchema, 'UPLOAD_NOT_FOUND'),
+    422: json(errorBodySchema, 'UPLOAD_INVALID'),
+    ...errors,
+  },
+});
+
 export interface ProfileRouteDeps {
   db: Db;
   getSession: GetSession;
 }
 
-export function createMeRoutes({ db, getSession }: ProfileRouteDeps) {
+export interface MeRouteDeps extends ProfileRouteDeps {
+  storage: Storage;
+}
+
+export function createMeRoutes({ db, getSession, storage }: MeRouteDeps) {
   const router = createRouter();
 
   router.use(requireSession(getSession));
@@ -89,7 +152,11 @@ export function createMeRoutes({ db, getSession }: ProfileRouteDeps) {
   const writeLimit = rateLimit({ limit: 30, windowMs: MINUTE, key: byUser });
   router.use('/profile', writeLimit);
   router.use('/username', writeLimit);
+  router.use('/onboarding', writeLimit);
+  router.use('/media/complete', writeLimit);
   router.use('/username-available', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
+  // ARCHITECTURE.md §11: upload URLs are limited per user per hour.
+  router.use('/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
 
   return router
     .openapi(meRoute, async (c) => c.json(await getMe(db, c.get('actor')), 200))
@@ -101,6 +168,15 @@ export function createMeRoutes({ db, getSession }: ProfileRouteDeps) {
     )
     .openapi(changeUsernameRoute, async (c) =>
       c.json(await changeUsername(db, c.get('actor'), c.req.valid('json').username), 200),
+    )
+    .openapi(onboardingRoute, async (c) =>
+      c.json(await completeOnboarding(db, c.get('actor'), c.req.valid('json')), 200),
+    )
+    .openapi(uploadUrlRoute, async (c) =>
+      c.json(await createUploadUrl(storage, c.get('actor'), c.req.valid('json')), 200),
+    )
+    .openapi(completeUploadRoute, async (c) =>
+      c.json(await completeUpload(db, storage, c.get('actor'), c.req.valid('json')), 200),
     );
 }
 

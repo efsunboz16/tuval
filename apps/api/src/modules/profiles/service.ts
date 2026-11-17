@@ -3,7 +3,9 @@ import {
   consentTypesFor,
   defaultPortfolio,
   FALLBACK_USERNAME_BASE,
+  migratePortfolio,
   normalize,
+  PORTFOLIO_SCHEMA_VERSION,
   shortId,
   splitName,
   USERNAME_CHANGE_INTERVAL_DAYS,
@@ -11,6 +13,7 @@ import {
   usernameSchema,
   type ConsentType,
   type Me,
+  type OnboardingInput,
   type OwnProfile,
   type PublicProfile,
   type SignupConsents,
@@ -19,12 +22,13 @@ import {
 } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
+import { publicAssetUrl } from '../../lib/assets';
 import { AppError } from '../../lib/errors';
 import { assertCan, can } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
 import type { Actor } from '../../lib/session';
 import {
-  findPortfolioStatus,
+  findPortfolio,
   findProfileByUserId,
   findProfileByUsername,
   findProfileForViewing,
@@ -32,8 +36,10 @@ import {
   insertPortfolioIfMissing,
   insertProfile,
   listConsentTypes,
+  updatePortfolioByUserId,
   updateProfileByUserId,
   updateUserName,
+  type Portfolio,
   type Profile,
 } from './repository';
 
@@ -131,7 +137,7 @@ function usernameChangeAvailableAt(profile: Profile): Date | null {
 }
 
 /** Output DTO: only what the owner may see; storage keys and search text stay internal. */
-function toOwnProfile(profile: Profile, now: Date): OwnProfile {
+export function toOwnProfile(profile: Profile, now: Date): OwnProfile {
   const availableAt = usernameChangeAvailableAt(profile);
   return {
     username: profile.username,
@@ -142,9 +148,19 @@ function toOwnProfile(profile: Profile, now: Date): OwnProfile {
     city: profile.city,
     school: profile.school,
     links: profile.links,
+    avatarUrl: publicAssetUrl(profile.avatarKey),
     isMinor: profile.isMinor,
     usernameChangeAvailableAt: availableAt && availableAt > now ? availableAt.toISOString() : null,
   };
+}
+
+/** Stored portfolio data, upgraded to the current schema. */
+function portfolioData(portfolio: Portfolio | undefined) {
+  return portfolio ? migratePortfolio(portfolio.data, portfolio.schemaVersion) : defaultPortfolio();
+}
+
+function consentsPending(consentTypes: ConsentType[]): boolean {
+  return MANDATORY_CONSENTS.some((type) => !consentTypes.includes(type));
 }
 
 export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me> {
@@ -152,8 +168,8 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
 
   // Repairs accounts whose sign-up hook did not complete.
   const profile = await ensureProfile(db, { userId: actor.userId, name: actor.name });
-  const [portfolioStatus, consentTypes] = await Promise.all([
-    findPortfolioStatus(db, actor.userId),
+  const [portfolio, consentTypes] = await Promise.all([
+    findPortfolio(db, actor.userId),
     listConsentTypes(db, actor.userId, CONSENT_VERSION),
   ]);
 
@@ -166,8 +182,12 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
       status: actor.status,
     },
     profile: toOwnProfile(profile, now),
-    portfolio: { status: portfolioStatus ?? 'draft' },
-    consentsPending: MANDATORY_CONSENTS.some((type) => !consentTypes.includes(type)),
+    portfolio: {
+      status: portfolio?.status ?? 'draft',
+      wall: portfolioData(portfolio).root.props.wall,
+    },
+    consentsPending: consentsPending(consentTypes),
+    onboarded: profile.onboardedAt !== null,
     // Filled in with clubs and notifications (Phase 6).
     clubs: [],
     unreadNotifications: 0,
@@ -259,7 +279,17 @@ export async function changeUsername(
   assertCan(actor, 'username.change', { type: 'profile', ownerId: actor.userId });
 
   const current = await ensureProfile(db, { userId: actor.userId, name: actor.name });
-  if (current.username === username) return toOwnProfile(current, now);
+  return toOwnProfile(await applyUsername(db, current, username, now), now);
+}
+
+/** Renames under the spacing rule. Keeping the current username is always allowed. */
+async function applyUsername(
+  db: Db,
+  current: Profile,
+  username: string,
+  now: Date,
+): Promise<Profile> {
+  if (current.username === username) return current;
 
   // The first change is free (confirming the auto-assigned name); later ones are spaced out.
   const availableAt = usernameChangeAvailableAt(current);
@@ -271,20 +301,68 @@ export async function changeUsername(
 
   try {
     // Nested transaction: a unique violation must not poison the caller's transaction.
-    const updated = await db.transaction((tx) =>
-      updateProfileByUserId(tx, actor.userId, {
+    return await db.transaction((tx) =>
+      updateProfileByUserId(tx, current.userId, {
         username,
         usernameChangedAt: now,
         searchText: normalize(`${current.firstName} ${current.lastName} ${username}`),
       }),
     );
-    return toOwnProfile(updated, now);
   } catch (error) {
     if (uniqueViolation(error) === USERNAME_CONSTRAINT) {
       throw new AppError('USERNAME_TAKEN', 'This username is already taken');
     }
     throw error;
   }
+}
+
+/**
+ * The welcome step, in one transaction: confirm (or change) the username, set the title
+ * and wall colour, and, for accounts that have not given them yet (Google sign-ups),
+ * record the mandatory declarations and publish the portfolio.
+ */
+export async function completeOnboarding(
+  db: Db,
+  actor: Actor,
+  input: OnboardingInput,
+  now = new Date(),
+): Promise<Me> {
+  const own = { type: 'profile', ownerId: actor.userId } as const;
+  assertCan(actor, 'profile.update', own);
+  assertCan(actor, 'username.change', own);
+
+  const current = await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  const pending = consentsPending(await listConsentTypes(db, actor.userId, CONSENT_VERSION));
+  // Declarations count only when none are on record: a later call cannot flip isMinor.
+  const newConsents = pending ? input.consents : undefined;
+  if (pending && !newConsents) {
+    throw new AppError('CONSENTS_REQUIRED', 'Terms and privacy notice must be accepted');
+  }
+
+  await db.transaction(async (tx) => {
+    const renamed = await applyUsername(tx, current, input.username, now);
+    await updateProfileByUserId(tx, actor.userId, {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(newConsents ? { isMinor: newConsents.isMinor } : {}),
+      onboardedAt: renamed.onboardedAt ?? now,
+    });
+
+    const portfolio = await findPortfolio(tx, actor.userId);
+    const data = portfolioData(portfolio);
+    await updatePortfolioByUserId(tx, actor.userId, {
+      data: { ...data, root: { props: { ...data.root.props, wall: input.wall } } },
+      schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+      ...(newConsents && portfolio?.status !== 'published'
+        ? { status: 'published' as const, publishedAt: now }
+        : {}),
+    });
+
+    if (newConsents) {
+      await insertConsents(tx, actor.userId, consentTypesFor(newConsents), CONSENT_VERSION);
+    }
+  });
+
+  return getMe(db, actor, now);
 }
 
 /**
@@ -321,6 +399,7 @@ export async function getPublicProfile(
     city: guarded ? null : profile.city,
     school: guarded ? null : profile.school,
     links: guarded ? [] : profile.links,
+    avatarUrl: publicAssetUrl(profile.avatarKey),
     noindex: guarded || !found.published,
     isOwner: actor?.userId === profile.userId,
   };

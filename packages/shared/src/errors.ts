@@ -11,6 +11,12 @@ export const ERROR_STATUS = {
   CONFLICT: 409,
   USERNAME_TAKEN: 409,
   USERNAME_CHANGE_TOO_SOON: 409,
+  /** Terms and privacy notice (and guardian consent for minors) are not on record. */
+  CONSENTS_REQUIRED: 400,
+  /** The presigned upload was never made, or has already been used. */
+  UPLOAD_NOT_FOUND: 404,
+  /** The uploaded file is not an accepted image, or breaks the size limits. */
+  UPLOAD_INVALID: 422,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

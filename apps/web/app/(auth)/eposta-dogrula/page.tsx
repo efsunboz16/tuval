@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { FormMessage } from '@/components/auth/fields';
 import { ResendVerification } from '@/components/auth/resend-verification';
 import { Button } from '@/components/ui/button';
-import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
+import { WELCOME_PATH } from '@/lib/paths';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('auth.verify');
@@ -28,7 +28,8 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/epos
         <h1 className="text-2xl font-semibold tracking-tight">{t('verify.doneTitle')}</h1>
         <p className="text-sm">{t('verify.doneBody')}</p>
         <Button asChild>
-          <Link href={AFTER_SIGN_IN_PATH}>{t('verify.continue')}</Link>
+          {/* /hosgeldin sends accounts that already finished it on to the panel. */}
+          <Link href={WELCOME_PATH}>{t('verify.continue')}</Link>
         </Button>
       </>
     );

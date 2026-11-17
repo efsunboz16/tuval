@@ -9,6 +9,12 @@ const valid = {
   BETTER_AUTH_URL: 'http://localhost:3000',
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Tuval <test@example.com>',
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_ACCESS_KEY_ID: 'tuval',
+  S3_SECRET_ACCESS_KEY: 'tuval12345',
+  S3_BUCKET_PUBLIC: 'tuval-public',
+  S3_BUCKET_PRIVATE: 'tuval-private',
+  PUBLIC_ASSET_BASE_URL: 'http://localhost:9000/tuval-public',
 };
 
 describe('parseEnv', () => {
@@ -18,7 +24,14 @@ describe('parseEnv', () => {
       NODE_ENV: 'development',
       PORT: 4000,
       LOG_LEVEL: 'info',
+      S3_REGION: 'auto',
     });
+  });
+
+  it('drops a trailing slash from the public asset URL', () => {
+    expect(
+      parseEnv({ ...valid, PUBLIC_ASSET_BASE_URL: 'https://cdn.example/' }).PUBLIC_ASSET_BASE_URL,
+    ).toBe('https://cdn.example');
   });
 
   it('treats empty optional variables as absent and rejects a short secret', () => {

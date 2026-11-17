@@ -9,6 +9,7 @@ import { handleError, handleNotFound } from './lib/errors';
 import { requestLogger, type Logger } from './lib/logger';
 import { createRouter } from './lib/router';
 import { requireTrustedOrigin, type GetSession } from './lib/session';
+import type { Storage } from './lib/storage';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
 
@@ -18,11 +19,20 @@ export interface AppDeps extends HealthDeps {
   authHandler: (request: Request) => Promise<Response>;
   getSession: GetSession;
   db: Db;
+  storage: Storage;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
 }
 
-export function createApp({ logger, appUrl, pingDb, authHandler, getSession, db }: AppDeps) {
+export function createApp({
+  logger,
+  appUrl,
+  pingDb,
+  authHandler,
+  getSession,
+  db,
+  storage,
+}: AppDeps) {
   const app = createRouter();
 
   app.use(requestId());
@@ -70,7 +80,7 @@ export function createApp({ logger, appUrl, pingDb, authHandler, getSession, db 
   // Routes are chained so their types flow into `AppType` for the typed client.
   return app
     .route('/api/v1/health', createHealthRoutes({ pingDb }))
-    .route('/api/v1/me', createMeRoutes({ db, getSession }))
+    .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession }));
 }
 

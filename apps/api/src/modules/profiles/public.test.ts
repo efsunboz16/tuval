@@ -63,6 +63,7 @@ describe('GET /api/v1/profiles/:username', () => {
       city: 'İzmir',
       school: 'Güzel Sanatlar Lisesi',
       links: [{ label: 'Site', url: 'https://example.com' }],
+      avatarUrl: null,
       noindex: false,
       isOwner: false,
     });

@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const WEB_URL = 'http://localhost:3000';
 
 // End-to-end tests run against the real stack: `docker compose up -d` must be running
-// (Postgres, Mailpit). The dev servers are started here unless already up.
+// (Postgres, RustFS, Mailpit). The dev servers are started here unless already up.
+// CI runs the same setup (.github/workflows/ci.yml, job e2e).
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,

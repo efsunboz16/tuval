@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth-client';
-import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
+import { AFTER_SIGN_IN_PATH, WELCOME_PATH } from '@/lib/paths';
 
 export function GoogleButton({ next = AFTER_SIGN_IN_PATH }: { next?: string }) {
   const t = useTranslations('auth');
@@ -18,6 +18,8 @@ export function GoogleButton({ next = AFTER_SIGN_IN_PATH }: { next?: string }) {
     const { error } = await authClient.signIn.social({
       provider: 'google',
       callbackURL: next,
+      // A first Google sign-in creates the account: it still has to give its consents.
+      newUserCallbackURL: WELCOME_PATH,
       errorCallbackURL: '/giris?hata=google',
     });
     // On success the browser is already navigating to Google.

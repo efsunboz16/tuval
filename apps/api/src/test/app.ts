@@ -2,6 +2,7 @@ import { createApp, type AppDeps } from '../app';
 import type { Db } from '../db/client';
 import { createLogger } from '../lib/logger';
 import type { Actor } from '../lib/session';
+import { createMemoryStorage } from './storage';
 
 export const TEST_APP_URL = 'http://localhost:3000';
 export const testLogger = createLogger({ level: 'silent', pretty: false });
@@ -18,6 +19,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     authHandler: () => Promise.resolve(new Response(null, { status: 404 })),
     getSession: () => Promise.resolve(null),
     db: undefined as unknown as Db,
+    storage: createMemoryStorage(),
     ...overrides,
   });
 }

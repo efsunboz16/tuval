@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,9 +21,10 @@ interface UserMenuProps {
   name: string;
   username: string;
   initials: string;
+  avatarUrl: string | null;
 }
 
-export function UserMenu({ name, username, initials }: UserMenuProps) {
+export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps) {
   const t = useTranslations('header');
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -42,6 +43,8 @@ export function UserMenu({ name, username, initials }: UserMenuProps) {
         className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <Avatar>
+          {/* Decorative: the trigger's aria-label already names the account. */}
+          {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>

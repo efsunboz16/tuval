@@ -27,6 +27,18 @@ const envSchema = z.object({
 
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   MAIL_FROM: z.string().min(3),
+
+  // S3-compatible storage: RustFS locally, Cloudflare R2 in production.
+  S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
+  S3_REGION: z.string().min(1).default('auto'),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_BUCKET_PUBLIC: z.string().min(3),
+  S3_BUCKET_PRIVATE: z.string().min(3),
+  /** Where objects in the public bucket are served from (bucket URL or CDN). */
+  PUBLIC_ASSET_BASE_URL: z
+    .url({ protocol: /^https?$/ })
+    .transform((value) => value.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof envSchema>;

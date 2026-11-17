@@ -39,6 +39,8 @@ export const profiles = pgTable('profiles', {
   /** normalize(name + username); what search matches against. */
   searchText: text().notNull(),
   usernameChangedAt: timestamp({ withTimezone: true }),
+  /** Set when the welcome step (/hosgeldin) is completed. */
+  onboardedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

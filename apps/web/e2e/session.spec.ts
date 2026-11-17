@@ -1,27 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { linkFromEmail, uniqueEmail } from './mailpit';
+import { createAccount as createOnboardedAccount, PASSWORD } from './accounts';
 
-const PASSWORD = 'cok-gizli-sifre-1';
-
-/** Creates a verified account through the UI and leaves the page signed in. */
-async function createAccount(
-  page: Page,
-  request: Parameters<typeof linkFromEmail>[0],
-  name: string,
-) {
-  const email = uniqueEmail('session');
-  await page.goto('/kayit');
-  await page.getByLabel('Ad soyad').fill(name);
-  await page.getByLabel('E-posta').fill(email);
-  await page.getByLabel('Şifre').fill(PASSWORD);
-  await page.getByLabel('Kullanım şartlarını kabul ediyorum.').check();
-  await page.getByLabel('KVKK aydınlatma metnini okudum.').check();
-  await page.getByRole('button', { name: 'Hesap oluştur' }).click();
-  await expect(page).toHaveURL('/eposta-dogrula');
-  await page.goto(await linkFromEmail(request, email, 'E-posta adresini doğrula'));
-  await expect(page.getByRole('heading', { name: 'E-posta adresin doğrulandı' })).toBeVisible();
-  return email;
+/** A verified account that has finished the welcome step; returns its email. */
+async function createAccount(page: Page, request: APIRequestContext, name: string) {
+  return (await createOnboardedAccount(page, request, name, 'session')).email;
 }
 
 async function signIn(page: Page, email: string) {
@@ -79,10 +62,11 @@ test('the user menu shows the account, links to the portfolio, and signs out', a
   await page.getByRole('button', { name: 'Işıl Çağlar hesap menüsü' }).click();
   const menu = page.getByRole('menu');
   await expect(menu).toContainText('Işıl Çağlar');
-  await expect(menu).toContainText(/@isilcaglar\d*/);
+  // Earlier runs may hold "isilcaglar"; the generator then offers isil.caglar, isilcaglar2…
+  await expect(menu).toContainText(/@isil\.?caglar\d*/);
 
   await menu.getByRole('menuitem', { name: 'Portfolyom' }).click();
-  await expect(page).toHaveURL(/\/@isilcaglar\d*$/);
+  await expect(page).toHaveURL(/\/@isil\.?caglar\d*$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Işıl Çağlar' })).toBeVisible();
   await expect(page.getByText('Henüz eser eklemedin.')).toBeVisible();
 
@@ -107,7 +91,7 @@ test('a portfolio is public at /@username, and an unknown name is a 404', async 
   await createAccount(page, request, 'Deniz Kaya');
   await page.goto('/panel');
   await page.getByRole('link', { name: 'Portfolyomu gör' }).click();
-  await expect(page).toHaveURL(/\/@denizkaya\d*$/);
+  await expect(page).toHaveURL(/\/@deniz\.?kaya\d*$/);
   const portfolioUrl = page.url();
 
   // A visitor without any cookies sees the same page, with the visitor wording.

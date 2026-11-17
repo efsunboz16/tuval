@@ -37,6 +37,19 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 12
+      # Object storage for the S3 tests; they create their own test buckets.
+      storage:
+        image: rustfs/rustfs:1.0.6
+        env:
+          RUSTFS_ACCESS_KEY: tuval
+          RUSTFS_SECRET_KEY: tuval12345
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -fsS -o /dev/null http://127.0.0.1:9000/health/ready"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
 
     env:
       # The test setup creates this database and migrates it.
@@ -83,3 +96,58 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The same stack as local development: Postgres, RustFS (+ bucket setup), Mailpit.
+      - name: Start services
+        run: |
+          docker compose up -d --wait postgres storage mailpit
+          docker compose run --rm storage-init
+
+      # Development defaults from .env.example; only the auth secret is generated.
+      # Google sign-in stays off (no credentials in CI).
+      - name: Create .env
+        run: |
+          cp .env.example .env
+          sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|" .env
+
+      - name: Migrate the database
+        run: pnpm db:migrate
+
+      - name: Install Chromium
+        run: pnpm --filter @tuval/web exec playwright install --with-deps chromium
+
+      - name: Run Playwright
+        run: pnpm --filter @tuval/web test:e2e
+
+      - name: Upload the report and traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7

@@ -115,7 +115,74 @@
     "underConstruction": "Eserlerin, portfolyo ayarların ve hesap ayarların burada olacak.",
     "viewPortfolio": "Portfolyomu gör"
   },
+  "welcome": {
+    "pageTitle": "Hoş geldin",
+    "title": "Hoş geldin, {name}",
+    "intro": "Portfolyon hazır. Birkaç bilgiyle onu kendine göre ayarla; hepsini sonra da değiştirebilirsin.",
+    "username": {
+      "label": "Kullanıcı adı",
+      "hint": "Portfolyonun adresi: /@{username}",
+      "checking": "Kontrol ediliyor…",
+      "available": "Bu kullanıcı adı kullanılabilir.",
+      "taken": "Bu kullanıcı adı alınmış.",
+      "reserved": "Bu kullanıcı adı kullanılamaz.",
+      "suggestion": "Boşta olan bir ad: {suggestion}",
+      "useSuggestion": "Bunu kullan",
+      "checkFailed": "Kullanıcı adı kontrol edilemedi. Kaydederken yeniden denenecek.",
+      "changeNote": "Kullanıcı adını değiştirirsen bir sonraki değişiklik için 30 gün beklemen gerekir."
+    },
+    "titleField": {
+      "label": "Unvan",
+      "hint": "Örnek: Resim öğrencisi, İllüstratör. İstersen boş bırak."
+    },
+    "avatar": {
+      "label": "Profil fotoğrafı",
+      "hint": "JPEG, PNG ya da WebP; en fazla 10 MB. Kare olarak kırpılır.",
+      "choose": "Fotoğraf seç",
+      "change": "Fotoğrafı değiştir",
+      "uploading": "Fotoğraf yükleniyor…",
+      "saved": "Profil fotoğrafın kaydedildi.",
+      "previewAlt": "Profil fotoğrafın",
+      "errors": {
+        "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP bir fotoğraf seç.",
+        "tooLarge": "Bu dosya 10 MB'tan büyük. Daha küçük bir fotoğraf seç.",
+        "unreadable": "Bu dosya okunamadı. Başka bir fotoğraf seç.",
+        "tooMany": "Kısa sürede çok fazla yükleme yapıldı. Biraz sonra yeniden dene.",
+        "failed": "Fotoğraf yüklenemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "wall": {
+      "legend": "Duvar rengi",
+      "hint": "Eserlerin bu duvarda sergilenir.",
+      "names": {
+        "gesso": "Beyaz küp",
+        "adacayi": "Adaçayı",
+        "okr": "Okr",
+        "kursun": "Kurşun grisi",
+        "viridyan": "Viridyan",
+        "prusya": "Prusya mavisi",
+        "venedik": "Venedik kırmızısı"
+      }
+    },
+    "consents": {
+      "legend": "Onaylar",
+      "intro": "Portfolyonun herkese açılması için şu onaylar gerekiyor."
+    },
+    "submit": "Portfolyoma git",
+    "submitting": "Kaydediliyor…",
+    "errors": {
+      "USERNAME_INVALID": "Kullanıcı adı bir harfle başlamalı; yalnızca a–z, rakam, nokta ve alt çizgi içerebilir (3–30 karakter).",
+      "USERNAME_RESERVED": "Bu kullanıcı adı kullanılamaz. Başka bir ad dene.",
+      "USERNAME_TAKEN": "Bu kullanıcı adı alınmış. Başka bir ad dene.",
+      "USERNAME_CHANGE_TOO_SOON": "Kullanıcı adını yakın zamanda değiştirdin. Şimdilik mevcut adınla devam et.",
+      "TITLE_TOO_LONG": "Unvan en fazla 80 karakter olabilir.",
+      "consentsRequired": "Devam etmek için kullanım şartlarını ve KVKK aydınlatma metnini onayla.",
+      "tooManyRequests": "Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.",
+      "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+    }
+  },
   "profile": {
+    "avatarAlt": "{name} profil fotoğrafı",
     "empty": "Henüz eser yok.",
     "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin."
   }

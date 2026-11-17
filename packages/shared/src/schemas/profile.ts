@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 import { CLUB_ROLES, PLATFORM_ROLES, USER_STATUSES } from '../permissions';
+import { wallSchema } from '../portfolio/schema';
 import { usernameSchema } from '../username';
+import { signupConsentsSchema } from './auth';
 
 export const PROFILE_BIO_MAX = 600;
 export const PROFILE_LINKS_MAX = 6;
@@ -25,11 +27,13 @@ const clearableText = (max: number) =>
     .transform((value) => (value === '' ? null : value));
 
 /** PATCH /me/profile: every field is optional, but at least one must be present. */
+export const PROFILE_TITLE_MAX = 80;
+
 export const updateProfileSchema = z
   .object({
     firstName: z.string().trim().min(1).max(60),
     lastName: z.string().trim().max(60),
-    title: clearableText(80),
+    title: clearableText(PROFILE_TITLE_MAX),
     bio: clearableText(PROFILE_BIO_MAX),
     city: clearableText(80),
     school: clearableText(120),
@@ -50,6 +54,8 @@ export const ownProfileSchema = z.object({
   city: z.string().nullable(),
   school: z.string().nullable(),
   links: z.array(profileLinkSchema),
+  /** Public URL of the processed avatar; null until one is uploaded. */
+  avatarUrl: z.url().nullable(),
   isMinor: z.boolean(),
   /** ISO timestamp from which the username may be changed again; null when it can be changed now. */
   usernameChangeAvailableAt: z.iso.datetime().nullable(),
@@ -73,9 +79,11 @@ export const meSchema = z.object({
     status: z.enum(USER_STATUSES),
   }),
   profile: ownProfileSchema,
-  portfolio: z.object({ status: z.enum(['draft', 'published']) }),
+  portfolio: z.object({ status: z.enum(['draft', 'published']), wall: wallSchema }),
   /** True until the mandatory declarations (terms, privacy notice) are on record. */
   consentsPending: z.boolean(),
+  /** False until the welcome step (/hosgeldin) has been completed. */
+  onboarded: z.boolean(),
   clubs: z.array(clubMembershipSchema),
   unreadNotifications: z.number().int().min(0),
 });
@@ -100,6 +108,74 @@ export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>;
 export const changeUsernameSchema = z.object({ username: usernameSchema });
 
 /**
+ * POST /me/onboarding: the welcome step. Confirming a different username uses the free
+ * first change. `consents` is required while `consentsPending` is true (Google sign-ups)
+ * and ignored afterwards.
+ */
+export const onboardingSchema = z.object({
+  username: usernameSchema,
+  title: clearableText(PROFILE_TITLE_MAX).optional(),
+  wall: wallSchema,
+  consents: signupConsentsSchema.optional(),
+});
+
+export type OnboardingInput = z.infer<typeof onboardingSchema>;
+
+/**
+ * The welcome form as web and app show it. The declarations are validated only while
+ * `needsConsents` is true. Error messages are keys the UI translates.
+ */
+export const welcomeFormSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .transform((value) => value.toLocaleLowerCase('tr-TR'))
+      .pipe(usernameSchema),
+    title: z.string().trim().max(PROFILE_TITLE_MAX, 'TITLE_TOO_LONG'),
+    wall: wallSchema,
+    needsConsents: z.boolean(),
+    acceptTerms: z.boolean(),
+    acceptPrivacy: z.boolean(),
+    isMinor: z.boolean(),
+    guardianConsent: z.boolean(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.needsConsents) return;
+    if (!value.acceptTerms) {
+      ctx.addIssue({ code: 'custom', path: ['acceptTerms'], message: 'mustAccept' });
+    }
+    if (!value.acceptPrivacy) {
+      ctx.addIssue({ code: 'custom', path: ['acceptPrivacy'], message: 'mustAccept' });
+    }
+    if (value.isMinor && !value.guardianConsent) {
+      ctx.addIssue({ code: 'custom', path: ['guardianConsent'], message: 'guardianRequired' });
+    }
+  });
+
+export type WelcomeFormValues = z.input<typeof welcomeFormSchema>;
+export type WelcomeFormOutput = z.output<typeof welcomeFormSchema>;
+
+/** Turns the validated form into the POST /me/onboarding body. */
+export function onboardingInputFrom(form: WelcomeFormOutput): OnboardingInput {
+  return {
+    username: form.username,
+    title: form.title === '' ? null : form.title,
+    wall: form.wall,
+    ...(form.needsConsents
+      ? {
+          consents: {
+            acceptTerms: true,
+            acceptPrivacy: true,
+            isMinor: form.isMinor,
+            ...(form.isMinor ? { guardianConsent: true } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
  * What anyone may see of a profile. No email, no internal fields. For profiles
  * declared as under 18, city, school and links are withheld and `noindex` is set.
  */
@@ -112,6 +188,7 @@ export const publicProfileSchema = z.object({
   city: z.string().nullable(),
   school: z.string().nullable(),
   links: z.array(profileLinkSchema),
+  avatarUrl: z.url().nullable(),
   /** Ask search engines not to index this profile. */
   noindex: z.boolean(),
   /** True when the viewer is the owner. */

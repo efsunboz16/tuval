@@ -1,6 +1,8 @@
 /** Where a signed-in user goes when nothing else was requested. */
 export const AFTER_SIGN_IN_PATH = '/';
 export const SIGN_IN_PATH = '/giris';
+/** The welcome step every new account goes through once (ARCHITECTURE.md §8.1). */
+export const WELCOME_PATH = '/hosgeldin';
 
 /** Query parameter carrying the page to return to after signing in. */
 export const NEXT_PARAM = 'sonra';

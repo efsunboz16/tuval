@@ -143,6 +143,7 @@ tuval/
 │  │  │  ├─ test/               # global-setup (tuval_test), useTestDb() (transaction + rollback)
 │  │  │  ├─ modules/
 │  │  │  │  ├─ profiles/        # route.ts, service.ts, repository.ts, *.test.ts
+│  │  │  │  ├─ media/           # avatar/kapak: upload-url + complete (sharp ile yeniden kodlama)
 │  │  │  │  ├─ portfolios/
 │  │  │  │  ├─ artworks/
 │  │  │  │  ├─ upload-sessions/
@@ -188,7 +189,7 @@ Notasyon: `alan: tip` · `?` = nullable · `PK`, `FK`, `UQ` = kısıtlar. Tüm t
 - **session**, **account**, **verification**: Better Auth'un ürettiği şema (Drizzle adapter, şema `db/schema/auth.ts` içinde elle tutulur; Better Auth 1.7 ayrı üretim aracı sunmuyor).
 
 ### 5.2 Profil ve portfolyo
-- **profiles**: `userId PK FK→user`, `username UQ` (küçük harf, `^[a-z][a-z0-9._]{2,29}$`), `firstName`, `lastName`, `title?` (unvan: "Resim öğrencisi", "İllüstratör"), `bio?` (≤ 600), `avatarKey?`, `coverKey?`, `city?`, `school?`, `links jsonb` (`[{label,url}]`, ≤ 6), `isMinor boolean` (beyan), `searchText` (normalize edilmiş ad+kullanıcı adı), `usernameChangedAt?`
+- **profiles**: `userId PK FK→user`, `username UQ` (küçük harf, `^[a-z][a-z0-9._]{2,29}$`), `firstName`, `lastName`, `title?` (unvan: "Resim öğrencisi", "İllüstratör"), `bio?` (≤ 600), `avatarKey?`, `coverKey?`, `city?`, `school?`, `links jsonb` (`[{label,url}]`, ≤ 6), `isMinor boolean` (beyan), `searchText` (normalize edilmiş ad+kullanıcı adı), `usernameChangedAt?`, `onboardedAt?` (`/hosgeldin` tamamlanınca)
 - **portfolios**: `id`, `userId UQ FK`, `data jsonb` (Puck uyumlu blok verisi, bkz. 5.3), `schemaVersion int`, `status: 'draft'|'published'`, `publishedAt?`
 - **portfolio_revisions** (Backlog, editörle gelir): `id`, `portfolioId`, `data`, `createdAt`
 
@@ -299,7 +300,9 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | PATCH | `/me/profile` | Ad, soyad, unvan, bio, şehir, okul, linkler |
 | GET | `/me/username-available?u=` | Uygunluk + öneri |
 | PATCH | `/me/username` | 30 günde bir değiştirilebilir |
-| POST | `/me/media/upload-url` | `{ purpose: 'avatar'|'cover', mime, bytes }` → presigned PUT (avatar/kapak web'den de yüklenebilir) |
+| POST | `/me/onboarding` | Karşılama adımı: `{ username, title?, wall, consents? }` tek transaction; onaylar eksikse (Google kaydı) zorunlu, kaydedilince portfolyo yayına girer |
+| POST | `/me/media/upload-url` | `{ purpose: 'avatar'|'cover', mime, bytes }` → presigned PUT (avatar/kapak web'den de yüklenebilir). JPEG/PNG/WebP, ≤ 10 MB; tip ve boyut imzaya dahil |
+| POST | `/me/media/complete` | `{ purpose, key }` → sahiplik + HEAD kontrolü, sharp ile yeniden kodlama (metadata silinir), public bucket'a yazar, profili günceller; ham yükleme her durumda silinir |
 | GET / PUT | `/me/portfolio` | Blok verisini oku / kaydet (Zod doğrulamalı) |
 | POST | `/me/portfolio/publish` | Yayına al |
 | PUT | `/me/artworks/order` | `{ artworkId, position }[]` |
@@ -394,6 +397,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 3. Hook başarısız olursa `GET /me` eksik profili tespit edip `ensureProfile()` ile oluşturur (idempotent).
 4. Google avatarı `profile.image` URL'si olarak kalmaz: `profile.import-avatar` işi görseli indirip kendi depolamamıza alır (kırık link olmaz).
 5. Yönlendirme: `/hosgeldin` → kullanıcı adını onayla, unvan yaz, avatar, duvar rengi seç → `/@kullaniciadi`. Portfolyo boşken boş durum: "İlk eserini telefonundan ekle" + QR.
+   - Giriş noktaları: e-posta doğrulandı sayfasındaki "Devam et" ve Google'ın `newUserCallbackURL`'si. `onboardedAt` boşken `/panel` `/hosgeldin`'e, doluyken `/hosgeldin` `/panel`'e yönlendirir.
+   - Avatar şimdilik `complete` isteği içinde senkron işlenir (küçük dosya). pg-boss gelince (4.3) iş kuyruğuna taşınabilir.
 
 ### 8.2 QR ile yükleme köprüsü
 ```
@@ -436,10 +441,12 @@ Kurallar:
 
 Depolama anahtarları (içerik hash'li → `Cache-Control: public, max-age=31536000, immutable`):
 ```
-private: originals/{userId}/{artworkId}/{sha8}.jpg
+private: uploads/{userId}/{avatar|cover}/{uuid}     (tek kullanımlık; complete sonrası silinir)
+         originals/{userId}/{artworkId}/{sha8}.jpg
          raw/{artworkId}/frame-{n}.jpg            (Faz 9)
 public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
-         avatars/{userId}/{sha8}.webp
+         avatars/{userId}/{sha8}.webp             (512×512)
+         covers/{userId}/{sha8}.webp              (1920×640)
          clubs/{clubId}/{logo|cover}-{sha8}.webp
          posts/{postId}/{sha8}.webp
 ```

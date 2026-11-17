@@ -13,17 +13,18 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const assetOrigin = new URL(
   process.env.NEXT_PUBLIC_ASSET_BASE_URL ?? 'http://localhost:9000/tuval-public',
 ).origin;
+// Browsers upload straight to storage with presigned PUT URLs (ARCHITECTURE.md §8.3).
+const uploadOrigin = new URL(process.env.S3_ENDPOINT ?? 'http://localhost:9000').origin;
 
 // Baseline policy. Next.js injects inline scripts, so script-src keeps 'unsafe-inline'
 // until the nonce-based policy planned for the security pass (ROADMAP 10.6).
-// Direct-to-storage uploads will add the storage origin to connect-src when they land.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${assetOrigin}`,
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${uploadOrigin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

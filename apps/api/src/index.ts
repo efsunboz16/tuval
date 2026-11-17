@@ -6,6 +6,7 @@ import { env } from './env';
 import { createDb, createPool, pingDb } from './db/client';
 import { createLogger } from './lib/logger';
 import { createSmtpMailer } from './lib/mailer';
+import { createS3Storage } from './lib/storage';
 
 const logger = createLogger({
   level: env.LOG_LEVEL,
@@ -46,6 +47,13 @@ const app = createApp({
   authHandler: auth.handler,
   getSession: createSessionReader(auth),
   db,
+  storage: createS3Storage({
+    endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    buckets: { public: env.S3_BUCKET_PUBLIC, private: env.S3_BUCKET_PRIVATE },
+  }),
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

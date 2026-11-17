@@ -42,13 +42,24 @@ export default async function ProfilePage({ params }: PageProps<'/u/[username]'>
   const profile = await loadProfile(decodeURIComponent(username));
   if (!profile) notFound();
 
+  const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+
   return (
     <>
       <SiteHeader />
       <main className="mx-auto grid max-w-3xl gap-4 px-6 py-10">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {`${profile.firstName} ${profile.lastName}`.trim()}
-        </h1>
+        {profile.avatarUrl ? (
+          // Already a processed 512 px WebP from our storage; next/image is not used for it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={profile.avatarUrl}
+            alt={t('avatarAlt', { name: fullName })}
+            width={128}
+            height={128}
+            className="size-32 rounded-full object-cover"
+          />
+        ) : null}
+        <h1 className="text-3xl font-semibold tracking-tight">{fullName}</h1>
         <p className="text-muted-foreground">@{profile.username}</p>
         {profile.title ? <p>{profile.title}</p> : null}
         {profile.bio ? <p className="whitespace-pre-line">{profile.bio}</p> : null}

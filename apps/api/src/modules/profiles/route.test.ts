@@ -52,6 +52,9 @@ describe('/api/v1/me', () => {
       ['PATCH', '/profile', { title: 'Ressam' }],
       ['GET', '/username-available?u=efsun', undefined],
       ['PATCH', '/username', { username: 'efsun' }],
+      ['POST', '/onboarding', { username: 'efsun', wall: 'gesso' }],
+      ['POST', '/media/upload-url', { purpose: 'avatar', mime: 'image/png', bytes: 100 }],
+      ['POST', '/media/complete', { purpose: 'avatar', key: 'uploads/x/avatar/y' }],
     ])('%s /me%s responds 401 UNAUTHENTICATED', async (method, path, body) => {
       const res = await appFor(null).send(method, path, body);
       expect(res.status).toBe(401);
@@ -84,11 +87,13 @@ describe('/api/v1/me', () => {
           city: null,
           school: null,
           links: [],
+          avatarUrl: null,
           isMinor: false,
           usernameChangeAvailableAt: null,
         },
-        portfolio: { status: 'draft' },
+        portfolio: { status: 'draft', wall: 'gesso' },
         consentsPending: true,
+        onboarded: false,
         clubs: [],
         unreadNotifications: 0,
       });

@@ -31,7 +31,7 @@ test('sign up, verify by email, then sign in', async ({ page, request, browser }
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'E-posta adresin doğrulandı' })).toBeVisible();
   await page.getByRole('link', { name: 'Devam et' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/hosgeldin');
 
   // A fresh browser (no cookies) can now sign in with the password.
   const context = await browser.newContext();
