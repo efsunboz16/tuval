@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
-import { createDb, createPool, type Db } from '../db/client';
+import type { Db } from '../db/client';
 import { env } from '../env';
-import { createLogger } from '../lib/logger';
+import { createRuntime } from '../runtime';
 import { seedArtists } from './artists';
+import { seedArtworks } from './artworks';
 import { downloadSeedAssets } from './assets';
 import { SEED_CATALOG, validateCatalog } from './catalog';
 
-const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
+const { logger, pool, db, storage } = createRuntime();
 
 if (env.NODE_ENV === 'production') {
   logger.error('refusing to seed a production database');
@@ -31,8 +32,8 @@ if (problems.length > 0) {
 
 /**
  * Seeders run in order. Each must be idempotent: running twice changes nothing.
- * Artworks (4.4), clubs (6.x), posts and competitions (7.x) are written from
- * SEED_CATALOG by seeders added with their tables.
+ * Clubs (6.x), posts and competitions (7.x) are written from SEED_CATALOG by
+ * seeders added with their tables.
  */
 const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
   {
@@ -50,7 +51,7 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
     },
   },
   {
-    // Files only (seed/assets/); the image pipeline turns them into artworks in 4.4.
+    // Files only (seed/assets/); the next seeder turns them into artworks.
     name: 'artwork files',
     run: async () => {
       const result = await downloadSeedAssets({ artworks: SEED_CATALOG.artworks, logger });
@@ -66,12 +67,23 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
       }
     },
   },
+  {
+    // The real upload flow and image pipeline, run in this process (a few minutes).
+    name: 'artworks',
+    run: async (db) => {
+      const result = await seedArtworks(db, { artworks: SEED_CATALOG.artworks, storage, logger });
+      logger.info(
+        { missing: result.missing, noOwner: result.noOwner, failed: result.failed },
+        `artworks: ${result.created.length} created, ${result.existing.length} already there`,
+      );
+      if (result.failed.length > 0) {
+        logger.warn('some artworks failed; run the seed again to retry them');
+      }
+    },
+  },
 ];
 
-const pool = createPool(env.DATABASE_URL, logger);
-
 try {
-  const db = createDb(pool);
   for (const seeder of seeders) {
     logger.info(`seeding ${seeder.name}`);
     await seeder.run(db);

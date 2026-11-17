@@ -26,11 +26,19 @@ const draft = { title: 'Gece Manzarası', medium: 'suluboya', file };
 describe('artworks API', () => {
   const testDb = useTestDb();
 
+  /**
+   * The surname gets six random letters: test files run in parallel transactions, and two
+   * files inserting the same usernames in opposite order deadlock (onboarding.test.ts).
+   */
   async function createArtist(
-    name: string,
+    base: string,
     options: { published?: boolean; status?: 'active' | 'suspended' } = {},
   ): Promise<Actor> {
     const { published = true, status = 'active' } = options;
+    const suffix = Array.from({ length: 6 }, () =>
+      String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+    ).join('');
+    const name = `${base}${suffix}`;
     const email = `${crypto.randomUUID()}@example.com`;
     const [row] = await testDb.db.insert(user).values({ name, email, status }).returning();
     if (!row) throw new Error('user insert failed');
@@ -508,7 +516,11 @@ describe('artworks API', () => {
       expect(detail).toMatchObject({
         id: artwork.id,
         title: 'Gece Manzarası',
-        artist: { username: 'efsunyilmaz', firstName: 'Efsun', lastName: 'Yılmaz' },
+        artist: {
+          username: expect.stringMatching(/^efsunyilmaz[a-z]{6}$/) as string,
+          firstName: 'Efsun',
+          lastName: expect.stringMatching(/^Yılmaz[a-z]{6}$/) as string,
+        },
         wallTint: '#EEE9E0',
         likeCount: 0,
         likedByMe: false,

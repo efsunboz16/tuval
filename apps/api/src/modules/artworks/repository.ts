@@ -279,3 +279,30 @@ export async function failStaleDrafts(db: Db, before: Date): Promise<number> {
     .returning({ id: artworks.id });
   return rows.length;
 }
+
+// ---------------------------------------------------------------------------
+// Seed (ROADMAP 4.4): works are found again by the catalog key in `digitization.seed`.
+
+export async function findArtworkBySeedKey(
+  db: Db,
+  ownerId: string,
+  key: string,
+): Promise<Artwork | undefined> {
+  const [row] = await db
+    .select()
+    .from(artworks)
+    .where(
+      and(
+        eq(artworks.ownerId, ownerId),
+        sql`${artworks.digitization} -> 'seed' ->> 'key' = ${key}`,
+        isNull(artworks.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row;
+}
+
+/** Removes the row for good (assets and likes cascade). Only the seed re-run uses it. */
+export async function purgeArtwork(db: Db, id: string): Promise<void> {
+  await db.delete(artworks).where(eq(artworks.id, id));
+}

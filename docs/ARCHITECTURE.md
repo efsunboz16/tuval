@@ -634,7 +634,7 @@ EXPO_PUBLIC_APP_URL=http://192.168.x.x:3000
 - **GSAP:** Tüm eklentileriyle ücretsiz, ticari kullanım dahil. Ancak standart lisansı, kullanıcıların kodsuz görsel animasyon oluşturduğu ve Webflow ile rekabet edebilecek araçlarda kullanım için ayrı izin istiyor. Bu yüzden: GSAP yalnızca platformun kendi sayfalarında; kullanıcının düzenlediği portfolyo/editör tarafında Motion (MIT). Editör geliştirmeden önce güncel lisans metni tekrar okunur.
 - **Puck** (Backlog editörü, paket adı `@puckeditor/core`): MIT.
 - **Fontlar:** Google Fonts / OFL. Kendi sunucundan servis et (`next/font`).
-- **Seed görselleri:** yalnızca kamu malı / CC0 eserler (Art Institute of Chicago API `is_public_domain=true`, The Met Open Access, Rijksmuseum) ve arayüz fotoğrafları için Unsplash/Pexels. Her seed kaydında kaynak ve lisans alanı tutulur; yayın öncesi seed içerik kaldırılır veya "örnek" olarak etiketlenir. Sahte sanatçılar açıkça kurgusal olur; gerçek kişi fotoğrafı kullanılmaz.
+- **Seed görselleri:** yalnızca kamu malı / CC0 eserler (Art Institute of Chicago API `is_public_domain=true`, The Met Open Access, Rijksmuseum) ve arayüz fotoğrafları için Unsplash/Pexels. Her seed kaydında kaynak ve lisans alanı tutulur; yayın öncesi seed içerik kaldırılır veya "örnek" olarak etiketlenir. Seed eserleri `pnpm db:seed` ile gerçek yükleme akışından geçer (taslak → presigned PUT → complete → `artwork.process`, işler seed sürecinde hemen çalışır); kaynak `artworks.digitization.seed`'de (anahtar, müze, orijinal başlık/sanatçı/tarih, credit line, URL, lisans) tutulur ve yeniden çalıştırmada eser bu anahtarla bulunur. Sahte sanatçılar açıkça kurgusal olur; gerçek kişi fotoğrafı kullanılmaz.
 
 ---
 

@@ -72,7 +72,7 @@ export interface DownloadResult {
 
 const MANIFEST = 'manifest.json';
 
-async function readManifest(dir: string): Promise<Manifest> {
+export async function readManifest(dir: string): Promise<Manifest> {
   try {
     const parsed = JSON.parse(await readFile(path.join(dir, MANIFEST), 'utf8')) as Manifest;
     if (parsed.version === 1 && typeof parsed.artworks === 'object') return parsed;

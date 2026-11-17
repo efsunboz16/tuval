@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     globalSetup: ['./src/test/global-setup.ts'],
+    // Files run in parallel, each in one long transaction (src/test/db.ts). A file inserting a
+    // username another file holds waits until that file's test ends: slow under load, not stuck.
+    testTimeout: 20_000,
     env: {
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
