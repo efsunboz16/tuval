@@ -1,4 +1,4 @@
-import type { ProfileMediaPurpose } from '@tuval/shared';
+import { POST_COVER_SIZE, type ProfileMediaPurpose } from '@tuval/shared';
 import sharp from 'sharp';
 
 /** Larger inputs are refused before decoding (decompression bombs). Same cap as artworks. */
@@ -24,6 +24,20 @@ export async function processProfileImage(
   return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
     .rotate()
     .resize(width, height, { fit: 'cover', position: 'centre' })
+    .toColourspace('srgb')
+    .webp({ quality: 82 })
+    .toBuffer();
+}
+
+/**
+ * A post's cover (POST_COVER_SIZE): cropped like a profile cover, metadata dropped,
+ * sRGB WebP. Covers are the other place cropping is allowed.
+ */
+export async function processPostCover(input: Uint8Array): Promise<Buffer> {
+  const { width, height } = POST_COVER_SIZE;
+  return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize(width, height, { fit: 'cover', position: 'attention' })
     .toColourspace('srgb')
     .webp({ quality: 82 })
     .toBuffer();

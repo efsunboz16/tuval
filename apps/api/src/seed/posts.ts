@@ -1,0 +1,134 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { SHORT_ID_ALPHABET, slugify } from '@tuval/shared';
+
+import type { Db } from '../db/client';
+import type { Logger } from '../lib/logger';
+import { IMMUTABLE_CACHE, type Storage } from '../lib/storage';
+import { postImageKey, sha8 } from '../lib/storage-keys';
+import { processPostCover } from '../modules/media/image';
+import { findProfileByUsername } from '../modules/profiles/repository';
+import { findPostBySlug, insertPost, updatePostById } from '../modules/posts/repository';
+import { readManifest, SEED_ASSETS_DIR } from './assets';
+import { seedDay, toTiptapDoc, type SeedPost } from './catalog';
+
+/**
+ * Writes the catalog's platform editorials (ROADMAP 5.1). Club posts wait for their clubs
+ * (ROADMAP 6.x). Idempotent: a post's slug comes from its catalog key, and a post that is
+ * already there is kept. Its cover is the catalog artwork's file, cropped like a cover.
+ */
+
+export interface SeedPostsOptions {
+  posts: SeedPost[];
+  storage: Storage;
+  logger: Logger;
+  /** Holds manifest.json; defaults to seed/assets/. */
+  dir?: string;
+  now?: Date;
+}
+
+export interface SeedPostsResult {
+  created: string[];
+  existing: string[];
+  /** Club posts, written once clubs exist. */
+  later: string[];
+  /** The author is not in this database. */
+  noAuthor: string[];
+  /** Written without a cover: its artwork's file was not downloaded. */
+  noCover: string[];
+}
+
+/** The same short id for the same key, run after run (unlike shortId()). */
+export function seedPostSlug(post: Pick<SeedPost, 'key' | 'title'>): string {
+  const digest = createHash('sha256').update(`post:${post.key}`).digest();
+  const id = Array.from(digest.subarray(0, 4), (byte) => SHORT_ID_ALPHABET[byte % 31]).join('');
+  return `${slugify(post.title)}-${id}`;
+}
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** What the editor's server-side render makes of plain paragraphs (ROADMAP 6.5). */
+export function paragraphsToHtml(paragraphs: string[]): string {
+  return paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join('');
+}
+
+export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<SeedPostsResult> {
+  const { storage, logger } = options;
+  const dir = options.dir ?? SEED_ASSETS_DIR;
+  const now = options.now ?? new Date();
+  const manifest = await readManifest(dir);
+  const result: SeedPostsResult = {
+    created: [],
+    existing: [],
+    later: [],
+    noAuthor: [],
+    noCover: [],
+  };
+
+  async function addCover(postId: string, post: SeedPost): Promise<void> {
+    if (!post.coverArtwork) return;
+    const entry = manifest.artworks[post.coverArtwork];
+    if (!entry) {
+      result.noCover.push(post.key);
+      logger.warn({ post: post.key, artwork: post.coverArtwork }, 'cover file not downloaded');
+      return;
+    }
+    const cover = await processPostCover(await readFile(path.join(dir, entry.file)));
+    const key = postImageKey(postId, sha8(cover));
+    await storage.put({
+      bucket: 'public',
+      key,
+      body: cover,
+      contentType: 'image/webp',
+      cacheControl: IMMUTABLE_CACHE,
+    });
+    await updatePostById(db, postId, { coverKey: key });
+  }
+
+  for (const post of options.posts) {
+    if (post.club !== null) {
+      result.later.push(post.key);
+      continue;
+    }
+    const slug = seedPostSlug(post);
+    const found = await findPostBySlug(db, slug);
+    if (found) {
+      // An earlier run stopped between the row and its cover: finish the cover.
+      if (found.coverKey === null) await addCover(found.id, post);
+      result.existing.push(post.key);
+      continue;
+    }
+    const author = await findProfileByUsername(db, post.author);
+    if (!author) {
+      result.noAuthor.push(post.key);
+      continue;
+    }
+
+    const at = seedDay(post.publishDay, now);
+    const published = post.status === 'published';
+    const row = await insertPost(db, {
+      authorId: author.userId,
+      type: post.type,
+      title: post.title,
+      slug,
+      excerpt: post.excerpt,
+      content: toTiptapDoc(post.body),
+      contentHtml: paragraphsToHtml(post.body),
+      visibility: post.visibility,
+      status: post.status,
+      publishAt: published ? null : at,
+      publishedAt: published ? at : null,
+      featuredAt: published && post.featured ? at : null,
+      eventStartsAt: post.event ? seedDay(post.event.startsDay, now) : null,
+      eventEndsAt: post.event ? seedDay(post.event.endsDay, now) : null,
+      eventLocation: post.event?.location ?? null,
+    });
+
+    await addCover(row.id, post);
+    result.created.push(post.key);
+  }
+  return result;
+}

@@ -1,0 +1,60 @@
+import { POST_STATUSES, POST_TYPES, POST_VISIBILITIES } from '@tuval/shared';
+import { desc, sql } from 'drizzle-orm';
+import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+import { user } from './auth';
+import { createdAt, id, updatedAt } from './columns';
+
+/** Tiptap's JSON document, as the editor saves it (ROADMAP 6.5). */
+export type PostContent = Record<string, unknown>;
+
+/** Club posts and platform editorials (ARCHITECTURE.md §5.7). */
+export const posts = pgTable(
+  'posts',
+  {
+    id: id(),
+    /**
+     * null: a platform editorial. The clubs table arrives in ROADMAP 6.1, and with it
+     * this column's foreign key (a new migration).
+     */
+    clubId: uuid(),
+    /** null once the author's account is gone: a club's post outlives its writer. */
+    authorId: uuid().references(() => user.id, { onDelete: 'set null' }),
+    type: text({ enum: POST_TYPES }).notNull(),
+    title: text().notNull(),
+    /** slugify(title) + short id. */
+    slug: text().notNull().unique(),
+    excerpt: text(),
+    /** Public bucket: posts/{postId}/{sha8}.webp. */
+    coverKey: text(),
+    content: jsonb().$type<PostContent>().notNull(),
+    /** Rendered from `content` and sanitised on save; served as is. */
+    contentHtml: text().notNull(),
+    visibility: text({ enum: POST_VISIBILITIES }).notNull(),
+    status: text({ enum: POST_STATUSES }).notNull(),
+    /** When a scheduled post goes out. */
+    publishAt: timestamp({ withTimezone: true }),
+    publishedAt: timestamp({ withTimezone: true }),
+    pinnedUntil: timestamp({ withTimezone: true }),
+    /** Chosen by a platform editor. */
+    featuredAt: timestamp({ withTimezone: true }),
+    eventStartsAt: timestamp({ withTimezone: true }),
+    eventEndsAt: timestamp({ withTimezone: true }),
+    eventLocation: text(),
+    /** The competition a `competition` or `results` post presents; its foreign key arrives in ROADMAP 6.7. */
+    competitionId: uuid(),
+    deletedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    // The magazine (ARCHITECTURE.md §5.9).
+    index('posts_feed_idx')
+      .on(table.status, table.visibility, desc(table.publishedAt))
+      .where(sql`${table.deletedAt} is null`),
+    // A club's posts tab.
+    index('posts_club_idx')
+      .on(table.clubId, desc(table.publishedAt))
+      .where(sql`${table.deletedAt} is null`),
+  ],
+);

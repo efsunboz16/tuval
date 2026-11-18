@@ -1,4 +1,4 @@
-import type { ArtworkStatus, ArtworkVisibility } from '@tuval/shared';
+import type { ArtworkStatus, ArtworkVisibility, PostStatus, PostVisibility } from '@tuval/shared';
 
 import { AppError } from './errors';
 import type { Actor } from './session';
@@ -22,7 +22,9 @@ export type ArtworkAction =
   | 'artwork.update'
   | 'artwork.delete'
   | 'artwork.like';
-export type Action = ProfileAction | AccountAction | ArtworkAction;
+/** Reading the magazine; writing posts arrives with clubs (ROADMAP 6.5). */
+export type PostAction = 'post.view';
+export type Action = ProfileAction | AccountAction | ArtworkAction | PostAction;
 
 export interface ProfileResource {
   type: 'profile';
@@ -47,7 +49,22 @@ export interface ArtworkResource {
   ownerPublic?: boolean;
 }
 
-export type Resource = ProfileResource | ArtworkResource;
+/** A post as the reading rules need it (ARCHITECTURE.md §5.7, §8.5). */
+export interface PostResource {
+  type: 'post';
+  /** null: a platform editorial. */
+  clubId: string | null;
+  visibility: PostVisibility;
+  status: PostStatus;
+  publishedAt: Date | null;
+  deleted: boolean;
+  /** Club posts only: the club is active (not pending approval, not suspended). */
+  clubActive?: boolean;
+  /** Club posts only: the viewer is an active member of the club. */
+  viewerIsMember?: boolean;
+}
+
+export type Resource = ProfileResource | ArtworkResource | PostResource;
 
 /** Actions that only read; allowed for suspended accounts so they can still see their data. */
 const READ_ACTIONS: ReadonlySet<Action> = new Set(['profile.read', 'artwork.list-own']);
@@ -66,6 +83,22 @@ function visibleToOthers(resource: ArtworkResource): boolean {
   );
 }
 
+/**
+ * Whether a post can be read: out (published, its time has come), not deleted, and for a
+ * club's post the club is active. `members` posts need an active membership; platform
+ * admins read them too (§6). Drafts and scheduled posts are seen through the management
+ * screens (ROADMAP 6.5), never here.
+ */
+function postVisible(actor: Actor | null, resource: PostResource, now = new Date()): boolean {
+  if (resource.deleted || resource.status !== 'published') return false;
+  if (!resource.publishedAt || resource.publishedAt > now) return false;
+  if (resource.clubId === null) return resource.visibility === 'public';
+  if (resource.clubActive !== true) return false;
+  if (resource.visibility === 'public') return true;
+  if (!actor || actor.status !== 'active') return false;
+  return resource.viewerIsMember === true || actor.platformRole === 'admin';
+}
+
 export function can(actor: Actor | null, action: Action, resource: Resource): boolean {
   // Open to visitors: looking at a public profile or artwork. Owners always see their own.
   if (action === 'profile.view' && resource.type === 'profile') {
@@ -76,6 +109,10 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
     if (resource.deleted === true) return false;
     if (actor?.userId === resource.ownerId) return true;
     return visibleToOthers(resource);
+  }
+
+  if (action === 'post.view' && resource.type === 'post') {
+    return postVisible(actor, resource);
   }
 
   if (!actor) return false;
@@ -92,6 +129,9 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
 
   // Suspended and deletion-pending accounts cannot perform any write.
   if (!READ_ACTIONS.has(action) && actor.status !== 'active') return false;
+
+  // Posts are only read for now (above); their writes arrive with clubs.
+  if (resource.type === 'post') return false;
 
   const owns = resource.ownerId === actor.userId;
   switch (action) {

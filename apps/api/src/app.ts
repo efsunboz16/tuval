@@ -13,6 +13,7 @@ import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
 import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
+import { createPostRoutes } from './modules/posts/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
 
 export interface AppDeps extends HealthDeps {
@@ -87,7 +88,8 @@ export function createApp({
     .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage }))
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
-    .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }));
+    .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
+    .route('/api/v1/posts', createPostRoutes({ db, getSession }));
 }
 
 /** Imported type-only by web and mobile: `hc<AppType>(baseUrl)`. */

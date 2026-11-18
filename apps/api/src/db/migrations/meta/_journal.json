@@ -36,6 +36,13 @@
       "when": 1794942402096,
       "tag": "0004_artworks",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794987652030,
+      "tag": "0005_posts",
+      "breakpoints": true
     }
   ]
 }

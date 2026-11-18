@@ -240,6 +240,9 @@ Kurallar:
 
 ### 5.7 Magazin ve yarışmalar
 - **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
+  - Okuma kuralı (`post.view`, Faz 5.1): yalnızca `published` + `publishedAt ≤ şimdi` + silinmemiş; editoryal (`clubId = null`) yalnızca `public`; kulüp paylaşımı kulüp `active` ise, `members` ayrıca aktif üye veya platform admini. Görülemeyen paylaşım 404. Taslak/zamanlanmış önizleme yönetim ekranlarından (6.5).
+  - `clubId` ve `competitionId` FK'ları tablolarıyla gelir (6.1, 6.7; yeni migration). O zamana kadar kulüp paylaşımları hiçbir uçta dönmez. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
+  - Kapak `POST_COVER_SIZE` (1600×1000, kırpılır; kapak, eser değil).
 - **competitions**: `id`, `clubId FK`, `title`, `slug UQ`, `coverKey?`, `description jsonb`, `rules jsonb`, `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?`, `maxEntriesPerUser int` (default 1), `startsAt`, `submissionDeadline`, `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir; jüri katılamaz), `createdBy`
   - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz.
 - **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"), `submittedAt` · `UQ(competitionId, artworkId)`
@@ -358,7 +361,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Paylaşımlar (magazin)**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/posts` | Magazin akışı: `?type=&clubId=&featured=&cursor=` |
+| GET | `/posts` | Magazin akışı: `?type=&clubId=&featured=&cursor=` · önce şu an sabitli olanlar, sonra `publishedAt desc` (cursor: sabit, tarih, id) |
 | GET | `/posts/:slug` | Detay (members görünürlüğü kontrolü) |
 | POST | `/clubs/:slug/posts` | Kulüp paylaşımı taslağı |
 | POST | `/editorial/posts` | Platform editoryal taslağı |

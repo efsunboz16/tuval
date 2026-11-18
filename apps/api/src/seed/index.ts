@@ -7,6 +7,7 @@ import { seedArtists } from './artists';
 import { seedArtworks } from './artworks';
 import { downloadSeedAssets } from './assets';
 import { SEED_CATALOG, validateCatalog } from './catalog';
+import { seedPosts } from './posts';
 
 const { logger, pool, db, storage } = createRuntime();
 
@@ -32,8 +33,8 @@ if (problems.length > 0) {
 
 /**
  * Seeders run in order. Each must be idempotent: running twice changes nothing.
- * Clubs (6.x), posts and competitions (7.x) are written from SEED_CATALOG by
- * seeders added with their tables.
+ * Clubs and club posts (6.x) and competitions (6.7) are written from SEED_CATALOG by
+ * seeders added with their tables; platform editorials are written here (5.1).
  */
 const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
   {
@@ -79,6 +80,17 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
       if (result.failed.length > 0) {
         logger.warn('some artworks failed; run the seed again to retry them');
       }
+    },
+  },
+  {
+    // Platform editorials; club posts follow their clubs.
+    name: 'posts',
+    run: async (db) => {
+      const result = await seedPosts(db, { posts: SEED_CATALOG.posts, storage, logger });
+      logger.info(
+        { noAuthor: result.noAuthor, noCover: result.noCover, later: result.later.length },
+        `posts: ${result.created.length} created, ${result.existing.length} already there`,
+      );
     },
   },
 ];

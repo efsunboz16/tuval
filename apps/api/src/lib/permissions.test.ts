@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testActor } from '../test/app';
 import type { AppError } from './errors';
-import { assertCan, can, type Action } from './permissions';
+import { assertCan, can, type Action, type PostResource } from './permissions';
 
 const me = testActor();
 const ownProfile = { type: 'profile', ownerId: me.userId } as const;
@@ -191,5 +191,66 @@ describe('artworks (ARCHITECTURE.md §6: own artworks; public ones for everyone)
   it('never mixes resource types', () => {
     expect(can(me, 'artwork.update', ownProfile)).toBe(false);
     expect(can(me, 'profile.update', shown)).toBe(false);
+  });
+});
+
+describe('post.view (ARCHITECTURE.md §6: public magazine; members posts for members)', () => {
+  const yesterday = new Date(Date.now() - 86_400_000);
+  const editorial: PostResource = {
+    type: 'post',
+    clubId: null,
+    visibility: 'public',
+    status: 'published',
+    publishedAt: yesterday,
+    deleted: false,
+  };
+  const clubPost: PostResource = {
+    ...editorial,
+    clubId: '019a8f2e-0000-7000-8000-0000000000c1',
+    clubActive: true,
+    viewerIsMember: false,
+  };
+  const membersPost: PostResource = { ...clubPost, visibility: 'members' };
+  const user = testActor();
+  const admin = testActor({ platformRole: 'admin' });
+  const editor = testActor({ platformRole: 'editor' });
+
+  it('shows a published public post to everyone, visitors included', () => {
+    for (const viewer of [null, user, admin]) {
+      expect(can(viewer, 'post.view', editorial)).toBe(true);
+      expect(can(viewer, 'post.view', clubPost)).toBe(true);
+    }
+  });
+
+  it('hides drafts, scheduled, archived and deleted posts, and ones not yet due', () => {
+    for (const status of ['draft', 'scheduled', 'archived'] as const) {
+      expect(can(admin, 'post.view', { ...editorial, status })).toBe(false);
+    }
+    expect(can(admin, 'post.view', { ...editorial, deleted: true })).toBe(false);
+    expect(can(user, 'post.view', { ...editorial, publishedAt: null })).toBe(false);
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    expect(can(user, 'post.view', { ...editorial, publishedAt: tomorrow })).toBe(false);
+  });
+
+  it('hides every post of a club that is not active (pending or suspended)', () => {
+    expect(can(user, 'post.view', { ...clubPost, clubActive: false })).toBe(false);
+    expect(can(admin, 'post.view', { ...clubPost, clubActive: undefined })).toBe(false);
+    expect(
+      can(user, 'post.view', { ...membersPost, clubActive: false, viewerIsMember: true }),
+    ).toBe(false);
+  });
+
+  it('shows members posts to active members and platform admins only', () => {
+    const member = { ...membersPost, viewerIsMember: true };
+    expect(can(user, 'post.view', member)).toBe(true);
+    expect(can(admin, 'post.view', membersPost)).toBe(true);
+    expect(can(null, 'post.view', membersPost)).toBe(false);
+    expect(can(user, 'post.view', membersPost)).toBe(false);
+    expect(can(editor, 'post.view', membersPost)).toBe(false);
+    expect(can(testActor({ status: 'suspended' }), 'post.view', member)).toBe(false);
+  });
+
+  it('never shows a members-only editorial (editorials are public by nature)', () => {
+    expect(can(admin, 'post.view', { ...editorial, visibility: 'members' })).toBe(false);
   });
 });

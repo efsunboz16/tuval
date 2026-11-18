@@ -4,4 +4,5 @@ export * from './artwork';
 export * from './auth';
 export * from './common';
 export * from './media';
+export * from './post';
 export * from './profile';

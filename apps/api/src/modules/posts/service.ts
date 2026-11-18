@@ -1,0 +1,134 @@
+import type { PostDetail, PostsPage, PostsQuery, PostSummary } from '@tuval/shared';
+import { z } from 'zod';
+
+import type { Db } from '../../db/client';
+import { publicAssetUrl } from '../../lib/assets';
+import { AppError } from '../../lib/errors';
+import { can, type PostResource } from '../../lib/permissions';
+import type { Actor } from '../../lib/session';
+import {
+  findPostForViewing,
+  listFeedPosts,
+  type FeedCursor,
+  type Post,
+  type PostForViewing,
+} from './repository';
+
+/**
+ * Reading the magazine (ROADMAP 5.1). Who sees a post is `post.view` in permissions.ts;
+ * a post the viewer may not see answers 404, so its existence does not leak.
+ */
+
+/**
+ * The post as the rules see it. Clubs arrive in ROADMAP 6.1; until then a club's state
+ * and the viewer's membership are unknown, and `post.view` keeps club posts hidden.
+ */
+function resourceOf(post: Post): PostResource {
+  return {
+    type: 'post',
+    clubId: post.clubId,
+    visibility: post.visibility,
+    status: post.status,
+    publishedAt: post.publishedAt,
+    deleted: post.deletedAt !== null,
+  };
+}
+
+function toSummary({ post, author }: PostForViewing, now: Date): PostSummary {
+  // Only reached for posts `post.view` allowed, which are all published.
+  const publishedAt = post.publishedAt ?? post.createdAt;
+  return {
+    id: post.id,
+    slug: post.slug,
+    type: post.type,
+    title: post.title,
+    excerpt: post.excerpt,
+    coverUrl: publicAssetUrl(post.coverKey),
+    publishedAt: publishedAt.toISOString(),
+    pinned: post.pinnedUntil !== null && post.pinnedUntil > now,
+    featured: post.featuredAt !== null,
+    author,
+    club: null,
+    event:
+      post.type === 'event' && post.eventStartsAt
+        ? {
+            startsAt: post.eventStartsAt.toISOString(),
+            endsAt: post.eventEndsAt?.toISOString() ?? null,
+            location: post.eventLocation,
+          }
+        : null,
+  };
+}
+
+function encodeCursor(cursor: FeedCursor): string {
+  return Buffer.from(JSON.stringify([cursor.pinned, cursor.publishedAt, cursor.id])).toString(
+    'base64url',
+  );
+}
+
+/** A cursor this endpoint did not make reads as "start over"; it never errors. */
+function decodeCursor(value: string | undefined): FeedCursor | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (
+      Array.isArray(parsed) &&
+      typeof parsed[0] === 'boolean' &&
+      typeof parsed[1] === 'string' &&
+      parsed[1].length <= 40 &&
+      !Number.isNaN(Date.parse(parsed[1])) &&
+      typeof parsed[2] === 'string' &&
+      z.uuid().safeParse(parsed[2]).success
+    ) {
+      return { pinned: parsed[0], publishedAt: parsed[1], id: parsed[2] };
+    }
+  } catch {
+    // Not ours.
+  }
+  return null;
+}
+
+/** GET /posts: the magazine, pinned posts first, then the newest. */
+export async function listPosts(
+  db: Db,
+  actor: Actor | null,
+  query: PostsQuery,
+  now = new Date(),
+): Promise<PostsPage> {
+  const rows = await listFeedPosts(db, {
+    type: query.type,
+    clubId: query.clubId,
+    featured: query.featured,
+    after: decodeCursor(query.cursor),
+    limit: query.limit + 1,
+    now,
+  });
+  const page = rows.slice(0, query.limit);
+  // The query already holds to the rules; checking each row keeps the matrix the one source.
+  const items = page
+    .filter((row) => can(actor, 'post.view', resourceOf(row.post)))
+    .map((row) => toSummary(row, now));
+  const last = page.at(-1);
+  return {
+    items,
+    nextCursor: rows.length > query.limit && last ? encodeCursor(last.cursor) : null,
+  };
+}
+
+/** GET /posts/:slug */
+export async function getPost(
+  db: Db,
+  actor: Actor | null,
+  slug: string,
+  now = new Date(),
+): Promise<PostDetail> {
+  const found = await findPostForViewing(db, slug);
+  if (!found || !can(actor, 'post.view', resourceOf(found.post))) {
+    throw new AppError('NOT_FOUND', 'Post not found');
+  }
+  return {
+    ...toSummary(found, now),
+    visibility: found.post.visibility,
+    contentHtml: found.post.contentHtml,
+  };
+}

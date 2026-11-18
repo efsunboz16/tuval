@@ -4,6 +4,9 @@ import {
   LABEL_STYLES,
   MEDIUMS,
   PLATFORM_ROLES,
+  POST_EXCERPT_MAX,
+  POST_TITLE_MAX,
+  POST_TYPES,
   SURFACES,
   usernameSchema,
   WALLS,
@@ -95,8 +98,6 @@ export const seedClubSchema = z.object({
 });
 export type SeedClub = z.infer<typeof seedClubSchema>;
 
-export const POST_TYPES = ['news', 'announcement', 'event', 'competition', 'results'] as const;
-
 /** Dates are days relative to the moment the seed runs, so "open" stays open. */
 const dayOffset = z.number().int();
 
@@ -106,8 +107,8 @@ export const seedPostSchema = z.object({
   club: z.string().nullable(),
   author: usernameSchema,
   type: z.enum(POST_TYPES),
-  title: z.string().min(1).max(140),
-  excerpt: z.string().max(280),
+  title: z.string().min(1).max(POST_TITLE_MAX),
+  excerpt: z.string().max(POST_EXCERPT_MAX),
   /** Plain paragraphs; turned into Tiptap JSON by toTiptapDoc(). */
   body: z.array(z.string().min(1)).min(1),
   coverArtwork: z.string().nullable(),
@@ -135,7 +136,7 @@ export const COMPETITION_STATUSES = [
 export const seedCompetitionSchema = z.object({
   key: z.string().regex(/^[a-z0-9-]+$/),
   club: z.string(),
-  title: z.string().min(1).max(140),
+  title: z.string().min(1).max(POST_TITLE_MAX),
   description: z.array(z.string().min(1)).min(1),
   rules: z.array(z.string().min(1)).min(1),
   prizes: z.string().nullable(),
