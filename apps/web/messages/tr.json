@@ -7,15 +7,31 @@
     "notifications": "Bildirimler"
   },
   "home": {
-    "lead": "Portfolyon, galerin ve kulübün tek yerde.",
-    "underConstruction": "Site hazırlanıyor.",
-    "status": {
-      "label": "Sunucu durumu",
-      "checking": "Kontrol ediliyor…",
-      "up": "Çalışıyor",
-      "dbDown": "Sunucu açık, veritabanına ulaşılamıyor",
-      "down": "Sunucuya ulaşılamıyor",
-      "retry": "Yeniden dene"
+    "title": "Bugünün duvarı",
+    "wall": {
+      "caption": "Bugün duvarda {artists} sanatçıdan {works} eser var.",
+      "explore": "Keşfet",
+      "empty": "Duvar bugün boş. Herkese açık ilk eserler burada asılacak.",
+      "openWork": "Esere git"
+    },
+    "magazine": {
+      "title": "Magazin",
+      "all": "Tüm yazılar"
+    },
+    "clubPosts": {
+      "title": "Kulüplerden"
+    },
+    "newArtists": {
+      "title": "Yeni sanatçılar"
+    }
+  },
+  "post": {
+    "type": {
+      "news": "Haber",
+      "announcement": "Duyuru",
+      "event": "Etkinlik",
+      "competition": "Yarışma",
+      "results": "Sonuçlar"
     }
   },
   "auth": {

@@ -155,7 +155,8 @@
 [data-slot='sheet-content'],
 [data-slot='dropdown-menu-content'],
 [data-slot='dropdown-menu-sub-content'],
-[data-slot='select-content'] {
+[data-slot='select-content'],
+[data-slot='popover-content'] {
   --background: var(--popover);
   --ring-halo: var(--popover-foreground);
 }
@@ -251,6 +252,44 @@
   }
   [data-fade][data-loaded] {
     opacity: 1;
+  }
+}
+
+/*
+ * The home wall hangs itself (DESIGN.md §7.2-1): once per session, works arrive left to
+ * right 40 ms apart, each from 8 px higher and turned 0.4°, and settle on the `hang`
+ * spring. <HangMoment> sets data-hang only when it should play (never with reduced
+ * motion); without it, the works are simply hung.
+ */
+:root[data-hang='play'] [data-hang-wall] [data-slot='salon-item'] {
+  animation:
+    hang-drop var(--duration-hang) var(--ease-hang) both,
+    hang-fade var(--duration-base) var(--ease-standard) both;
+  animation-delay: calc(var(--salon-index) * 40ms);
+}
+
+@keyframes hang-drop {
+  from {
+    transform: translateY(-8px) rotate(0.4deg);
+  }
+}
+
+@keyframes hang-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The cetvel line over a section heading draws itself once (DESIGN.md §7.2-8,
+ * <SectionRule>). Without scripts or with reduced motion it is drawn from the start.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-slot='section-rule'] {
+    transition: scale var(--duration-slow) var(--ease-standard);
+  }
+  [data-slot='section-rule']:not([data-drawn]) {
+    scale: 0 1;
   }
 }
 

@@ -19,6 +19,11 @@ interface SalonWallProps {
   artworks: ArtworkSummary[];
   /** Where each work links to (its detail page); omitted, works are not links. */
   hrefFor?: (artwork: ArtworkSummary) => string;
+  /**
+   * Wraps each picture instead of a link, e.g. in a button that opens its label (the
+   * home wall). Takes precedence over `hrefFor`.
+   */
+  renderItem?: (artwork: ArtworkSummary, picture: ReactNode) => ReactNode;
   /** How many works at the start load with high priority (LCP). */
   priorityCount?: number;
   /**
@@ -44,6 +49,7 @@ const cqi = (fraction: number) => `${Math.floor(fraction * 100 * 1000) / 1000}cq
 export async function SalonWall({
   artworks,
   hrefFor,
+  renderItem,
   sharedTransition = false,
   priorityCount = 0,
   className,
@@ -92,16 +98,21 @@ export async function SalonWall({
           return (
             <li
               key={artwork.id}
+              data-slot="salon-item"
               className="w-(--w-sm) shrink-0 @min-[40rem]:w-(--w-md) @min-[64rem]:w-(--w-lg)"
               style={
                 {
+                  // Hanging order, for the home wall's left-to-right arrival (globals.css).
+                  '--salon-index': index,
                   '--w-sm': cqi(w('sm')),
                   '--w-md': cqi(w('md')),
                   '--w-lg': cqi(w('lg')),
                 } as CSSProperties
               }
             >
-              {hrefFor ? (
+              {renderItem ? (
+                renderItem(artwork, picture)
+              ) : hrefFor ? (
                 <Link href={hrefFor(artwork)} className="block">
                   {shared(picture, artwork.id)}
                 </Link>

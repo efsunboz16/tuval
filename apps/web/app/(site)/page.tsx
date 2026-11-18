@@ -1,21 +1,28 @@
-import { BRAND } from '@tuval/shared';
-import { getTranslations } from 'next-intl/server';
+import { connection } from 'next/server';
 
-import { ApiStatus } from '@/components/api-status';
+import { HangMoment } from '@/components/home/hang-moment';
+import { HomeSections } from '@/components/home/home-sections';
+import { TodayWall } from '@/components/home/today-wall';
 import { SmoothScroll } from '@/components/shell/smooth-scroll';
+import { loadHome } from '@/lib/home';
 
-// Placeholder until the real home page (Phase 5).
+/**
+ * The home page (DESIGN.md §5.3, ROADMAP 5.3): today's wall, then the magazine, club
+ * posts and new artists. Rendered per request from data cached for a minute under the
+ * `home` tag (lib/home.ts).
+ */
 export default async function HomePage() {
-  const t = await getTranslations('home');
-
+  // Request time, never the build: the wall is today's, and the API is not there at build.
+  // Between requests the data still comes from the one-minute cache.
+  await connection();
+  const home = await loadHome();
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6 px-(--page-margin) py-16">
+    <>
       {/* One of the pages Lenis is allowed on (DESIGN.md §7.2-6). */}
       <SmoothScroll />
-      <h1 className="type-h1">{BRAND.name}</h1>
-      <p className="type-prose">{t('lead')}</p>
-      <p className="type-label-info text-muted-foreground">{t('underConstruction')}</p>
-      <ApiStatus />
-    </div>
+      <HangMoment />
+      <TodayWall wall={home.wall} />
+      <HomeSections home={home} />
+    </>
   );
 }

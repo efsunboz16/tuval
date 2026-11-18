@@ -1,6 +1,6 @@
 import { DARK, DARK_STATUS, FOCUS, LINES, PALETTE, STATUS } from './colors';
 import { LAYOUT, RADIUS } from './layout';
-import { DURATION, EASING, cubicBezier } from './motion';
+import { DURATION, EASING, SPRING, cubicBezier, springEasing } from './motion';
 import { FONT_FAMILIES, TYPE_ROLES, type TypeRole } from './typography';
 import { WALL_THEMES } from './walls';
 
@@ -69,6 +69,14 @@ function motionDeclarations(): Declarations {
       cubicBezier(k as keyof typeof EASING),
     ]),
     ...Object.entries(DURATION).map(([k, v]): [string, string] => [`--duration-${k}`, `${v}ms`]),
+    // Springs as CSS: the curve and the time it takes to settle (`--ease-hang`, `--duration-hang`).
+    ...Object.entries(SPRING).flatMap(([k, spring]): Declarations => {
+      const { easing, durationMs } = springEasing(spring);
+      return [
+        [`--ease-${k}`, easing],
+        [`--duration-${k}`, `${durationMs}ms`],
+      ];
+    }),
   ];
 }
 

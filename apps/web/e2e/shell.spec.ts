@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { signUpVerified } from './accounts';
+import { waitForHomeHydration } from './hydration';
 
 // The site shell (ROADMAP 3.4): header, mobile menu, footer, panel layout, wall
 // colour on portfolio pages and where smooth scrolling is allowed.
@@ -110,15 +111,11 @@ test('a portfolio takes its wall colour, the panel is paper with its own menu', 
  * The home page's server status line only changes once client code runs, so it
  * marks hydration. (networkidle is not reliable on a production server.)
  */
-async function waitForHydration(page: Page) {
-  await expect(page.getByText('Kontrol ediliyor…')).toBeHidden();
-}
-
 test.describe('smooth scrolling', () => {
   test('runs on the home page on desktop only', async ({ page }) => {
     await page.goto('/');
     // Hydrated, so a missing class means Lenis really did not start.
-    await waitForHydration(page);
+    await waitForHomeHydration(page);
     if (isMobile()) {
       await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
     } else {
@@ -134,7 +131,7 @@ test.describe('smooth scrolling', () => {
   test('stays off with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await waitForHydration(page);
+    await waitForHomeHydration(page);
     await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
   });
 });

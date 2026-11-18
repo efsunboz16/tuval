@@ -26,7 +26,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
 
   return (
-    <html lang={locale} className={fontVariables}>
+    // The home page's inline script marks <html data-hang> before React hydrates
+    // (components/home/hang-moment.tsx); this only covers <html>'s own attributes.
+    <html lang={locale} className={fontVariables} suppressHydrationWarning>
       <body className="type-body min-h-dvh antialiased">
         <NextIntlClientProvider>
           {children}

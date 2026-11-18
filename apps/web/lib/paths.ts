@@ -40,3 +40,8 @@ export function portfolioPath(username: string): string {
 export function artworkPath(username: string, slug: string): string {
   return `/@${username}/${slug}`;
 }
+
+/** A magazine post (ROADMAP 5.5): /magazin/readable-slug-k3f9. */
+export function postPath(slug: string): string {
+  return `/magazin/${slug}`;
+}

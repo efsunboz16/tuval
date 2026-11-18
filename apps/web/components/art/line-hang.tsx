@@ -25,6 +25,8 @@ interface LineHangProps {
    */
   pinned?: boolean;
   label?: LabelStyle;
+  /** The label's artist name links to their portfolio (where works of many artists hang). */
+  linkArtist?: boolean;
   hrefFor?: (artwork: ArtworkSummary) => string;
   /**
    * Each work morphs into its detail page's image (DESIGN.md §7.2-2). Only where a work
@@ -45,6 +47,7 @@ export async function LineHang({
   variant = 'straight',
   pinned = false,
   label = 'minimal',
+  linkArtist = false,
   hrefFor,
   sharedTransition = false,
   className,
@@ -102,7 +105,9 @@ export async function LineHang({
                 shared(picture, artwork.id)
               )}
             </div>
-            {label === 'none' ? null : <WallLabel artwork={artwork} variant={label} />}
+            {label === 'none' ? null : (
+              <WallLabel artwork={artwork} variant={label} linkArtist={linkArtist} />
+            )}
           </li>
         );
       })}

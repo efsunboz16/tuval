@@ -503,7 +503,8 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. Kulüp paylaşımları 6.1'e kadar boş; açık yarışmalar alanı 6.7'de eklenir.
 
 ### 8.8 Önbellek ve tazeleme
-- Next 16 Cache Components: public sayfalar `"use cache"` + `cacheTag('artwork:{id}', 'profile:{username}', 'home', 'posts')` + `cacheLife('minutes')`.
+- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler `artwork:{id}`, `profile:{username}`, `home`, `posts`. İlk uygulanan: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3).
+- **Cache Components (`cacheComponents`) kapalı (5.3 kararı).** Açıkken statik kabuk önce gönderildiği için istek anındaki `notFound()` 404 yerine `200 + noindex` döner (bilinmeyen/gizli portfolyo ve eserler) ve önceki sayfa `<Activity>` ile DOM'da gizli kalır (`:root:has([data-page-wall])` duvar renkleri sızar). Yeniden açılacaksa önce bu iki konu çözülmeli (404 için `proxy.ts` kontrolü).
 - API, ilgili değişikliklerde (yayın, görünürlük, profil, seçki) web'in `POST /internal/revalidate` ucuna (paylaşılan gizli anahtar) etiket listesi gönderir. Bu uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir.
 
 ---
