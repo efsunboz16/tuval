@@ -385,7 +385,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Diğer**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/home` | Ana sayfa toplu verisi (duvar, manşet, açık yarışmalar, kulüp paylaşımları, yeni sanatçılar) — 60 sn önbellek |
+| GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, kulüp paylaşımları, yeni sanatçılar; açık yarışmalar 6.7'de) — 60 sn önbellek (§8.7) |
 | GET | `/search?q=&type=` | Sanatçı, eser, kulüp |
 | GET | `/notifications` · POST `/notifications/read` | Bildirimler |
 | POST | `/reports` | Şikâyet |
@@ -500,6 +500,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Magazin listesi:** `pinnedUntil > now` olanlar önce, sonra `publishedAt desc`.
 - **Açık yarışmalar:** `submissionDeadline asc` (en yakın son tarih önce).
 - **Yeni sanatçılar:** son 14 günde ilk public eserini yayınlayan profiller.
+- **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. Kulüp paylaşımları 6.1'e kadar boş; açık yarışmalar alanı 6.7'de eklenir.
 
 ### 8.8 Önbellek ve tazeleme
 - Next 16 Cache Components: public sayfalar `"use cache"` + `cacheTag('artwork:{id}', 'profile:{username}', 'home', 'posts')` + `cacheLife('minutes')`.

@@ -22,7 +22,7 @@ import {
 import { completeArtworkUpload, createArtworkDraft } from '../modules/artworks/service';
 import { findProfileByUsername } from '../modules/profiles/repository';
 import { readManifest, SEED_ASSETS_DIR, type ManifestEntry } from './assets';
-import type { SeedArtwork } from './catalog';
+import { seedDay, type SeedArtwork } from './catalog';
 
 /**
  * Turns the downloaded seed files (seed/assets/) into artworks the way a phone
@@ -224,5 +224,42 @@ export async function seedArtworks(
     }
   }
 
+  return result;
+}
+
+export interface SeedFeaturedResult {
+  featured: string[];
+  /** Chosen in the catalog but not in this database (not downloaded, or failed). */
+  missing: string[];
+}
+
+/**
+ * The editor's choices for the home page wall (ROADMAP 5.2): each `featured` catalog work
+ * is marked as chosen by `editor`, a few days apart within the last 30 days. Dates are
+ * set again on every run, so a re-seeded database always has a full wall.
+ */
+export async function seedFeaturedArtworks(
+  db: Db,
+  options: { artworks: SeedArtwork[]; editor: string; now?: Date },
+): Promise<SeedFeaturedResult> {
+  const now = options.now ?? new Date();
+  const result: SeedFeaturedResult = { featured: [], missing: [] };
+  const editor = await findProfileByUsername(db, options.editor);
+  if (!editor) throw new Error(`seed editor ${options.editor} is missing`);
+
+  const chosen = options.artworks.filter((artwork) => artwork.featured === true);
+  for (const [index, artwork] of chosen.entries()) {
+    const owner = await findProfileByUsername(db, artwork.owner);
+    const found = owner && (await findArtworkBySeedKey(db, owner.userId, artwork.key));
+    if (!found || found.status !== 'ready') {
+      result.missing.push(artwork.key);
+      continue;
+    }
+    await updateArtworkById(db, found.id, {
+      featuredAt: seedDay(-(1 + index * 3), now),
+      featuredBy: editor.userId,
+    });
+    result.featured.push(artwork.key);
+  }
   return result;
 }

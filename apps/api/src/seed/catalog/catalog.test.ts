@@ -121,6 +121,17 @@ describe('validateCatalog', () => {
       ]),
     );
   });
+
+  it('chooses 8 public works of 8 artists for the wall, and catches a hidden choice', () => {
+    const featured = SEED_CATALOG.artworks.filter((artwork) => artwork.featured === true);
+    expect(featured).toHaveLength(8);
+    expect(new Set(featured.map((artwork) => artwork.owner)).size).toBe(8);
+
+    const problems = broken((catalog) => {
+      catalog.artworks.find((artwork) => artwork.visibility === 'profile')!.featured = true;
+    });
+    expect(problems).toEqual([expect.stringContaining('a featured work must be public')]);
+  });
 });
 
 describe('helpers', () => {

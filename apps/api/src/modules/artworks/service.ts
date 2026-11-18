@@ -149,6 +149,45 @@ async function imageOf(
   };
 }
 
+/**
+ * Public summaries of ready works, in the given order. A work whose variants are missing
+ * is left out rather than drawn broken.
+ */
+export async function toSummaries(
+  db: Db,
+  storage: Storage,
+  rows: { artwork: Artwork; artist: ArtworkSummary['artist'] }[],
+): Promise<ArtworkSummary[]> {
+  const assets = await findAssetsOf(
+    db,
+    rows.map((row) => row.artwork.id),
+  );
+  const items: ArtworkSummary[] = [];
+  for (const { artwork, artist } of rows) {
+    const image = await imageOf(
+      storage,
+      artwork,
+      assets.filter((asset) => asset.artworkId === artwork.id),
+    );
+    if (!image) continue;
+    items.push({
+      id: artwork.id,
+      slug: artwork.slug,
+      title: artwork.title,
+      year: artwork.year,
+      medium: artwork.medium,
+      mediumNote: artwork.mediumNote,
+      surface: artwork.surface,
+      heightCm: artwork.heightCm,
+      widthCm: artwork.widthCm,
+      depthCm: artwork.depthCm,
+      artist,
+      image,
+    });
+  }
+  return items;
+}
+
 const iso = (date: Date | null) => (date === null ? null : date.toISOString());
 
 export function toOwnArtwork(artwork: Artwork, image: ArtworkImageData | null): OwnArtwork {
@@ -569,39 +608,16 @@ export async function listProfileArtworks(
     limit: query.limit + 1,
   });
   const page = rows.slice(0, query.limit);
-  const assets = await findAssetsOf(
-    db,
-    page.map((artwork) => artwork.id),
-  );
   const artist = {
     username: profile.username,
     firstName: profile.firstName,
     lastName: profile.lastName,
   };
-
-  const items: ArtworkSummary[] = [];
-  for (const artwork of page) {
-    const image = await imageOf(
-      storage,
-      artwork,
-      assets.filter((asset) => asset.artworkId === artwork.id),
-    );
-    if (!image) continue;
-    items.push({
-      id: artwork.id,
-      slug: artwork.slug,
-      title: artwork.title,
-      year: artwork.year,
-      medium: artwork.medium,
-      mediumNote: artwork.mediumNote,
-      surface: artwork.surface,
-      heightCm: artwork.heightCm,
-      widthCm: artwork.widthCm,
-      depthCm: artwork.depthCm,
-      artist,
-      image,
-    });
-  }
+  const items = await toSummaries(
+    db,
+    storage,
+    page.map((artwork) => ({ artwork, artist })),
+  );
 
   const last = page.at(-1);
   return {

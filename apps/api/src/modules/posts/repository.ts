@@ -101,6 +101,8 @@ export interface FeedOptions {
   after: FeedCursor | null;
   limit: number;
   now: Date;
+  /** `featured`: the newest editor's choice first, no cursor (the home page's headline). */
+  order?: 'feed' | 'featured';
 }
 
 /**
@@ -139,7 +141,11 @@ export async function listFeedPosts(
     .leftJoin(user, eq(user.id, posts.authorId))
     .leftJoin(profiles, eq(profiles.userId, posts.authorId))
     .where(and(...conditions))
-    .orderBy(desc(pinned), desc(posts.publishedAt), desc(posts.id))
+    .orderBy(
+      ...(options.order === 'featured'
+        ? [desc(posts.featuredAt), desc(posts.id)]
+        : [desc(pinned), desc(posts.publishedAt), desc(posts.id)]),
+    )
     .limit(limit);
 
   return rows.map((row) => ({

@@ -46,6 +46,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 50,
     tags: ['manzara', 'yol'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 20529, ['Montagne Sainte-Victoire (The Arc Valley)', 'Paul Cezanne', 'c. 1885'], {
     owner: 'defne.ucar',
@@ -129,6 +130,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 45,
     tags: ['doğa', 'su'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 20601, ['Fire in the Port', 'Louis Gabriel Moreau', '1788'], {
     owner: 'emre.sarikaya',
@@ -200,6 +202,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 61,
     tags: ['ağaç', 'etüt'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 154022, ['Trees (study for La Grande Jatte)', 'Georges Seurat', '1884'], {
     owner: 'selin.karaca',
@@ -262,6 +265,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 39,
     tags: ['köy', 'eskiz'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 210484, ['Study for Paris Street; Rainy Day', 'Gustave Caillebotte', '1877'], {
     owner: 'umut.gundogdu',
@@ -362,6 +366,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 19,
     tags: ['kedi', 'baskı'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 51719, ['Winter: Cat on a Cushion', 'Théophile-Alexandre Pierre Steinlen', '1909'], {
     owner: 'mertaksoy',
@@ -431,6 +436,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 54,
     tags: ['çiçek', 'bulut'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 94399, ['A Corner of Moret-sur-Loing', 'Alfred Sisley', '1895'], {
     owner: 'melis.toprak',
@@ -490,6 +496,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 27,
     tags: ['gravür', 'kıyı'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 28, ['Souvenir of Tuscany', 'Jean Baptiste Camille Corot', 'c. 1845'], {
     owner: 'kerem.tunali',
@@ -537,6 +544,7 @@ export const SEED_ARTWORKS: SeedArtwork[] = [
     widthCm: 62,
     tags: ['desen', 'anatomi'],
     visibility: 'public',
+    featured: true,
   }),
   work('aic', 15860, ['Seated Breton Woman', 'Paul Gauguin', '1886'], {
     owner: 'zeynepilgaz',

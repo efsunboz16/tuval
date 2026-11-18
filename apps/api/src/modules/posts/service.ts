@@ -132,3 +132,32 @@ export async function getPost(
     contentHtml: found.post.contentHtml,
   };
 }
+
+/** How many stories the home page lists beside the headline. */
+export const HOME_MAGAZINE_SIZE = 4;
+
+/**
+ * The home page's magazine (ARCHITECTURE.md §8.7): the headline is the post an editor
+ * chose last, or the newest one if none was chosen; then the next stories, pinned first.
+ */
+export async function getMagazineFront(
+  db: Db,
+  now = new Date(),
+): Promise<{ headline: PostSummary | null; magazine: PostSummary[] }> {
+  const visible = (rows: PostForViewing[]) =>
+    rows
+      .filter((row) => can(null, 'post.view', resourceOf(row.post)))
+      .map((row) => toSummary(row, now));
+
+  const [chosen] = visible(
+    await listFeedPosts(db, { featured: true, after: null, limit: 1, now, order: 'featured' }),
+  );
+  const feed = visible(
+    await listFeedPosts(db, { after: null, limit: HOME_MAGAZINE_SIZE + 1, now }),
+  );
+  const headline = chosen ?? feed[0] ?? null;
+  return {
+    headline,
+    magazine: feed.filter((post) => post.id !== headline?.id).slice(0, HOME_MAGAZINE_SIZE),
+  };
+}

@@ -108,7 +108,16 @@ export function validateCatalog(catalog: SeedCatalog): string[] {
     if (artists.get(artwork.owner)?.isMinor) {
       check(artwork.visibility !== 'public', `${artwork.key}: a minor's work is public`);
     }
+    // The wall shows public works only; a choice the wall cannot show is a mistake.
+    if (artwork.featured === true) {
+      check(artwork.visibility === 'public', `${artwork.key}: a featured work must be public`);
+    }
   }
+  check(
+    !catalog.artworks.some((artwork) => artwork.featured === true) ||
+      catalog.artists.some((artist) => artist.platformRole === 'editor'),
+    'featured works need a platform editor to have chosen them',
+  );
 
   for (const club of catalog.clubs) {
     const owners = club.members.filter((member) => member.role === 'owner');

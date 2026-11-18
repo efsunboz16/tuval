@@ -4,7 +4,7 @@ import type { Db } from '../db/client';
 import { env } from '../env';
 import { createRuntime } from '../runtime';
 import { seedArtists } from './artists';
-import { seedArtworks } from './artworks';
+import { seedArtworks, seedFeaturedArtworks } from './artworks';
 import { downloadSeedAssets } from './assets';
 import { SEED_CATALOG, validateCatalog } from './catalog';
 import { seedPosts } from './posts';
@@ -80,6 +80,22 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
       if (result.failed.length > 0) {
         logger.warn('some artworks failed; run the seed again to retry them');
       }
+    },
+  },
+  {
+    // The platform editor's choices for the home page wall.
+    name: 'featured artworks',
+    run: async (db) => {
+      const editor = SEED_CATALOG.artists.find((artist) => artist.platformRole === 'editor');
+      if (!editor) throw new Error('the seed catalog has no platform editor');
+      const result = await seedFeaturedArtworks(db, {
+        artworks: SEED_CATALOG.artworks,
+        editor: editor.username,
+      });
+      logger.info(
+        { missing: result.missing },
+        `featured artworks: ${result.featured.length} chosen by ${editor.username}`,
+      );
     },
   },
   {

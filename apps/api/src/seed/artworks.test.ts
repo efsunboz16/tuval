@@ -12,7 +12,7 @@ import { useTestDb } from '../test/db';
 import { testJpeg } from '../test/images';
 import { createMemoryStorage, type MemoryStorage } from '../test/storage';
 import type { Manifest } from './assets';
-import { seedArtworks, seedPublishedAt, type SeedUpload } from './artworks';
+import { seedArtworks, seedFeaturedArtworks, seedPublishedAt, type SeedUpload } from './artworks';
 import { SEED_LICENSE, type SeedArtwork } from './catalog';
 
 const consents = { acceptTerms: true as const, acceptPrivacy: true as const, isMinor: false };
@@ -237,5 +237,39 @@ describe('seedArtworks', () => {
     expect(rows[0]?.status).toBe('ready');
     const leftovers = [...storage.objects.keys()].filter((key) => key.includes(before!.id));
     expect(leftovers).toEqual([]);
+  });
+
+  it("marks the catalog's featured works as the editor's recent choices, run after run", async () => {
+    const artist = await createArtist();
+    const editor = await createArtist();
+    const storage = createMemoryStorage();
+    const list = [
+      { ...work(artist.username, 1, 'public'), featured: true },
+      work(artist.username, 2, 'public'),
+      { ...work(artist.username, 3, 'public'), featured: true },
+      // Chosen, but its file never arrived.
+      { ...work(artist.username, 404, 'public'), featured: true },
+    ];
+    await run(storage, list);
+
+    const choose = (now: Date) =>
+      seedFeaturedArtworks(testDb.db, { artworks: list, editor: editor.username, now });
+    expect(await choose(NOW)).toEqual({ featured: ['aic-1', 'aic-3'], missing: ['aic-404'] });
+    const chosen = async () =>
+      (await worksOf(artist.userId)).map((row) => [row.title, row.featuredAt, row.featuredBy]);
+    expect(await chosen()).toEqual([
+      ['Deneme 1', new Date(NOW.getTime() - 86_400_000), editor.userId],
+      ['Deneme 2', null, null],
+      ['Deneme 3', new Date(NOW.getTime() - 4 * 86_400_000), editor.userId],
+    ]);
+
+    // A later run moves the choices along with it, so the wall stays full.
+    const later = new Date(NOW.getTime() + 60 * 86_400_000);
+    await choose(later);
+    expect((await chosen())[0]?.[1]).toEqual(new Date(later.getTime() - 86_400_000));
+
+    await expect(
+      seedFeaturedArtworks(testDb.db, { artworks: list, editor: 'kimse.yok' }),
+    ).rejects.toThrow('seed editor kimse.yok is missing');
   });
 });

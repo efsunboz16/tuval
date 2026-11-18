@@ -75,6 +75,8 @@ export const seedArtworkSchema = z.object({
   widthCm: z.number().positive().nullable(),
   tags: z.array(z.string().min(1)).max(10),
   visibility: z.enum(ARTWORK_VISIBILITIES),
+  /** Chosen by the platform editor for the home page wall (public works only). */
+  featured: z.boolean().optional(),
   source: seedSourceSchema,
 });
 export type SeedArtwork = z.infer<typeof seedArtworkSchema>;
