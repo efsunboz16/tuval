@@ -1,5 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  accountDeletionRequestSchema,
+  accountDeletionStateSchema,
   artworkDetailSchema,
   changeUsernameSchema,
   errorBodySchema,
@@ -8,8 +10,10 @@ import {
   mediaUploadTicketSchema,
   meSchema,
   onboardingSchema,
+  ownPortfolioSchema,
   ownProfileSchema,
   paginationQuerySchema,
+  portfolioDataSchema,
   profileArtworksPageSchema,
   publicProfileSchema,
   updateProfileSchema,
@@ -25,11 +29,15 @@ import type { Storage } from '../../lib/storage';
 import { getArtworkBySlug, listProfileArtworks } from '../artworks/service';
 import { completeUpload, createUploadUrl } from '../media/service';
 import {
+  cancelAccountDeletion,
   changeUsername,
   checkUsername,
   completeOnboarding,
   getMe,
+  getMyPortfolio,
   getPublicProfile,
+  requestAccountDeletion,
+  saveMyPortfolio,
   updateProfile,
 } from './service';
 
@@ -129,6 +137,47 @@ const completeUploadRoute = createRoute({
   },
 });
 
+const portfolioRoute = createRoute({
+  method: 'get',
+  path: '/portfolio',
+  tags: ['Me'],
+  summary: 'My portfolio blocks and page settings',
+  responses: { 200: json(ownPortfolioSchema, 'Portfolio'), ...errors },
+});
+
+const savePortfolioRoute = createRoute({
+  method: 'put',
+  path: '/portfolio',
+  tags: ['Me'],
+  summary: 'Save the portfolio blocks and page settings (wall, hanging, label style)',
+  request: {
+    body: { required: true, content: { 'application/json': { schema: portfolioDataSchema } } },
+  },
+  responses: { 200: json(ownPortfolioSchema, 'Saved portfolio'), ...errors },
+});
+
+const deleteAccountRoute = createRoute({
+  method: 'post',
+  path: '/delete',
+  tags: ['Me'],
+  summary: 'Ask for the account to be deleted (hidden at once, erased after 30 days)',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: accountDeletionRequestSchema } },
+    },
+  },
+  responses: { 200: json(accountDeletionStateSchema, 'Deletion pending'), ...errors },
+});
+
+const cancelDeletionRoute = createRoute({
+  method: 'post',
+  path: '/delete/cancel',
+  tags: ['Me'],
+  summary: 'Take back a pending deletion request',
+  responses: { 200: json(accountDeletionStateSchema, 'Account active again'), ...errors },
+});
+
 export interface ProfileRouteDeps {
   db: Db;
   getSession: GetSession;
@@ -149,6 +198,9 @@ export function createMeRoutes({ db, getSession, storage }: MeRouteDeps) {
   router.use('/username', writeLimit);
   router.use('/onboarding', writeLimit);
   router.use('/media/complete', writeLimit);
+  router.put('/portfolio', writeLimit);
+  router.use('/delete/*', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
+  router.post('/delete', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
   router.use('/username-available', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
   // ARCHITECTURE.md §11: upload URLs are limited per user per hour.
   router.use('/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
@@ -172,6 +224,16 @@ export function createMeRoutes({ db, getSession, storage }: MeRouteDeps) {
     )
     .openapi(completeUploadRoute, async (c) =>
       c.json(await completeUpload(db, storage, c.get('actor'), c.req.valid('json')), 200),
+    )
+    .openapi(portfolioRoute, async (c) => c.json(await getMyPortfolio(db, c.get('actor')), 200))
+    .openapi(savePortfolioRoute, async (c) =>
+      c.json(await saveMyPortfolio(db, c.get('actor'), c.req.valid('json')), 200),
+    )
+    .openapi(deleteAccountRoute, async (c) =>
+      c.json(await requestAccountDeletion(db, c.get('actor'), c.req.valid('json')), 200),
+    )
+    .openapi(cancelDeletionRoute, async (c) =>
+      c.json(await cancelAccountDeletion(db, c.get('actor')), 200),
     );
 }
 

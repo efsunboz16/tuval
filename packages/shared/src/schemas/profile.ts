@@ -77,6 +77,8 @@ export const meSchema = z.object({
     emailVerified: z.boolean(),
     platformRole: z.enum(PLATFORM_ROLES),
     status: z.enum(USER_STATUSES),
+    /** When a pending deletion takes effect; null unless `status` is 'pending_deletion'. */
+    deletesAt: z.iso.datetime().nullable(),
   }),
   profile: ownProfileSchema,
   portfolio: z.object({ status: z.enum(['draft', 'published']), wall: wallSchema }),
@@ -202,3 +204,11 @@ export const publicProfileSchema = z.object({
 });
 
 export type PublicProfile = z.infer<typeof publicProfileSchema>;
+
+/** GET / PUT /me/portfolio: the owner's blocks and page settings, and whether the page is public. */
+export const ownPortfolioSchema = z.object({
+  data: portfolioDataSchema,
+  status: z.enum(['draft', 'published']),
+  publishedAt: z.iso.datetime().nullable(),
+});
+export type OwnPortfolio = z.infer<typeof ownPortfolioSchema>;

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { PANEL_NAV } from '@/components/shell/nav-items';
 import { portfolioPath } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
@@ -10,15 +11,32 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-// Placeholder: artworks, portfolio settings and account pages arrive in ROADMAP 4.8.
+const SECTIONS = PANEL_NAV.filter((item) => !item.exact);
+
+// /panel: where each part of the panel is, and the way to the live page.
 export default async function PanelPage() {
   const t = await getTranslations('panel');
+  const tNav = await getTranslations('panelNav');
   const { profile } = await requireSession('/panel');
 
   return (
     <>
       <h1 className="type-h2">{t('greeting', { name: profile.firstName })}</h1>
-      <p>{t('underConstruction')}</p>
+      <ul className="grid border-t">
+        {SECTIONS.map((item) => (
+          <li key={item.href} className="border-b">
+            <Link
+              href={item.href}
+              className="grid gap-1 py-4 underline-offset-4 hover:underline focus-visible:focus-ring"
+            >
+              <span className="type-label">{tNav(item.label)}</span>
+              <span className="text-muted-foreground type-label-info">
+                {t(`sections.${item.label}`)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
       <p>
         <Link href={portfolioPath(profile.username)} className="underline underline-offset-4">
           {t('viewPortfolio')}

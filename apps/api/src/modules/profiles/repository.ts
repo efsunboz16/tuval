@@ -127,3 +127,29 @@ export async function findProfileForViewing(
     ownerActive: row.ownerStatus === 'active',
   };
 }
+
+/** When the account asked to be deleted; null when no deletion is pending. */
+export async function findDeletionRequestedAt(db: Db, userId: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ at: user.deletionRequestedAt })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  return row?.at ?? null;
+}
+
+/** Starts (`requestedAt` set) or takes back (null) a deletion request, as one status change. */
+export async function setAccountDeletion(
+  db: Db,
+  userId: string,
+  requestedAt: Date | null,
+): Promise<void> {
+  await db
+    .update(user)
+    .set(
+      requestedAt
+        ? { status: 'pending_deletion', deletionRequestedAt: requestedAt }
+        : { status: 'active', deletionRequestedAt: null },
+    )
+    .where(eq(user.id, userId));
+}

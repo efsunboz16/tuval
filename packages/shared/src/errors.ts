@@ -19,6 +19,10 @@ export const ERROR_STATUS = {
   UPLOAD_INVALID: 422,
   /** Showing an artwork in the public gallery needs `publicConsent: true` with the change. */
   PUBLIC_CONSENT_REQUIRED: 400,
+  /** A Featured block points at a work the portfolio cannot show (not the owner's, private, unfinished). */
+  PORTFOLIO_ARTWORK_UNAVAILABLE: 400,
+  /** The username typed to confirm an account deletion is not the account's. */
+  DELETION_CONFIRMATION_MISMATCH: 400,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

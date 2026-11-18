@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { createPortfolioConfig } from './blocks/registry';
 import type { BlockConfig, PortfolioContext } from './blocks/types';
 
-type Rendered = { id: string; cell: boolean; node: ReactNode };
+type Rendered = { id: string; type: PortfolioBlock['type']; cell: boolean; node: ReactNode };
 
 function renderBlock(config: ReturnType<typeof createPortfolioConfig>, block: PortfolioBlock) {
   // Looked up by `type`, the entry matches the block; TypeScript cannot pair the two
@@ -14,7 +14,12 @@ function renderBlock(config: ReturnType<typeof createPortfolioConfig>, block: Po
   const entry = config.components[block.type] as unknown as BlockConfig<PortfolioBlock['type']>;
   const props = block.props;
   if (entry.isEmpty?.(props)) return null;
-  return { id: block.props.id, cell: entry.cell === true, node: entry.render(props) };
+  return {
+    id: block.props.id,
+    type: block.type,
+    cell: entry.cell === true,
+    node: entry.render(props),
+  };
 }
 
 /** Consecutive text blocks share one ruled row of cells (DESIGN.md §5.3). */
@@ -32,6 +37,7 @@ function CellRow({ cells }: { cells: Rendered[] }) {
         {cells.map((cell) => (
           <section
             key={cell.id}
+            data-block={cell.type}
             data-block-cell
             className="grid content-start gap-3 py-6 md:px-6 md:first:pl-0 md:last:pr-0"
           >

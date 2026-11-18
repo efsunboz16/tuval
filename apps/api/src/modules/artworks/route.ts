@@ -8,6 +8,8 @@ import {
   artworkUpdateSchema,
   errorBodySchema,
   ownArtworkSchema,
+  ownArtworksPageSchema,
+  paginationQuerySchema,
 } from '@tuval/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 
@@ -24,6 +26,7 @@ import {
   deleteArtwork,
   getArtwork,
   getOwnArtwork,
+  listMyArtworks,
   reorderArtworks,
   setArtworkLike,
   updateArtwork,
@@ -189,6 +192,15 @@ const orderRoute = createRoute({
   },
 });
 
+const ownArtworksRoute = createRoute({
+  method: 'get',
+  path: '/',
+  tags: ['Me'],
+  summary: 'My artworks in portfolio order: every visibility, processing and failed ones too',
+  request: { query: paginationQuerySchema },
+  responses: { 200: json(ownArtworksPageSchema, 'A page of artworks'), ...errorResponses },
+});
+
 const ownArtworkRoute = createRoute({
   method: 'get',
   path: '/{id}',
@@ -205,6 +217,9 @@ export function createMeArtworkRoutes({ db, getSession, storage }: Omit<ArtworkR
   router.put('/order', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
 
   return router
+    .openapi(ownArtworksRoute, async (c) =>
+      c.json(await listMyArtworks(db, storage, c.get('actor'), c.req.valid('query')), 200),
+    )
     .openapi(orderRoute, async (c) => {
       await reorderArtworks(db, c.get('actor'), c.req.valid('json'));
       return c.body(null, 204);

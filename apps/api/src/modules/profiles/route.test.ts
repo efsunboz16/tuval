@@ -77,6 +77,7 @@ describe('/api/v1/me', () => {
           emailVerified: true,
           platformRole: 'user',
           status: 'active',
+          deletesAt: null,
         },
         profile: {
           username: 'denizkaya',

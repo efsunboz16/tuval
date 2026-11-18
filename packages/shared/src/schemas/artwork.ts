@@ -271,3 +271,7 @@ export const artworkLikeSchema = z.object({
   likeCount: z.number().int(),
 });
 export type ArtworkLike = z.infer<typeof artworkLikeSchema>;
+
+/** GET /me/artworks: the owner's works in portfolio order, whatever their visibility or state. */
+export const ownArtworksPageSchema = paginatedSchema(ownArtworkSchema);
+export type OwnArtworksPage = z.infer<typeof ownArtworksPageSchema>;

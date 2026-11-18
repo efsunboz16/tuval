@@ -123,7 +123,8 @@
       "tuval": "Tuval",
       "kagit": "Kâğıt",
       "karton": "Karton",
-      "ahsap": "Ahşap"
+      "ahsap": "Ahşap",
+      "diger": "Diğer yüzey"
     },
     "onSurface": "{surface} üzerine {medium}",
     "dimensions": "{height} × {width} cm",
@@ -194,9 +195,290 @@
   "panel": {
     "title": "Panel",
     "greeting": "Merhaba {name}",
-    "underConstruction": "Eserlerin, portfolyo ayarların ve hesap ayarların burada olacak.",
     "viewPortfolio": "Portfolyomu gör",
-    "devUpload": "Geliştirme: eser yükle"
+    "devUpload": "Geliştirme: eser yükle",
+    "sections": {
+      "artworks": "Eserlerinin sırası, künyesi ve kimlerin görebileceği.",
+      "portfolio": "Duvar rengi, asma düzeni, künye ve bölümler; canlı önizlemeyle.",
+      "profile": "Fotoğrafın, adın, unvanın, hakkında yazısı ve bağlantıların.",
+      "account": "Şifre, giriş yöntemleri ve hesap silme."
+    },
+    "pendingDeletion": "Hesabın {date} tarihinde silinecek; o zamana kadar sayfan gizli ve değişiklik kaydedilemez. Vazgeçmek için <link>Hesap</link> sayfasına git."
+  },
+  "panelArtworks": {
+    "title": "Eserlerim",
+    "intro": "Eserlerin portfolyonda bu sırayla asılır. Sırayı değiştir, künyeyi düzenle, kimlerin görebileceğini seç.",
+    "empty": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin.",
+    "listLabel": "Eserlerin, portfolyodaki sırasıyla",
+    "editLabel": "{title} eserini düzenle",
+    "status": {
+      "processing": "İşleniyor",
+      "failed": "İşlenemedi",
+      "draft": "Taslak",
+      "uploading": "Yükleniyor",
+      "ready": "Hazır"
+    },
+    "visibility": {
+      "legend": "Kimler görebilir?",
+      "private": {
+        "short": "Yalnızca ben",
+        "label": "Yalnızca ben",
+        "hint": "Sadece sen görürsün."
+      },
+      "profile": {
+        "short": "Portfolyomda",
+        "label": "Portfolyomda",
+        "hint": "Sayfanı ziyaret eden herkes görür."
+      },
+      "public": {
+        "short": "Herkese açık",
+        "label": "Herkese açık galeride",
+        "hint": "Portfolyonun yanında ana sayfa ve Keşfet’te de görünebilir."
+      }
+    },
+    "notice": {
+      "saved": "“{title}” kaydedildi.",
+      "deleted": "“{title}” silindi.",
+      "moved": "“{title}” taşındı.",
+      "moveFailed": "Sıra kaydedilemedi; eser eski yerine döndü. Bağlantını kontrol edip yeniden dene.",
+      "deleteFailed": "Eser silinemedi. Bağlantını kontrol edip yeniden dene."
+    },
+    "edit": {
+      "open": "Düzenle",
+      "description": "Künye bilgileri eserin sayfasında ve portfolyonda görünür.",
+      "title": "Eser adı",
+      "medium": "Teknik",
+      "surface": "Yüzey",
+      "surfaceNone": "Belirtme",
+      "mediumNote": "Teknik notu",
+      "mediumNoteHint": "İstersen tekniği kendi sözlerinle yaz; künyede teknik yerine bu görünür.",
+      "year": "Yıl",
+      "dimensions": "Ölçü",
+      "dimensionsHint": "Santimetre olarak, önce yükseklik. Ondalık için virgül kullanabilirsin.",
+      "heightCm": "Yükseklik",
+      "widthCm": "Genişlik",
+      "depthCm": "Derinlik",
+      "tags": "Etiketler",
+      "tagsHint": "Virgülle ayır: manzara, deniz. En fazla 10 etiket.",
+      "visibility": "Kimler görebilir?",
+      "publicConsent": "Bu eserin herkese açık galeride gösterilmesine izin veriyorum.",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "delete": "Eseri sil",
+      "errors": {
+        "title": "Eser adı 1 ile 120 karakter arasında olmalı.",
+        "description": "Açıklama en fazla 2000 karakter olabilir.",
+        "year": "Yılı dört haneli yaz; gelecekteki bir yıl olamaz.",
+        "mediumNote": "Teknik notu en fazla 120 karakter olabilir.",
+        "heightCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 42 ya da 42,5.",
+        "widthCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 30 ya da 29,7.",
+        "depthCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 2 ya da 2,5.",
+        "tags": "En fazla 10 etiket ekleyebilirsin; her biri en fazla 32 karakter.",
+        "visibility": "Kimlerin görebileceğini seç.",
+        "publicConsent": "Herkese açık galeride göstermek için izin kutusunu işaretle.",
+        "form": {
+          "tooManyRequests": "Kısa sürede çok fazla değişiklik yapıldı. Bir dakika bekleyip yeniden dene.",
+          "notFound": "Bu eser artık yok. Sayfayı yenile.",
+          "generic": "Değişiklikler kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+        }
+      },
+      "descriptionField": "Açıklama"
+    },
+    "delete": {
+      "title": "“{title}” silinsin mi?",
+      "description": "Eser portfolyondan ve galeriden hemen kalkar, dosyaları silinir. Bu geri alınamaz.",
+      "cancel": "Vazgeç",
+      "confirm": "Eseri sil"
+    }
+  },
+  "panelPortfolio": {
+    "title": "Portfolyo",
+    "intro": "Sayfanın duvarını, eserlerin nasıl asılacağını ve hangi bölümlerin görüneceğini seç. Kaydedince sayfan hemen güncellenir.",
+    "hanging": {
+      "legend": "Asma düzeni",
+      "hint": "Eserler bölümündeki eserler bu düzende asılır.",
+      "options": {
+        "salon": {
+          "label": "Salon",
+          "hint": "Farklı boyutlarda, duvarı dolduran sıkı bir düzen."
+        },
+        "line": {
+          "label": "Göz hizası",
+          "hint": "Tek sıra, ortak bir çizgide; yatay kaydırılır."
+        },
+        "grid": {
+          "label": "Izgara",
+          "hint": "Eşit hücreler, katalog gibi sakin bir düzen."
+        }
+      }
+    },
+    "label": {
+      "legend": "Künye",
+      "hint": "Eserlerin yanında ne kadar bilgi görüneceği.",
+      "options": {
+        "kunye": {
+          "label": "Tam künye",
+          "hint": "Ad, yıl, teknik ve ölçü."
+        },
+        "fis": {
+          "label": "Envanter fişi",
+          "hint": "Bilgiler çizgili bir kartta."
+        },
+        "minimal": {
+          "label": "Sade",
+          "hint": "Yalnızca eser adı ve yılı."
+        },
+        "none": {
+          "label": "Künyesiz",
+          "hint": "Yalnızca eserler; bilgiler eserin sayfasında."
+        }
+      }
+    },
+    "blocks": {
+      "legend": "Bölümler",
+      "hint": "Sayfanda görünecek bölümleri aç ya da kapat, sırasını değiştir.",
+      "shown": "Görünüyor",
+      "hidden": "Gizli",
+      "types": {
+        "Hero": "Giriş",
+        "About": "Hakkında",
+        "Gallery": "Eserler",
+        "Featured": "Öne çıkan eser",
+        "Text": "Metin",
+        "Contact": "İletişim",
+        "Clubs": "Kulüpler"
+      }
+    },
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi. <link>Sayfanı gör</link>",
+    "errors": {
+      "tooManyRequests": "Kısa sürede çok fazla değişiklik yapıldı. Bir dakika bekleyip yeniden dene.",
+      "artworkUnavailable": "Öne çıkan eser bölümündeki eser artık yok. O bölümü gizleyip yeniden kaydet.",
+      "generic": "Değişiklikler kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+    },
+    "preview": {
+      "title": "Portfolyo önizlemesi",
+      "heading": "Önizleme",
+      "frameTitle": "Kaydedilmemiş ayarlarla portfolyo önizlemesi",
+      "hint": "Seçimlerin burada hemen görünür; kaydedene kadar sayfan değişmez.",
+      "device": "Önizleme genişliği",
+      "desktop": "Masaüstü",
+      "phone": "Telefon"
+    }
+  },
+  "panelProfile": {
+    "title": "Profil",
+    "intro": "Portfolyonun giriş, hakkında ve iletişim bölümleri bu bilgileri gösterir.",
+    "details": "Bilgilerin",
+    "address": "Sayfa adresi",
+    "form": {
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "title": "Unvan",
+      "titleHint": "Örneğin: Resim öğrencisi, İllüstratör.",
+      "bio": "Hakkında",
+      "bioHint": "Kendini ve işini birkaç cümleyle anlat. En fazla {max} karakter.",
+      "city": "Şehir",
+      "school": "Okul",
+      "minorNote": "18 yaşından küçük olduğunu belirttiğin için şehir, okul ve bağlantıların sayfanda gösterilmez.",
+      "links": {
+        "legend": "Bağlantılar",
+        "hint": "Web siten ya da sosyal medya hesapların; en fazla {max} bağlantı, https:// ile.",
+        "label": "Bağlantı {number} adı",
+        "url": "Bağlantı {number} adresi",
+        "remove": "Bağlantı {number}: kaldır",
+        "add": "Bağlantı ekle"
+      },
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Profilin kaydedildi.",
+      "errors": {
+        "firstName": "Adını yaz; en fazla 60 karakter.",
+        "lastName": "Soyad en fazla 60 karakter olabilir.",
+        "title": "Unvan en fazla 80 karakter olabilir.",
+        "bio": "Hakkında yazısı en fazla 600 karakter olabilir.",
+        "city": "Şehir en fazla 80 karakter olabilir.",
+        "school": "Okul adı en fazla 120 karakter olabilir.",
+        "linkLabel": "Bağlantıya 1 ile 40 karakter arasında bir ad ver.",
+        "linkUrl": "Adres https:// ile başlamalı: https://ornek.com",
+        "form": {
+          "invalid": "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzelt.",
+          "tooManyRequests": "Kısa sürede çok fazla değişiklik yapıldı. Bir dakika bekleyip yeniden dene.",
+          "generic": "Profil kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+        }
+      }
+    },
+    "username": {
+      "hint": "Sayfanın adresi: /@{username}",
+      "locked": "Kullanıcı adını {date} tarihinden sonra yeniden değiştirebilirsin.",
+      "changeNote": "Adres değişince eski bağlantılar çalışmaz. Sonraki değişiklik için 30 gün beklemen gerekir.",
+      "save": "Kullanıcı adını değiştir",
+      "saving": "Değiştiriliyor…",
+      "saved": "Kullanıcı adın değişti: {username}",
+      "errors": {
+        "invalid": "Kullanıcı adı harfle başlamalı; 3–30 karakter, yalnızca küçük harf, rakam, nokta ve alt çizgi.",
+        "taken": "Bu kullanıcı adı alınmış. Başka bir ad dene.",
+        "tooSoon": "Kullanıcı adını kısa süre önce değiştirdin. 30 gün dolunca yeniden değiştirebilirsin.",
+        "tooManyRequests": "Kısa sürede çok fazla deneme yapıldı. Bir dakika bekleyip yeniden dene.",
+        "generic": "Kullanıcı adı değiştirilemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    }
+  },
+  "panelAccount": {
+    "title": "Hesap",
+    "email": "E-posta adresin: {email}",
+    "password": {
+      "heading": "Şifre",
+      "current": "Şu anki şifre",
+      "new": "Yeni şifre",
+      "newHint": "En az 8 karakter. Değişince diğer cihazlardaki oturumların kapanır.",
+      "change": "Şifreyi değiştir",
+      "changing": "Değiştiriliyor…",
+      "changed": "Şifren değişti.",
+      "wrongCurrent": "Şu anki şifre doğru değil. Yeniden dene.",
+      "noPassword": "Hesabına Google ile giriyorsun, bir şifren yok. İstersen e-postana bir bağlantı gönderelim, şifreni oradan belirle.",
+      "sendLink": "Şifre belirleme bağlantısı gönder",
+      "linkSent": "Bağlantı e-postana gönderildi. Bir saat içinde kullan."
+    },
+    "connections": {
+      "heading": "Giriş yöntemleri",
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil",
+      "link": "Google hesabını bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "onlyMethod": "Google tek giriş yöntemin. Kaldırmadan önce bir şifre belirle.",
+      "failed": "Google bağlantısı değiştirilemedi. Yeniden dene."
+    },
+    "deletion": {
+      "heading": "Hesabı sil",
+      "explain": "Silme isteğinden sonra sayfan ve eserlerin hemen gizlenir. 30 gün içinde vazgeçebilirsin; sonra hesabın ve eserlerin kalıcı olarak silinir.",
+      "open": "Hesabımı sil",
+      "title": "Hesabın silinsin mi?",
+      "description": "Sayfan ve eserlerin hemen gizlenir. 30 gün sonra her şey kalıcı olarak silinir; o zamana kadar bu sayfadan vazgeçebilirsin.",
+      "confirmLabel": "Onaylamak için kullanıcı adını yaz: {username}",
+      "mismatch": "Yazdığın ad kullanıcı adınla aynı değil.",
+      "cancel": "Vazgeç",
+      "confirm": "Hesabımı sil",
+      "pending": "Hesabın {date} tarihinde kalıcı olarak silinecek. O zamana kadar sayfan ve eserlerin gizli.",
+      "restore": "Silme isteğini geri al",
+      "failed": "İstek gönderilemedi. Bağlantını kontrol edip yeniden dene.",
+      "unavailable": "Hesabın askıda olduğu için silme isteği şu an gönderilemez."
+    }
+  },
+  "sortable": {
+    "roleDescription": "sıralanabilir",
+    "handle": "{label}: sürükleyerek taşı",
+    "moveUp": "{label}: yukarı taşı",
+    "moveDown": "{label}: aşağı taşı",
+    "hint": "Sırayı değiştirmek için tutamağı sürükle ya da yukarı ve aşağı taşı düğmelerini kullan.",
+    "instructions": "Taşımaya başlamak için boşluk tuşuna bas. Ok tuşlarıyla yer değiştir, bırakmak için yeniden boşluk, vazgeçmek için Esc tuşuna bas.",
+    "announce": {
+      "start": "{label} tutuldu, {place}. sırada.",
+      "over": "{label} {place}. sıraya geldi.",
+      "end": "{label} {place}. sıraya bırakıldı.",
+      "cancel": "{label} taşınmadı, yerinde kaldı."
+    }
   },
   "welcome": {
     "pageTitle": "Hoş geldin",

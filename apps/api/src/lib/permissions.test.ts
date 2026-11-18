@@ -8,8 +8,19 @@ const me = testActor();
 const ownProfile = { type: 'profile', ownerId: me.userId } as const;
 const otherProfile = { type: 'profile', ownerId: '019a8f2e-0000-7000-8000-000000000001' } as const;
 
-const ALL_ACTIONS: Action[] = ['profile.read', 'profile.update', 'username.change'];
-const WRITE_ACTIONS: Action[] = ['profile.update', 'username.change'];
+const ALL_ACTIONS: Action[] = [
+  'profile.read',
+  'profile.update',
+  'username.change',
+  'portfolio.update',
+  'account.delete',
+];
+const WRITE_ACTIONS: Action[] = [
+  'profile.update',
+  'username.change',
+  'portfolio.update',
+  'account.delete',
+];
 
 describe('can', () => {
   it.each(ALL_ACTIONS)('denies visitors: %s', (action) => {
@@ -38,6 +49,20 @@ describe('can', () => {
     it.each(WRITE_ACTIONS)('may not write: %s', (action) => {
       expect(can(actor, action, ownProfile)).toBe(false);
     });
+  });
+});
+
+describe('account.restore (taking a deletion request back)', () => {
+  it('is the one write a deletion-pending account makes, on its own account only', () => {
+    const pending = testActor({ status: 'pending_deletion' });
+    expect(can(pending, 'account.restore', ownProfile)).toBe(true);
+    expect(can(pending, 'account.restore', otherProfile)).toBe(false);
+  });
+
+  it('is not open to active or suspended accounts, or to visitors', () => {
+    expect(can(me, 'account.restore', ownProfile)).toBe(false);
+    expect(can(testActor({ status: 'suspended' }), 'account.restore', ownProfile)).toBe(false);
+    expect(can(null, 'account.restore', ownProfile)).toBe(false);
   });
 });
 
@@ -153,6 +178,14 @@ describe('artworks (ARCHITECTURE.md §6: own artworks; public ones for everyone)
       expect(can(actor, action, shown), action).toBe(false);
     }
     expect(can(testActor({ ...other, status }), 'artwork.like', shown)).toBe(false);
+  });
+
+  it('lets owners list their own works, also while suspended, and nobody else', () => {
+    const own = { type: 'artwork', ownerId: me.userId } as const;
+    expect(can(me, 'artwork.list-own', own)).toBe(true);
+    expect(can(testActor({ status: 'suspended' }), 'artwork.list-own', own)).toBe(true);
+    expect(can(other, 'artwork.list-own', own)).toBe(false);
+    expect(can(null, 'artwork.list-own', own)).toBe(false);
   });
 
   it('never mixes resource types', () => {

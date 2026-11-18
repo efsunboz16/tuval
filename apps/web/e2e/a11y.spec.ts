@@ -64,6 +64,18 @@ test('signed-in pages have no accessibility violations', async ({ page, request 
   await expect(page.getByRole('navigation', { name: 'Panel menüsü' })).toBeVisible();
   await expectNoViolations(page);
 
+  // The panel's sections (ROADMAP 4.8).
+  for (const [path, heading] of [
+    ['/panel/eserler', 'Eserlerim'],
+    ['/panel/portfolyo', 'Portfolyo'],
+    ['/panel/profil', 'Profil'],
+    ['/panel/hesap', 'Hesap'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expectNoViolations(page);
+  }
+
   // Only in builds with the development upload (ROADMAP 4.5).
   if (process.env.DEV_WEB_UPLOAD === 'true') {
     await page.goto('/panel/eser-yukle');

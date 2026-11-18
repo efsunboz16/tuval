@@ -308,9 +308,10 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | POST | `/me/media/complete` | `{ purpose, key }` → sahiplik + HEAD kontrolü, sharp ile yeniden kodlama (metadata silinir), public bucket'a yazar, profili günceller; ham yükleme her durumda silinir |
 | GET / PUT | `/me/portfolio` | Blok verisini oku / kaydet (Zod doğrulamalı) |
 | POST | `/me/portfolio/publish` | Yayına al |
+| GET | `/me/artworks` | Panel listesi: sahibin tüm eserleri portfolyo sırasıyla (`private`, işlenen ve başarısız dahil; taslak/yükleniyor hariç) |
 | PUT | `/me/artworks/order` | `{ artworkId, position }[]` (yalnızca taşınanlar, ≤ 100) |
 | GET | `/me/artworks/:id` | Sahibin görünümü, her durumda (işlenirken takip için) |
-| POST | `/me/delete` | Hesap silme isteği (30 gün) · `POST /me/delete/cancel` |
+| POST | `/me/delete` | Hesap silme isteği (30 gün; `{ username }` ile onay, hesap anında gizlenir) · `POST /me/delete/cancel` (bekleyen hesabın yapabildiği tek yazma) |
 | GET | `/me/export` | KVKK veri dışa aktarma (Faz 10) |
 | GET | `/profiles/:username` | Public profil + portfolyo verisi |
 | GET | `/profiles/:username/artworks` | Görünürlüğe göre filtreli eserler |

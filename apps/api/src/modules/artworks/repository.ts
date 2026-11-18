@@ -374,6 +374,33 @@ export async function listPortfolioArtworks(
     .limit(limit);
 }
 
+/**
+ * The owner's works in portfolio order for the panel: every visibility, processed or not.
+ * Drafts and uploads still in flight are left out; they appear once the file has arrived.
+ */
+export async function listPanelArtworks(
+  db: Db,
+  ownerId: string,
+  options: { after: PortfolioCursor | null; limit: number },
+): Promise<Artwork[]> {
+  const { after, limit } = options;
+  return db
+    .select()
+    .from(artworks)
+    .where(
+      and(
+        eq(artworks.ownerId, ownerId),
+        inArray(artworks.status, ['processing', 'ready', 'failed']),
+        isNull(artworks.deletedAt),
+        after
+          ? sql`(${artworks.position}, ${artworks.id}) > (${after.position} COLLATE "C", ${after.id}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(artworks.position, artworks.id)
+    .limit(limit);
+}
+
 export async function findAssetsOf(db: Db, artworkIds: string[]): Promise<ArtworkAsset[]> {
   if (artworkIds.length === 0) return [];
   return db.select().from(artworkAssets).where(inArray(artworkAssets.artworkId, artworkIds));

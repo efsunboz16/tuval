@@ -17,6 +17,7 @@ import {
   type ArtworkUpdateInput,
   type ArtworkVisibility,
   type OwnArtwork,
+  type OwnArtworksPage,
   type PaginationQuery,
   type ProfileArtworksPage,
 } from '@tuval/shared';
@@ -43,6 +44,7 @@ import {
   findOwnedArtworkIds,
   hasLiked,
   insertArtwork,
+  listPanelArtworks,
   listPortfolioArtworks,
   setLike,
   transitionStatus,
@@ -601,6 +603,46 @@ export async function listProfileArtworks(
     });
   }
 
+  const last = page.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > query.limit && last
+        ? encodeCursor({ position: last.position, id: last.id })
+        : null,
+  };
+}
+
+/** GET /me/artworks: the panel's list, in portfolio order, with private and unfinished works. */
+export async function listMyArtworks(
+  db: Db,
+  storage: Storage,
+  actor: Actor,
+  query: PaginationQuery,
+): Promise<OwnArtworksPage> {
+  assertCan(actor, 'artwork.list-own', { type: 'artwork', ownerId: actor.userId });
+
+  const rows = await listPanelArtworks(db, actor.userId, {
+    after: decodeCursor(query.cursor),
+    limit: query.limit + 1,
+  });
+  const page = rows.slice(0, query.limit);
+  const assets = await findAssetsOf(
+    db,
+    page.map((artwork) => artwork.id),
+  );
+  const items = await Promise.all(
+    page.map(async (artwork) =>
+      toOwnArtwork(
+        artwork,
+        await imageOf(
+          storage,
+          artwork,
+          assets.filter((asset) => asset.artworkId === artwork.id),
+        ),
+      ),
+    ),
+  );
   const last = page.at(-1);
   return {
     items,

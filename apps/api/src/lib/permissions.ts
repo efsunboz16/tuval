@@ -11,10 +11,18 @@ import type { Actor } from './session';
  * found" by the services, so its existence does not leak.
  */
 
-export type ProfileAction = 'profile.view' | 'profile.read' | 'profile.update' | 'username.change';
+export type ProfileAction =
+  'profile.view' | 'profile.read' | 'profile.update' | 'username.change' | 'portfolio.update';
+/** The account itself: asking for its deletion, and taking that request back. */
+export type AccountAction = 'account.delete' | 'account.restore';
 export type ArtworkAction =
-  'artwork.view' | 'artwork.create' | 'artwork.update' | 'artwork.delete' | 'artwork.like';
-export type Action = ProfileAction | ArtworkAction;
+  | 'artwork.view'
+  | 'artwork.list-own'
+  | 'artwork.create'
+  | 'artwork.update'
+  | 'artwork.delete'
+  | 'artwork.like';
+export type Action = ProfileAction | AccountAction | ArtworkAction;
 
 export interface ProfileResource {
   type: 'profile';
@@ -42,7 +50,7 @@ export interface ArtworkResource {
 export type Resource = ProfileResource | ArtworkResource;
 
 /** Actions that only read; allowed for suspended accounts so they can still see their data. */
-const READ_ACTIONS: ReadonlySet<Action> = new Set(['profile.read']);
+const READ_ACTIONS: ReadonlySet<Action> = new Set(['profile.read', 'artwork.list-own']);
 
 /**
  * Whether people other than the owner may see an artwork: shown somewhere (not private),
@@ -72,6 +80,16 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
 
   if (!actor) return false;
 
+  // The one write a deletion-pending account makes: taking the request back. Suspended
+  // accounts cannot, so a suspension is not lifted by asking for deletion and cancelling.
+  if (action === 'account.restore') {
+    return (
+      resource.type === 'profile' &&
+      resource.ownerId === actor.userId &&
+      actor.status === 'pending_deletion'
+    );
+  }
+
   // Suspended and deletion-pending accounts cannot perform any write.
   if (!READ_ACTIONS.has(action) && actor.status !== 'active') return false;
 
@@ -80,7 +98,11 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
     case 'profile.read':
     case 'profile.update':
     case 'username.change':
+    case 'portfolio.update':
+    case 'account.delete':
       return resource.type === 'profile' && owns;
+    case 'artwork.list-own':
+      return resource.type === 'artwork' && owns;
     case 'artwork.create':
       return resource.type === 'artwork' && owns;
     case 'artwork.update':

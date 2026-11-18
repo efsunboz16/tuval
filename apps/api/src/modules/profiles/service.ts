@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_DELETION_GRACE_DAYS,
   CONSENT_VERSION,
   consentTypesFor,
   defaultPortfolio,
@@ -11,10 +12,14 @@ import {
   USERNAME_CHANGE_INTERVAL_DAYS,
   usernameCandidates,
   usernameSchema,
+  type AccountDeletionRequest,
+  type AccountDeletionState,
   type ConsentType,
   type Me,
   type OnboardingInput,
+  type OwnPortfolio,
   type OwnProfile,
+  type PortfolioData,
   type PublicProfile,
   type SignupConsents,
   type UpdateProfileInput,
@@ -27,8 +32,9 @@ import { AppError } from '../../lib/errors';
 import { assertCan, can } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
 import type { Actor } from '../../lib/session';
-import { findPortfolioOgKey } from '../artworks/repository';
+import { findOwnedArtworkIds, findPortfolioOgKey } from '../artworks/repository';
 import {
+  findDeletionRequestedAt,
   findPortfolio,
   findProfileByUserId,
   findProfileByUsername,
@@ -37,6 +43,7 @@ import {
   insertPortfolioIfMissing,
   insertProfile,
   listConsentTypes,
+  setAccountDeletion,
   updatePortfolioByUserId,
   updateProfileByUserId,
   updateUserName,
@@ -169,9 +176,10 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
 
   // Repairs accounts whose sign-up hook did not complete.
   const profile = await ensureProfile(db, { userId: actor.userId, name: actor.name });
-  const [portfolio, consentTypes] = await Promise.all([
+  const [portfolio, consentTypes, deletionRequestedAt] = await Promise.all([
     findPortfolio(db, actor.userId),
     listConsentTypes(db, actor.userId, CONSENT_VERSION),
+    findDeletionRequestedAt(db, actor.userId),
   ]);
 
   return {
@@ -181,6 +189,7 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
       emailVerified: actor.emailVerified,
       platformRole: actor.platformRole,
       status: actor.status,
+      deletesAt: deletionState(actor.status, deletionRequestedAt).deletesAt,
     },
     profile: toOwnProfile(profile, now),
     portfolio: {
@@ -409,4 +418,104 @@ export async function getPublicProfile(
     noindex: guarded || !found.published,
     isOwner: actor?.userId === profile.userId,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Portfolio settings (ROADMAP 4.8)
+
+function ownPortfolio(portfolio: Portfolio | undefined): OwnPortfolio {
+  return {
+    data: portfolioData(portfolio),
+    status: portfolio?.status ?? 'draft',
+    publishedAt: portfolio?.publishedAt ? portfolio.publishedAt.toISOString() : null,
+  };
+}
+
+/** GET /me/portfolio */
+export async function getMyPortfolio(db: Db, actor: Actor): Promise<OwnPortfolio> {
+  assertCan(actor, 'profile.read', { type: 'profile', ownerId: actor.userId });
+  await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  return ownPortfolio(await findPortfolio(db, actor.userId));
+}
+
+/**
+ * PUT /me/portfolio: replaces the blocks and page settings. Blocks only reference data,
+ * so the one thing to check beyond the schema is that a Featured block points at one of
+ * the owner's own works (a private or unfinished one is simply not drawn).
+ */
+export async function saveMyPortfolio(
+  db: Db,
+  actor: Actor,
+  data: PortfolioData,
+): Promise<OwnPortfolio> {
+  assertCan(actor, 'portfolio.update', { type: 'profile', ownerId: actor.userId });
+
+  const featured = [
+    ...new Set(
+      data.content.flatMap((block) => (block.type === 'Featured' ? [block.props.artworkId] : [])),
+    ),
+  ];
+  const owned = await findOwnedArtworkIds(db, actor.userId, featured);
+  const unavailable = featured.filter((id) => !owned.has(id));
+  if (unavailable.length > 0) {
+    throw new AppError(
+      'PORTFOLIO_ARTWORK_UNAVAILABLE',
+      'A Featured block needs one of your works',
+      {
+        artworkIds: unavailable,
+      },
+    );
+  }
+
+  await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  await updatePortfolioByUserId(db, actor.userId, {
+    data,
+    schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+  });
+  return ownPortfolio(await findPortfolio(db, actor.userId));
+}
+
+// ---------------------------------------------------------------------------
+// Account deletion (ARCHITECTURE.md §7: POST /me/delete, 30 days to change one's mind)
+
+function deletionState(status: Actor['status'], requestedAt: Date | null): AccountDeletionState {
+  const pending = status === 'pending_deletion' && requestedAt !== null;
+  return {
+    status,
+    deletesAt: pending
+      ? new Date(requestedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS).toISOString()
+      : null,
+  };
+}
+
+/**
+ * POST /me/delete: the account stops being visible at once (profile and works answer 404)
+ * and is erased after the grace period (ROADMAP 10.5). The session stays, so the owner
+ * can take the request back.
+ */
+export async function requestAccountDeletion(
+  db: Db,
+  actor: Actor,
+  input: AccountDeletionRequest,
+  now = new Date(),
+): Promise<AccountDeletionState> {
+  assertCan(actor, 'account.delete', { type: 'profile', ownerId: actor.userId });
+
+  const profile = await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  if (normalizeUsernameInput(input.username) !== profile.username) {
+    throw new AppError(
+      'DELETION_CONFIRMATION_MISMATCH',
+      'Type your username to confirm the deletion',
+    );
+  }
+
+  await setAccountDeletion(db, actor.userId, now);
+  return deletionState('pending_deletion', now);
+}
+
+/** POST /me/delete/cancel: back to an ordinary, visible account. */
+export async function cancelAccountDeletion(db: Db, actor: Actor): Promise<AccountDeletionState> {
+  assertCan(actor, 'account.restore', { type: 'profile', ownerId: actor.userId });
+  await setAccountDeletion(db, actor.userId, null);
+  return deletionState('active', null);
 }

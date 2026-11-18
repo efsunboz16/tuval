@@ -77,6 +77,13 @@ export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetSchem
 export const resetPasswordSchema = z.object({ password: newPassword });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+/** Panel → Hesap: the current password proves it is really the owner changing it. */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'required'),
+  newPassword,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
 export const AUTH_FIELD_ERRORS = [
   'required',
   'invalidEmail',
