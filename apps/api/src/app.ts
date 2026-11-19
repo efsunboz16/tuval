@@ -15,6 +15,7 @@ import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/r
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
 import { createPostRoutes } from './modules/posts/route';
+import { createSearchRoutes } from './modules/search/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
 
 export interface AppDeps extends HealthDeps {
@@ -91,7 +92,8 @@ export function createApp({
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
     .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
-    .route('/api/v1/home', createHomeRoutes({ db, storage }));
+    .route('/api/v1/home', createHomeRoutes({ db, storage }))
+    .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }
 
 /** Imported type-only by web and mobile: `hc<AppType>(baseUrl)`. */

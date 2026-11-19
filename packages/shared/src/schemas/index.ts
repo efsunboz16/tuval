@@ -7,3 +7,4 @@ export * from './home';
 export * from './media';
 export * from './post';
 export * from './profile';
+export * from './search';

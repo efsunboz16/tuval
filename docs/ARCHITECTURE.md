@@ -260,7 +260,7 @@ Kurallar:
 - `artworks (ownerId, position)` — portfolyo sırası
 - `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`
 - `competitions (status, submissionDeadline)`
-- `pg_trgm` GIN: `profiles.searchText`, `artworks.searchText`, `clubs.searchText`
+- `pg_trgm` GIN: `profiles.searchText` (`0006_search`), `artworks.searchText` (`0004`), `clubs.searchText` (6.1)
 - `artworks USING GIN (tags)`
 
 `searchText` uygulamada `packages/shared/src/text.ts` ile üretilir (Türkçe küçük harf + ASCII katlama). Postgres `unaccent`'e güvenilmez (ı/İ davranışı tutarsız).
@@ -387,7 +387,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | Method | Yol | Açıklama |
 |---|---|---|
 | GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, kulüp paylaşımları, yeni sanatçılar; açık yarışmalar 6.7'de) — 60 sn önbellek (§8.7) |
-| GET | `/search?q=&type=` | Sanatçı, eser, kulüp |
+| GET | `/search?q=` | Arama özeti: her türden ilk sonuçlar + toplam (sekme sayıları, hızlı arama) |
+| GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüpler 6.1'e kadar boş |
 | GET | `/notifications` · POST `/notifications/read` | Bildirimler |
 | POST | `/reports` | Şikâyet |
 | * | `/admin/*` | Şikâyetler, kulüp onayı/doğrulama/askı, seçki, kullanıcı askısı |

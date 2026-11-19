@@ -31,6 +31,8 @@ const PUBLIC_PAGES = [
   '/kesfet',
   '/kesfet?gorunum=izgara',
   '/magazin',
+  '/ara',
+  '/ara?q=kedi',
   '/giris',
   '/kayit',
   '/sifre-sifirla',
@@ -52,6 +54,18 @@ test('a magazine post has no accessibility violations', async ({ page }) => {
   test.skip((await first.count()) === 0, 'the magazine is empty in this database');
   await first.click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('quick search has no accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Hızlı arama' });
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await dialog.getByRole('combobox').fill('kedi');
+  await expect(dialog.getByRole('status')).toHaveText(/sonuç|Sonuç yok\./);
   await expectNoViolations(page);
 });
 

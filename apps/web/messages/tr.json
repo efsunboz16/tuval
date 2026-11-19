@@ -93,6 +93,41 @@
     },
     "openWork": "Esere git"
   },
+  "search": {
+    "title": "Ara",
+    "metaDescription": "Sanatçıları, eserleri ve kulüpleri ara.",
+    "intro": "Sanatçı adı, eser başlığı ya da etiketle ara.",
+    "label": "Arama",
+    "placeholder": "Sanatçı, eser ya da kulüp",
+    "submit": "Ara",
+    "tooShort": "Aramak için en az 2 harf yaz.",
+    "tabs": {
+      "label": "Sonuç türü",
+      "sanatcilar": "Sanatçılar",
+      "eserler": "Eserler",
+      "kulupler": "Kulüpler"
+    },
+    "tab": "{label} ({count})",
+    "none": "“{q}” için sonuç yok. Başka bir kelimeyle dene.",
+    "noneOfType": "“{q}” için burada sonuç yok.",
+    "clubsSoon": "Kulüpler yakında burada. Kulüp sayfaları açıldığında aramada da görünecek.",
+    "more": "Daha fazla göster",
+    "loading": "Sonuçlar yükleniyor…",
+    "loaded": "{count} sonuç daha eklendi.",
+    "loadFailed": "Sonuçlar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "quick": {
+      "title": "Hızlı arama",
+      "hint": "Yazmaya başla. Ok tuşlarıyla gez, Enter ile aç.",
+      "shortcut": "Kısayol: {keys}",
+      "artists": "Sanatçılar",
+      "artworks": "Eserler",
+      "all": "“{q}” için tüm sonuçlar",
+      "searching": "Aranıyor…",
+      "empty": "Sonuç yok.",
+      "failed": "Arama yapılamadı. Bağlantını kontrol et.",
+      "results": "{count} sonuç"
+    }
+  },
   "post": {
     "type": {
       "news": "Haber",

@@ -51,3 +51,6 @@ export const CONTINUE_PARAM = 'devam';
 
 /** The magazine (ROADMAP 5.5). */
 export const MAGAZINE_PATH = '/magazin';
+
+/** Search (ROADMAP 5.6). */
+export const SEARCH_PATH = '/ara';

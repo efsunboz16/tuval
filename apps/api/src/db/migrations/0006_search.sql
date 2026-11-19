@@ -1,0 +1,1 @@
+CREATE INDEX "profiles_search_text_idx" ON "profiles" USING gin ("search_text" gin_trgm_ops);

@@ -4,6 +4,7 @@ import {
   type PortfolioData,
   type ProfileLink,
 } from '@tuval/shared';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -19,31 +20,38 @@ import {
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
 
-export const profiles = pgTable('profiles', {
-  userId: uuid()
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  /** Lowercase, validated by `usernameSchema` in @tuval/shared. */
-  username: text().notNull().unique(),
-  firstName: text().notNull(),
-  lastName: text().notNull(),
-  title: text(),
-  bio: text(),
-  avatarKey: text(),
-  coverKey: text(),
-  city: text(),
-  school: text(),
-  links: jsonb().$type<ProfileLink[]>().notNull().default([]),
-  /** Self-declared. Drives the protective defaults for under-18 profiles. */
-  isMinor: boolean().notNull().default(false),
-  /** normalize(name + username); what search matches against. */
-  searchText: text().notNull(),
-  usernameChangedAt: timestamp({ withTimezone: true }),
-  /** Set when the welcome step (/hosgeldin) is completed. */
-  onboardedAt: timestamp({ withTimezone: true }),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Lowercase, validated by `usernameSchema` in @tuval/shared. */
+    username: text().notNull().unique(),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    title: text(),
+    bio: text(),
+    avatarKey: text(),
+    coverKey: text(),
+    city: text(),
+    school: text(),
+    links: jsonb().$type<ProfileLink[]>().notNull().default([]),
+    /** Self-declared. Drives the protective defaults for under-18 profiles. */
+    isMinor: boolean().notNull().default(false),
+    /** normalize(name + username); what search matches against. */
+    searchText: text().notNull(),
+    usernameChangedAt: timestamp({ withTimezone: true }),
+    /** Set when the welcome step (/hosgeldin) is completed. */
+    onboardedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    // Artist search (ROADMAP 5.6, ARCHITECTURE.md §5.9).
+    index('profiles_search_text_idx').using('gin', sql`${table.searchText} gin_trgm_ops`),
+  ],
+);
 
 export const PORTFOLIO_STATUSES = ['draft', 'published'] as const;
 

@@ -1,5 +1,4 @@
 import { BRAND } from '@tuval/shared';
-import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
@@ -8,7 +7,9 @@ import { initialsOf } from '@/lib/initials';
 import { getSession } from '@/lib/session';
 
 import { MobileMenu } from './mobile-menu';
-import { MAIN_NAV, SEARCH_PATH } from './nav-items';
+import { QuickSearch } from '@/components/search/quick-search';
+
+import { MAIN_NAV } from './nav-items';
 import { NavLink } from './nav-link';
 import { UserMenu } from './user-menu';
 
@@ -47,12 +48,7 @@ export async function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Button asChild variant="ghost" className="max-lg:size-10 max-lg:px-0">
-            <NavLink href={SEARCH_PATH}>
-              <SearchIcon />
-              <span className="max-lg:sr-only">{t('search')}</span>
-            </NavLink>
-          </Button>
+          <QuickSearch label={t('search')} />
 
           {session ? (
             <UserMenu

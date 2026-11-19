@@ -10,7 +10,7 @@ export const MAIN_NAV = [
   { href: '/kulupler', label: 'clubs' },
 ] as const;
 
-export const SEARCH_PATH = '/ara';
+export { SEARCH_PATH } from '@/lib/paths';
 
 export const FOOTER_NAV = [
   { href: '/hakkinda', label: 'about' },
