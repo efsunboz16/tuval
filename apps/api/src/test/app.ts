@@ -1,6 +1,7 @@
 import { createApp, type AppDeps } from '../app';
 import type { Db } from '../db/client';
 import { createLogger } from '../lib/logger';
+import { createMemoryRevalidator } from '../lib/revalidate';
 import type { Actor } from '../lib/session';
 import { createMemoryJobQueue } from './jobs';
 import { createMemoryStorage } from './storage';
@@ -22,6 +23,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     db: undefined as unknown as Db,
     storage: createMemoryStorage(),
     jobs: createMemoryJobQueue(),
+    revalidator: createMemoryRevalidator(),
     ...overrides,
   });
 }

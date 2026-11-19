@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { user } from '../db/schema';
 import { ONLY_ATTEMPT, type JobDeps, type JobHandler } from '../jobs/context';
+import { createMemoryRevalidator } from '../lib/revalidate';
 import { JOB_HANDLERS } from '../jobs/worker';
 import type { JobQueue } from '../lib/jobs';
 import type { Logger } from '../lib/logger';
@@ -138,7 +139,8 @@ export async function seedArtworks(
   const upload = options.upload ?? putToPresignedUrl;
   const now = options.now ?? new Date();
   const manifest = await readManifest(dir);
-  const jobs = createInlineQueue({ db, storage, logger });
+  // The seed does not tell the web: its cached pages expire on their own within a minute.
+  const jobs = createInlineQueue({ db, storage, logger, revalidator: createMemoryRevalidator() });
   const actors = new Map<string, Actor | null>();
   const result: SeedArtworksResult = {
     created: [],

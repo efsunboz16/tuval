@@ -1,9 +1,9 @@
-import type { Home } from '@tuval/shared';
+import { CACHE_TAG, type Home } from '@tuval/shared';
 
 import { api } from '@/lib/api';
 
 /** Cache tag of the home page's data; events that change it expire this (ROADMAP 5.7). */
-export const HOME_TAG = 'home';
+export const HOME_TAG = CACHE_TAG.home;
 
 /** Kept a minute, as the API keeps it. */
 const HOME_REVALIDATE_SECONDS = 60;

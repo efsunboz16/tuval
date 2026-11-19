@@ -17,6 +17,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 
 import type { Db } from '../../db/client';
 import type { JobQueue } from '../../lib/jobs';
+import type { Revalidator } from '../../lib/revalidate';
 import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter, type AppEnv } from '../../lib/router';
@@ -137,6 +138,7 @@ export interface ArtworkRouteDeps {
   getSession: GetSession;
   storage: Storage;
   jobs: JobQueue;
+  revalidator: Revalidator;
 }
 
 const byUser = (c: Context<AppEnv>) => c.get('actor').userId;
@@ -148,7 +150,13 @@ function writesNeedSession(getSession: GetSession): MiddlewareHandler<AppEnv> {
 }
 
 /** /api/v1/artworks */
-export function createArtworkRoutes({ db, getSession, storage, jobs }: ArtworkRouteDeps) {
+export function createArtworkRoutes({
+  db,
+  getSession,
+  storage,
+  jobs,
+  revalidator,
+}: ArtworkRouteDeps) {
   const router = createRouter();
 
   router.use(writesNeedSession(getSession));
@@ -179,6 +187,7 @@ export function createArtworkRoutes({ db, getSession, storage, jobs }: ArtworkRo
           db,
           storage,
           jobs,
+          revalidator,
           c.get('actor'),
           c.req.valid('param').id,
           c.req.valid('json'),
@@ -187,7 +196,7 @@ export function createArtworkRoutes({ db, getSession, storage, jobs }: ArtworkRo
       ),
     )
     .openapi(deleteRoute, async (c) => {
-      await deleteArtwork(db, jobs, c.get('actor'), c.req.valid('param').id);
+      await deleteArtwork(db, jobs, revalidator, c.get('actor'), c.req.valid('param').id);
       return c.body(null, 204);
     })
     .openapi(likeRoute, async (c) =>
@@ -234,7 +243,12 @@ const ownArtworkRoute = createRoute({
 });
 
 /** /api/v1/me/artworks */
-export function createMeArtworkRoutes({ db, getSession, storage }: Omit<ArtworkRouteDeps, 'jobs'>) {
+export function createMeArtworkRoutes({
+  db,
+  getSession,
+  storage,
+  revalidator,
+}: Omit<ArtworkRouteDeps, 'jobs'>) {
   const router = createRouter();
   router.use(requireSession(getSession));
   router.put('/order', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
@@ -244,7 +258,7 @@ export function createMeArtworkRoutes({ db, getSession, storage }: Omit<ArtworkR
       c.json(await listMyArtworks(db, storage, c.get('actor'), c.req.valid('query')), 200),
     )
     .openapi(orderRoute, async (c) => {
-      await reorderArtworks(db, c.get('actor'), c.req.valid('json'));
+      await reorderArtworks(db, revalidator, c.get('actor'), c.req.valid('json'));
       return c.body(null, 204);
     })
     .openapi(ownArtworkRoute, async (c) =>

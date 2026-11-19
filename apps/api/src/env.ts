@@ -50,6 +50,19 @@ const envSchema = z.object({
     .url({ protocol: /^https?$/ })
     .transform((value) => value.replace(/\/+$/, '')),
 
+  /**
+   * The web's /internal/revalidate and the secret both sides share (ROADMAP 5.7). Without
+   * them the web is not told of changes and its cached pages expire on their own.
+   */
+  WEB_REVALIDATE_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  REVALIDATE_SECRET: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(32).optional(),
+  ),
+
   /** Run the pg-boss worker inside the API process (one service on free hosting). */
   WORKER_INLINE: flag(true),
 });

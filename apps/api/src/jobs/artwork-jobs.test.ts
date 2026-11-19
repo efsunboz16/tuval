@@ -17,6 +17,7 @@ import { ensureProfile } from '../modules/profiles/service';
 import { deleteArtworkAssets, moveArtworkAssets } from './artwork-assets';
 import { processArtwork } from './artwork-process';
 import { cleanupOrphanUploads, ORPHAN_UPLOAD_AGE_MS } from './cleanup';
+import { createMemoryRevalidator } from '../lib/revalidate';
 import { ONLY_ATTEMPT, type Attempt, type JobDeps } from './context';
 import { attemptOf } from './worker';
 
@@ -55,6 +56,7 @@ describe('artwork jobs', () => {
     artist: Actor;
     storage: MemoryStorage;
     jobs: MemoryJobQueue;
+    revalidator: ReturnType<typeof createMemoryRevalidator>;
     deps: JobDeps;
     send: (method: string, path: string, body?: unknown) => Promise<Response>;
   }
@@ -63,6 +65,7 @@ describe('artwork jobs', () => {
     const artist = await createArtist();
     const storage = createMemoryStorage();
     const jobs = createMemoryJobQueue();
+    const revalidator = createMemoryRevalidator();
     let actor: Actor | null = artist;
     const app = buildTestApp({
       db: testDb.db,
@@ -74,7 +77,8 @@ describe('artwork jobs', () => {
       artist,
       storage,
       jobs,
-      deps: { db: testDb.db, storage, jobs, logger: testLogger },
+      revalidator,
+      deps: { db: testDb.db, storage, jobs, logger: testLogger, revalidator },
       async send(method, path, body) {
         // Reading a work as a visitor: no session.
         actor = method === 'VISIT' ? null : artist;
@@ -205,6 +209,10 @@ describe('artwork jobs', () => {
       expect(variants.every((a) => a.bucket === 'private')).toBe(true);
       // w320, w640 and w1280 capped at 900 px, each twice, plus og.
       expect(variants).toHaveLength(7);
+      // The web is told the owner's pages changed; no public list shows a private work.
+      expect(w.revalidator.events).toEqual([
+        expect.objectContaining({ type: 'artwork', artworkId: id, inGallery: false }),
+      ]);
     });
 
     it('does nothing the second time, and nothing for a deleted work', async () => {

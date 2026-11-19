@@ -25,6 +25,7 @@ import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
+import type { Revalidator } from '../../lib/revalidate';
 import type { Storage } from '../../lib/storage';
 import { getArtworkBySlug, listProfileArtworks } from '../artworks/service';
 import { completeUpload, createUploadUrl } from '../media/service';
@@ -185,9 +186,10 @@ export interface ProfileRouteDeps {
 
 export interface MeRouteDeps extends ProfileRouteDeps {
   storage: Storage;
+  revalidator: Revalidator;
 }
 
-export function createMeRoutes({ db, getSession, storage }: MeRouteDeps) {
+export function createMeRoutes({ db, getSession, storage, revalidator }: MeRouteDeps) {
   const router = createRouter();
 
   router.use(requireSession(getSession));
@@ -208,32 +210,41 @@ export function createMeRoutes({ db, getSession, storage }: MeRouteDeps) {
   return router
     .openapi(meRoute, async (c) => c.json(await getMe(db, c.get('actor')), 200))
     .openapi(updateProfileRoute, async (c) =>
-      c.json(await updateProfile(db, c.get('actor'), c.req.valid('json')), 200),
+      c.json(await updateProfile(db, revalidator, c.get('actor'), c.req.valid('json')), 200),
     )
     .openapi(usernameAvailableRoute, async (c) =>
       c.json(await checkUsername(db, c.get('actor'), c.req.valid('query').u), 200),
     )
     .openapi(changeUsernameRoute, async (c) =>
-      c.json(await changeUsername(db, c.get('actor'), c.req.valid('json').username), 200),
+      c.json(
+        await changeUsername(db, revalidator, c.get('actor'), c.req.valid('json').username),
+        200,
+      ),
     )
     .openapi(onboardingRoute, async (c) =>
-      c.json(await completeOnboarding(db, c.get('actor'), c.req.valid('json')), 200),
+      c.json(await completeOnboarding(db, revalidator, c.get('actor'), c.req.valid('json')), 200),
     )
     .openapi(uploadUrlRoute, async (c) =>
       c.json(await createUploadUrl(storage, c.get('actor'), c.req.valid('json')), 200),
     )
     .openapi(completeUploadRoute, async (c) =>
-      c.json(await completeUpload(db, storage, c.get('actor'), c.req.valid('json')), 200),
+      c.json(
+        await completeUpload(db, storage, revalidator, c.get('actor'), c.req.valid('json')),
+        200,
+      ),
     )
     .openapi(portfolioRoute, async (c) => c.json(await getMyPortfolio(db, c.get('actor')), 200))
     .openapi(savePortfolioRoute, async (c) =>
-      c.json(await saveMyPortfolio(db, c.get('actor'), c.req.valid('json')), 200),
+      c.json(await saveMyPortfolio(db, revalidator, c.get('actor'), c.req.valid('json')), 200),
     )
     .openapi(deleteAccountRoute, async (c) =>
-      c.json(await requestAccountDeletion(db, c.get('actor'), c.req.valid('json')), 200),
+      c.json(
+        await requestAccountDeletion(db, revalidator, c.get('actor'), c.req.valid('json')),
+        200,
+      ),
     )
     .openapi(cancelDeletionRoute, async (c) =>
-      c.json(await cancelAccountDeletion(db, c.get('actor')), 200),
+      c.json(await cancelAccountDeletion(db, revalidator, c.get('actor')), 200),
     );
 }
 
@@ -282,7 +293,7 @@ const profileArtworkRoute = createRoute({
 });
 
 /** Public: no session required. A session only matters for owners viewing their own draft. */
-export function createProfileRoutes({ db, getSession, storage }: MeRouteDeps) {
+export function createProfileRoutes({ db, getSession, storage }: Omit<MeRouteDeps, 'revalidator'>) {
   return createRouter()
     .openapi(publicProfileRoute, async (c) => {
       const actor = await getSession(c.req.raw.headers);

@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import type { JobName, JobPayloads, JobQueue } from '../lib/jobs';
 import type { Logger } from '../lib/logger';
+import type { Revalidator } from '../lib/revalidate';
 import type { Storage } from '../lib/storage';
 
 /** What every job may use. Tests pass the test database and the memory storage. */
@@ -9,6 +10,8 @@ export interface JobDeps {
   storage: Storage;
   jobs: JobQueue;
   logger: Logger;
+  /** Tells the web which cached pages a finished job made stale. */
+  revalidator: Revalidator;
   now?: () => Date;
 }
 

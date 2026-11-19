@@ -136,12 +136,17 @@ jobs:
           docker compose up -d --wait postgres storage mailpit
           docker compose run --rm storage-init
 
-      # Development defaults from .env.example; only the auth secret is generated.
+      # Development defaults from .env.example; only the secrets are generated. The
+      # revalidation secret is also exported so the e2e tests can call the web with it.
       # Google sign-in stays off (no credentials in CI).
       - name: Create .env
         run: |
           cp .env.example .env
           sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|" .env
+          revalidate_secret=$(openssl rand -hex 32)
+          echo "::add-mask::$revalidate_secret"
+          sed -i "s|^REVALIDATE_SECRET=.*|REVALIDATE_SECRET=$revalidate_secret|" .env
+          echo "REVALIDATE_SECRET=$revalidate_secret" >> "$GITHUB_ENV"
 
       - name: Migrate the database
         run: pnpm db:migrate

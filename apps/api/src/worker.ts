@@ -6,12 +6,20 @@ import { env } from './env';
 import { startBoss } from './jobs/boss';
 import { startWorker } from './jobs/worker';
 import { createPgBossQueue } from './lib/jobs';
+import { createRevalidator } from './lib/revalidate';
 import { createRuntime } from './runtime';
 
 const { logger, pool, db, storage } = createRuntime();
 
 const boss = await startBoss({ connectionString: env.DATABASE_URL, logger });
-await startWorker(boss, { db, storage, jobs: createPgBossQueue(boss), logger });
+// A worker apart from the API tells the web of changes too; the API's own home cache
+// then simply expires (it lives in the other process).
+const revalidator = createRevalidator({
+  url: env.WEB_REVALIDATE_URL,
+  secret: env.REVALIDATE_SECRET,
+  logger,
+});
+await startWorker(boss, { db, storage, jobs: createPgBossQueue(boss), logger, revalidator });
 
 let stopping = false;
 

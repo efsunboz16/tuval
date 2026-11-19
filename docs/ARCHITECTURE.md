@@ -505,9 +505,17 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. Kulüp paylaşımları 6.1'e kadar boş; açık yarışmalar alanı 6.7'de eklenir.
 
 ### 8.8 Önbellek ve tazeleme
-- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler `artwork:{id}`, `profile:{username}`, `home`, `gallery`, `posts`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5).
+- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler (`packages/shared/src/cache-tags.ts`) `artwork:{id}`, `profile:{username}`, `home`, `gallery`, `posts`, `search`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5), arama (`apps/web/lib/search.ts`, `SEARCH_TAG`, 60 sn; Faz 5.6). `artwork:` ve `profile:` gönderilir ama henüz kullanılmaz: portfolyo ve eser sayfaları sahibine göre değiştiği için (çerez iletilir) önbelleksiz render edilir.
 - **Cache Components (`cacheComponents`) kapalı (5.3 kararı).** Açıkken statik kabuk önce gönderildiği için istek anındaki `notFound()` 404 yerine `200 + noindex` döner (bilinmeyen/gizli portfolyo ve eserler) ve önceki sayfa `<Activity>` ile DOM'da gizli kalır (`:root:has([data-page-wall])` duvar renkleri sızar). Yeniden açılacaksa önce bu iki konu çözülmeli (404 için `proxy.ts` kontrolü).
-- API, ilgili değişikliklerde (yayın, görünürlük, profil, seçki) web'in `POST /internal/revalidate` ucuna (paylaşılan gizli anahtar) etiket listesi gönderir. Bu uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir.
+- **Tazeleme (Faz 5.7).** Servisler bir içerik olayı bildirir (`apps/api/src/lib/revalidate.ts`, `Revalidator`); olay etikete çevrilir, aynı turdaki etiketler birleştirilip web'in `POST /internal/revalidate` ucuna `Authorization: Bearer REVALIDATE_SECRET` ile gönderilir (3 sn zaman aşımı; hata yalnızca `warn` log'u, isteği bozmaz; `WEB_REVALIDATE_URL`/`REVALIDATE_SECRET` boşsa gönderilmez ve sayfalar 60 sn'de kendiliğinden yenilenir). Uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir; anahtar tanımlı değilse 404, yanlışsa 401, bilinmeyen etiket 400. Web `revalidateTag(tag, { expire: 0 })` kullanır: gizlenen bir eser bir ziyaret daha görünmesin diye eski veri sunulmaz.
+
+  | Olay | Kaynak | Etiketler |
+  |---|---|---|
+  | `artwork` | işlenip hazır olma, künye/görünürlük düzenleme, silme (yalnızca `ready` eserler) | `artwork:{id}`, `profile:{u}`; eser önce ya da sonra public ise + `home`, `gallery`, `search`, `posts` |
+  | `portfolio` | sıralama, blok/sayfa ayarı kaydı | `profile:{u}` |
+  | `artist` | ad/unvan, avatar/kapak, kullanıcı adı (eski + yeni), karşılama adımı, silme isteği/iptali | `profile:{u…}`, `home`, `gallery`, `search`, `posts` |
+
+  Beğeniler etiket tetiklemez (sık; "beğenilen" sırası 60 sn'de tazelenir). `home` etiketi API'nin kendi süreç içi ana sayfa önbelleğini de boşaltır; worker ayrı süreçteyse (`WORKER_INLINE=false`) o önbellek 60 sn'de kendiliğinden yenilenir. Seed web'i bilgilendirmez.
 
 ---
 
@@ -617,8 +625,8 @@ RESEND_API_KEY=
 MAIL_FROM="Tuval <bildirim@example.com>"
 CLUB_REQUIRES_APPROVAL=true
 WORKER_INLINE=true                       # pg-boss worker API ile aynı süreçte (ücretsiz barındırmada tek servis)
-WEB_REVALIDATE_URL=http://localhost:3000/internal/revalidate
-REVALIDATE_SECRET=
+WEB_REVALIDATE_URL=http://localhost:3000/internal/revalidate   # boşsa web'e bildirim gitmez
+REVALIDATE_SECRET=                       # API ve web ortak (≥ 32 karakter): openssl rand -base64 32
 DIGITIZER_URL=http://localhost:8000      # Faz 9
 DIGITIZER_SECRET=
 SENTRY_DSN=

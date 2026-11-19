@@ -1,4 +1,5 @@
 import {
+  CACHE_TAG,
   searchTextQuerySchema,
   SEARCH_QUERY_MAX,
   type SearchArtistsPage,
@@ -18,7 +19,11 @@ export { SEARCH_PATH };
  * are the same for every visitor, so no cookie is sent and they are kept a minute.
  */
 const SEARCH_REVALIDATE_SECONDS = 60;
-const cached = { init: { next: { revalidate: SEARCH_REVALIDATE_SECONDS } } };
+/** Search results go stale with any public change (ROADMAP 5.7). */
+export const SEARCH_TAG = CACHE_TAG.search;
+const cached = {
+  init: { next: { revalidate: SEARCH_REVALIDATE_SECONDS, tags: [SEARCH_TAG] } },
+};
 export const SEARCH_PAGE_SIZE = 24;
 
 /** The tab's name in the URL → the API's result kind, in tab order. */

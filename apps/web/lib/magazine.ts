@@ -1,4 +1,10 @@
-import type { PostDetail, PostsPage, PostSummary, PostType } from '@tuval/shared';
+import {
+  CACHE_TAG,
+  type PostDetail,
+  type PostsPage,
+  type PostSummary,
+  type PostType,
+} from '@tuval/shared';
 import { cache } from 'react';
 
 import { api } from '@/lib/api';
@@ -12,7 +18,7 @@ import { MAGAZINE_PATH } from '@/lib/paths';
  */
 
 /** Cache tag of magazine data; publishing or editing a post expires it (ROADMAP 5.7). */
-export const POSTS_TAG = 'posts';
+export const POSTS_TAG = CACHE_TAG.posts;
 const POSTS_REVALIDATE_SECONDS = 60;
 const cached = { init: { next: { revalidate: POSTS_REVALIDATE_SECONDS, tags: [POSTS_TAG] } } };
 

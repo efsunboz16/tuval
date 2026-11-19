@@ -31,6 +31,7 @@ import { publicAssetUrl } from '../../lib/assets';
 import { AppError } from '../../lib/errors';
 import { assertCan, can } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
+import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { findOwnedArtworkIds, findPortfolioOgKey } from '../artworks/repository';
 import {
@@ -206,6 +207,7 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
 
 export async function updateProfile(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   input: UpdateProfileInput,
   now = new Date(),
@@ -228,6 +230,8 @@ export async function updateProfile(
     return profile;
   });
 
+  // Name and title appear wherever the artist does: labels on every list.
+  revalidator.notify({ type: 'artist', usernames: [updated.username] });
   return toOwnProfile(updated, now);
 }
 
@@ -282,6 +286,7 @@ export async function checkUsername(
 
 export async function changeUsername(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   username: string,
   now = new Date(),
@@ -289,7 +294,12 @@ export async function changeUsername(
   assertCan(actor, 'username.change', { type: 'profile', ownerId: actor.userId });
 
   const current = await ensureProfile(db, { userId: actor.userId, name: actor.name });
-  return toOwnProfile(await applyUsername(db, current, username, now), now);
+  const renamed = await applyUsername(db, current, username, now);
+  if (renamed.username !== current.username) {
+    // Every link to the artist changes, and the old address stops answering.
+    revalidator.notify({ type: 'artist', usernames: [current.username, renamed.username] });
+  }
+  return toOwnProfile(renamed, now);
 }
 
 /** Renames under the spacing rule. Keeping the current username is always allowed. */
@@ -333,6 +343,7 @@ async function applyUsername(
  */
 export async function completeOnboarding(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   input: OnboardingInput,
   now = new Date(),
@@ -349,7 +360,7 @@ export async function completeOnboarding(
     throw new AppError('CONSENTS_REQUIRED', 'Terms and privacy notice must be accepted');
   }
 
-  await db.transaction(async (tx) => {
+  const renamed = await db.transaction(async (tx) => {
     const renamed = await applyUsername(tx, current, input.username, now);
     await updateProfileByUserId(tx, actor.userId, {
       ...(input.title !== undefined ? { title: input.title } : {}),
@@ -370,8 +381,14 @@ export async function completeOnboarding(
     if (newConsents) {
       await insertConsents(tx, actor.userId, consentTypesFor(newConsents), CONSENT_VERSION);
     }
+    return renamed;
   });
 
+  // The portfolio may have just been published, and the username may be new.
+  revalidator.notify({
+    type: 'artist',
+    usernames: [...new Set([current.username, renamed.username])],
+  });
   return getMe(db, actor, now);
 }
 
@@ -445,6 +462,7 @@ export async function getMyPortfolio(db: Db, actor: Actor): Promise<OwnPortfolio
  */
 export async function saveMyPortfolio(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   data: PortfolioData,
 ): Promise<OwnPortfolio> {
@@ -467,11 +485,12 @@ export async function saveMyPortfolio(
     );
   }
 
-  await ensureProfile(db, { userId: actor.userId, name: actor.name });
+  const profile = await ensureProfile(db, { userId: actor.userId, name: actor.name });
   await updatePortfolioByUserId(db, actor.userId, {
     data,
     schemaVersion: PORTFOLIO_SCHEMA_VERSION,
   });
+  revalidator.notify({ type: 'portfolio', username: profile.username });
   return ownPortfolio(await findPortfolio(db, actor.userId));
 }
 
@@ -495,6 +514,7 @@ function deletionState(status: Actor['status'], requestedAt: Date | null): Accou
  */
 export async function requestAccountDeletion(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   input: AccountDeletionRequest,
   now = new Date(),
@@ -510,12 +530,20 @@ export async function requestAccountDeletion(
   }
 
   await setAccountDeletion(db, actor.userId, now);
+  // Hidden at once: the portfolio, its works, and the artist in every list.
+  revalidator.notify({ type: 'artist', usernames: [profile.username] });
   return deletionState('pending_deletion', now);
 }
 
 /** POST /me/delete/cancel: back to an ordinary, visible account. */
-export async function cancelAccountDeletion(db: Db, actor: Actor): Promise<AccountDeletionState> {
+export async function cancelAccountDeletion(
+  db: Db,
+  revalidator: Revalidator,
+  actor: Actor,
+): Promise<AccountDeletionState> {
   assertCan(actor, 'account.restore', { type: 'profile', ownerId: actor.userId });
   await setAccountDeletion(db, actor.userId, null);
+  const profile = await findProfileByUserId(db, actor.userId);
+  if (profile) revalidator.notify({ type: 'artist', usernames: [profile.username] });
   return deletionState('active', null);
 }

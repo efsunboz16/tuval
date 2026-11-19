@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { consents, portfolios, profiles, user } from '../../db/schema';
 import type { Actor } from '../../lib/session';
 import { buildTestApp, TEST_APP_URL, testActor } from '../../test/app';
+import { createMemoryRevalidator } from '../../lib/revalidate';
 import { useTestDb } from '../../test/db';
 import { changeUsername, ensureProfile } from './service';
 
@@ -353,14 +354,21 @@ describe('/api/v1/me', () => {
     it('allows another change once 30 days have passed', async () => {
       const actor = await createActor();
       const start = new Date('2026-01-01T00:00:00Z');
-      await changeUsername(testDb.db, actor, 'efsun', start);
+      await changeUsername(testDb.db, createMemoryRevalidator(), actor, 'efsun', start);
 
       await expect(
-        changeUsername(testDb.db, actor, 'efsun.y', new Date(start.getTime() + 30 * DAY_MS - 1000)),
+        changeUsername(
+          testDb.db,
+          createMemoryRevalidator(),
+          actor,
+          'efsun.y',
+          new Date(start.getTime() + 30 * DAY_MS - 1000),
+        ),
       ).rejects.toMatchObject({ code: 'USERNAME_CHANGE_TOO_SOON' });
 
       const later = await changeUsername(
         testDb.db,
+        createMemoryRevalidator(),
         actor,
         'efsun.y',
         new Date(start.getTime() + 30 * DAY_MS),

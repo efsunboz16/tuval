@@ -7,6 +7,7 @@ import { env } from './env';
 import { startBoss } from './jobs/boss';
 import { startWorker } from './jobs/worker';
 import { createPgBossQueue } from './lib/jobs';
+import { createRevalidator } from './lib/revalidate';
 import { createSmtpMailer } from './lib/mailer';
 import { createRuntime } from './runtime';
 
@@ -36,10 +37,15 @@ if (!env.GOOGLE_CLIENT_SECRET) {
 }
 
 // The API always sends jobs; it also works them when WORKER_INLINE is on (the default).
+const revalidator = createRevalidator({
+  url: env.WEB_REVALIDATE_URL,
+  secret: env.REVALIDATE_SECRET,
+  logger,
+});
 const boss = await startBoss({ connectionString: env.DATABASE_URL, logger });
 const jobs = createPgBossQueue(boss);
 if (env.WORKER_INLINE) {
-  await startWorker(boss, { db, storage, jobs, logger });
+  await startWorker(boss, { db, storage, jobs, logger, revalidator });
 } else {
   logger.info('WORKER_INLINE=false: jobs are worked by a separate process (pnpm start:worker)');
 }
@@ -53,6 +59,7 @@ const app = createApp({
   db,
   storage,
   jobs,
+  revalidator,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

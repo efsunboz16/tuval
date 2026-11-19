@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+
+import { artworkCacheTag, profileCacheTag, revalidateRequestSchema } from './cache-tags';
+
+const ID = '019a8f2e-7c3b-7d4a-9e1f-2b3c4d5e6f70';
+
+describe('revalidateRequestSchema', () => {
+  it('accepts the tags the web caches under', () => {
+    const tags = [
+      'home',
+      'gallery',
+      'posts',
+      'search',
+      artworkCacheTag(ID),
+      profileCacheTag('efsun.y'),
+    ];
+    expect(revalidateRequestSchema.parse({ tags })).toEqual({ tags });
+  });
+
+  it.each([
+    ['no tags', []],
+    ['an unknown tag', ['everything']],
+    ['a malformed artwork tag', ['artwork:1']],
+    ['a profile tag that is not a username', ['profile:Efsun Y']],
+    ['too many tags', Array.from({ length: 51 }, () => 'home')],
+  ])('refuses %s', (_, tags) => {
+    expect(revalidateRequestSchema.safeParse({ tags }).success).toBe(false);
+  });
+});

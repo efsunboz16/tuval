@@ -1,5 +1,5 @@
 import { Scalar } from '@scalar/hono-api-reference';
-import { BRAND } from '@tuval/shared';
+import { BRAND, CACHE_TAG } from '@tuval/shared';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
@@ -8,12 +8,14 @@ import type { Db } from './db/client';
 import { handleError, handleNotFound } from './lib/errors';
 import type { JobQueue } from './lib/jobs';
 import { requestLogger, type Logger } from './lib/logger';
+import type { Revalidator } from './lib/revalidate';
 import { createRouter } from './lib/router';
 import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
 import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
+import { buildHome, createHomeCache } from './modules/home/service';
 import { createPostRoutes } from './modules/posts/route';
 import { createSearchRoutes } from './modules/search/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
@@ -26,6 +28,8 @@ export interface AppDeps extends HealthDeps {
   db: Db;
   storage: Storage;
   jobs: JobQueue;
+  /** Tells the web which cached pages a change made stale (ROADMAP 5.7). */
+  revalidator: Revalidator;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
 }
@@ -39,8 +43,15 @@ export function createApp({
   db,
   storage,
   jobs,
+  revalidator,
 }: AppDeps) {
   const app = createRouter();
+
+  // The home page's own one-minute cache goes stale with the web's `home` tag.
+  const home = createHomeCache((now) => buildHome(db, storage, now));
+  revalidator.onTags((tags) => {
+    if (tags.includes(CACHE_TAG.home)) home.invalidate();
+  });
 
   app.use(requestId());
   app.use(requestLogger(logger));
@@ -87,12 +98,12 @@ export function createApp({
   // Routes are chained so their types flow into `AppType` for the typed client.
   return app
     .route('/api/v1/health', createHealthRoutes({ pingDb }))
-    .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage }))
-    .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
-    .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
+    .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage, revalidator }))
+    .route('/api/v1/me', createMeRoutes({ db, getSession, storage, revalidator }))
+    .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs, revalidator }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
     .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
-    .route('/api/v1/home', createHomeRoutes({ db, storage }))
+    .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }
 

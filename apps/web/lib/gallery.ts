@@ -1,10 +1,10 @@
-import type { GalleryPage } from '@tuval/shared';
+import { CACHE_TAG, type GalleryPage } from '@tuval/shared';
 
 import { api } from '@/lib/api';
 import { apiSort, type ExploreFilters } from '@/lib/explore';
 
 /** Cache tag of gallery pages; events that change the gallery expire it (ROADMAP 5.7). */
-export const GALLERY_TAG = 'gallery';
+export const GALLERY_TAG = CACHE_TAG.gallery;
 /** Kept a minute, as the API allows. */
 const GALLERY_REVALIDATE_SECONDS = 60;
 /** Works per page: divisible by 2, 3 and 4, so grid rows close at every page break. */

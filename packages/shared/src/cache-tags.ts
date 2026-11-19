@@ -1,0 +1,42 @@
+import { z } from 'zod';
+
+import { USERNAME_PATTERN } from './username';
+
+/**
+ * Cache tags (ARCHITECTURE.md §8.8, ROADMAP 5.7): the web keeps API data under these, and
+ * the API names them when telling the web what changed (`POST /internal/revalidate`).
+ */
+export const CACHE_TAG = {
+  home: 'home',
+  gallery: 'gallery',
+  posts: 'posts',
+  search: 'search',
+} as const;
+
+export const artworkCacheTag = (id: string) => `artwork:${id}`;
+export const profileCacheTag = (username: string) => `profile:${username}`;
+
+/** The web's revalidation endpoint; not under /api, which is proxied to the API. */
+export const REVALIDATE_PATH = '/internal/revalidate';
+export const REVALIDATE_TAGS_MAX = 50;
+
+const FIXED: readonly string[] = Object.values(CACHE_TAG);
+const ARTWORK = /^artwork:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A tag the web knows: one of CACHE_TAG, `artwork:{uuid}` or `profile:{username}`. */
+export const cacheTagSchema = z
+  .string()
+  .max(64)
+  .refine(
+    (tag) =>
+      FIXED.includes(tag) ||
+      ARTWORK.test(tag) ||
+      (tag.startsWith('profile:') && USERNAME_PATTERN.test(tag.slice('profile:'.length))),
+    'Unknown cache tag',
+  );
+
+/** Body of POST /internal/revalidate. */
+export const revalidateRequestSchema = z.object({
+  tags: z.array(cacheTagSchema).min(1).max(REVALIDATE_TAGS_MAX),
+});
+export type RevalidateRequest = z.infer<typeof revalidateRequestSchema>;

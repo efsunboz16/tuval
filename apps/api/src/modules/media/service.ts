@@ -11,6 +11,7 @@ import {
 import type { Db } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import { assertCan } from '../../lib/permissions';
+import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { IMMUTABLE_CACHE, type Storage } from '../../lib/storage';
 import { avatarKey, coverKey, parseUploadKey, sha8, uploadKey } from '../../lib/storage-keys';
@@ -74,6 +75,7 @@ export async function createUploadUrl(
 export async function completeUpload(
   db: Db,
   storage: Storage,
+  revalidator: Revalidator,
   actor: Actor,
   input: MediaCompleteInput,
   now = new Date(),
@@ -122,6 +124,8 @@ export async function completeUpload(
     const updated = await updateProfileByUserId(db, actor.userId, { [field]: publicKey });
 
     if (previous && previous !== publicKey) await storage.delete('public', previous);
+    // The avatar shows wherever the artist is listed (search, cards).
+    revalidator.notify({ type: 'artist', usernames: [updated.username] });
     return toOwnProfile(updated, now);
   } finally {
     // An upload is single-use, whether it was accepted or not.

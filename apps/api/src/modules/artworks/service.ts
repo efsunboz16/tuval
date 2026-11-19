@@ -29,12 +29,13 @@ import type { Db } from '../../db/client';
 import { publicAssetUrl } from '../../lib/assets';
 import { AppError } from '../../lib/errors';
 import type { JobQueue } from '../../lib/jobs';
+import type { Revalidator } from '../../lib/revalidate';
 import { assertCan, can, type ArtworkResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
 import { uploadKey } from '../../lib/storage-keys';
 import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
-import { findProfileForViewing } from '../profiles/repository';
+import { findProfileByUserId, findProfileForViewing } from '../profiles/repository';
 import { ensureProfile } from '../profiles/service';
 import {
   findArtworkById,
@@ -363,6 +364,7 @@ export async function updateArtwork(
   db: Db,
   storage: Storage,
   jobs: JobQueue,
+  revalidator: Revalidator,
   actor: Actor,
   id: string,
   input: ArtworkUpdateInput,
@@ -412,13 +414,40 @@ export async function updateArtwork(
     await jobs.send('artwork.move-assets', { artworkId: artwork.id });
   }
 
+  // Only what others can see: a work still processing appears when the job finishes.
+  if (artwork.status === 'ready') {
+    await reportArtwork(db, revalidator, updated, isPublic(artwork) || isPublic(updated));
+  }
   return ownView(db, storage, updated);
+}
+
+const isPublic = (artwork: Pick<Artwork, 'visibility'>) => artwork.visibility === 'public';
+
+/**
+ * Tells the web a work changed (ROADMAP 5.7): its page and its artist's, and the public
+ * lists when it is (or was) in the public gallery. Also used when processing finishes.
+ */
+export async function reportArtwork(
+  db: Db,
+  revalidator: Revalidator,
+  artwork: Pick<Artwork, 'id' | 'ownerId' | 'visibility'>,
+  inGallery = isPublic(artwork),
+): Promise<void> {
+  const owner = await findProfileByUserId(db, artwork.ownerId);
+  if (!owner) return;
+  revalidator.notify({
+    type: 'artwork',
+    artworkId: artwork.id,
+    username: owner.username,
+    inGallery,
+  });
 }
 
 /** DELETE /artworks/:id: soft delete now, files later (a job). */
 export async function deleteArtwork(
   db: Db,
   jobs: JobQueue,
+  revalidator: Revalidator,
   actor: Actor,
   id: string,
   now = new Date(),
@@ -427,11 +456,15 @@ export async function deleteArtwork(
   assertCan(actor, 'artwork.delete', resourceOf(artwork));
   await updateArtworkById(db, artwork.id, { deletedAt: now });
   await jobs.send('artwork.delete-assets', { artworkId: artwork.id });
+  if (artwork.status === 'ready') {
+    await reportArtwork(db, revalidator, artwork, isPublic(artwork));
+  }
 }
 
 /** PUT /me/artworks/order: new positions for the moved works; all must be the actor's. */
 export async function reorderArtworks(
   db: Db,
+  revalidator: Revalidator,
   actor: Actor,
   items: ArtworkOrderInput,
 ): Promise<void> {
@@ -449,6 +482,8 @@ export async function reorderArtworks(
   }
 
   await updatePositions(db, actor.userId, items);
+  const profile = await findProfileByUserId(db, actor.userId);
+  if (profile) revalidator.notify({ type: 'portfolio', username: profile.username });
 }
 
 /** POST / DELETE /artworks/:id/like. Repeating either is harmless. */

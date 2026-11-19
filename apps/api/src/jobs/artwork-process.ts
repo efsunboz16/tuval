@@ -15,6 +15,7 @@ import {
   type Artwork,
   type NewArtworkAsset,
 } from '../modules/artworks/repository';
+import { reportArtwork } from '../modules/artworks/service';
 import {
   PIPELINE_VERSION,
   renderArtwork,
@@ -169,6 +170,9 @@ async function run(deps: JobDeps, artwork: Artwork): Promise<void> {
     logger.info({ artworkId: artwork.id, reason: outcome.reason }, 'artwork.process: discarded');
     return;
   }
+
+  // The work is ready: its artist's page shows it now, and public lists if it is public.
+  await reportArtwork(db, deps.revalidator, outcome.artwork);
 
   // Visibility may have changed while processing; the update did not move anything then.
   if (variantBucket(outcome.artwork) !== bucket) {
