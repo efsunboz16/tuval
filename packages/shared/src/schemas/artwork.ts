@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { isPosition, POSITION_MAX_LENGTH } from '../position';
-import { paginatedSchema } from './common';
+import { paginatedSchema, paginationQuerySchema } from './common';
 
 /** Techniques (ARCHITECTURE.md §5.4). Display names live in the apps' i18n files. */
 export const MEDIUMS = [
@@ -275,3 +275,23 @@ export type ArtworkLike = z.infer<typeof artworkLikeSchema>;
 /** GET /me/artworks: the owner's works in portfolio order, whatever their visibility or state. */
 export const ownArtworksPageSchema = paginatedSchema(ownArtworkSchema);
 export type OwnArtworksPage = z.infer<typeof ownArtworksPageSchema>;
+
+// ---------------------------------------------------------------------------
+// Public gallery (ROADMAP 5.4, ARCHITECTURE.md §7: GET /artworks)
+
+/** How the gallery is ordered: newest first, most liked first, or the editors' choices only. */
+export const GALLERY_SORTS = ['recent', 'popular', 'featured'] as const;
+export type GallerySort = (typeof GALLERY_SORTS)[number];
+
+/** GET /artworks query: `?medium=&tag=&sort=&cursor=&limit=`. */
+export const galleryQuerySchema = paginationQuerySchema.extend({
+  medium: z.enum(MEDIUMS).optional(),
+  /** Folded like stored tags, so `?tag=İzmir` finds works tagged "izmir". */
+  tag: artworkTagSchema.optional(),
+  sort: z.enum(GALLERY_SORTS).default('recent'),
+});
+export type GalleryQuery = z.infer<typeof galleryQuerySchema>;
+
+/** GET /artworks: a page of the public gallery. */
+export const galleryPageSchema = paginatedSchema(artworkSummarySchema);
+export type GalleryPage = z.infer<typeof galleryPageSchema>;

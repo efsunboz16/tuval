@@ -7,6 +7,8 @@ import {
   artworkOrderSchema,
   artworkUpdateSchema,
   errorBodySchema,
+  galleryPageSchema,
+  galleryQuerySchema,
   ownArtworkSchema,
   ownArtworksPageSchema,
   paginationQuerySchema,
@@ -26,6 +28,7 @@ import {
   deleteArtwork,
   getArtwork,
   getOwnArtwork,
+  listGallery,
   listMyArtworks,
   reorderArtworks,
   setArtworkLike,
@@ -101,6 +104,21 @@ const unlikeRoute = createRoute({
   responses: { 200: json(artworkLikeSchema, 'Not liked'), 404: notFound, ...errorResponses },
 });
 
+const galleryRoute = createRoute({
+  method: 'get',
+  path: '/',
+  tags: ['Artworks'],
+  summary: 'The public gallery: filter by technique and tag, newest, most liked or chosen',
+  request: { query: galleryQuerySchema },
+  responses: {
+    200: json(galleryPageSchema, 'A page of the gallery, the same for every viewer'),
+    400: errorResponses[400],
+  },
+});
+
+/** The gallery may be a minute old, as the home page is (ARCHITECTURE.md §8.8). */
+const GALLERY_MAX_AGE_SECONDS = 60;
+
 const detailRoute = createRoute({
   method: 'get',
   path: '/{id}',
@@ -141,6 +159,11 @@ export function createArtworkRoutes({ db, getSession, storage, jobs }: ArtworkRo
   router.on(['POST', 'DELETE'], '/:id/*', writeLimit);
 
   return router
+    .openapi(galleryRoute, async (c) => {
+      // The same for everyone: shared caches may keep it a minute.
+      c.header('Cache-Control', `public, max-age=${GALLERY_MAX_AGE_SECONDS}`);
+      return c.json(await listGallery(db, storage, c.req.valid('query')), 200);
+    })
     .openapi(draftRoute, async (c) =>
       c.json(await createArtworkDraft(db, storage, c.get('actor'), c.req.valid('json')), 201),
     )

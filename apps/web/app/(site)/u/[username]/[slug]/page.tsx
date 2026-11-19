@@ -14,6 +14,7 @@ import { WallSurface } from '@/components/shell/wall-surface';
 import { Badge } from '@/components/ui/badge';
 import { loadArtwork } from '@/lib/artwork';
 import { getArtworkText } from '@/lib/artwork-text';
+import { tagHref } from '@/lib/explore';
 import { artworkPath, portfolioPath, signInPathFor } from '@/lib/paths';
 import { loadPortfolioArtworks } from '@/lib/portfolio';
 import { getSession } from '@/lib/session';
@@ -161,7 +162,9 @@ export default async function ArtworkPage(props: Params) {
                 <ul className="flex flex-wrap gap-2">
                   {artwork.tags.map((tag) => (
                     <li key={tag}>
-                      <Badge variant="outline">{tag}</Badge>
+                      <Badge asChild variant="outline">
+                        <Link href={tagHref(tag)}>{tag}</Link>
+                      </Badge>
                     </li>
                   ))}
                 </ul>

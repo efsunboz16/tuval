@@ -26,7 +26,16 @@ async function expectNoViolations(page: Page) {
   expect(summary, `axe violations on ${page.url()}`).toEqual([]);
 }
 
-const PUBLIC_PAGES = ['/', '/giris', '/kayit', '/sifre-sifirla', '/kvkk', '/kullanim-sartlari'];
+const PUBLIC_PAGES = [
+  '/',
+  '/kesfet',
+  '/kesfet?gorunum=izgara',
+  '/giris',
+  '/kayit',
+  '/sifre-sifirla',
+  '/kvkk',
+  '/kullanim-sartlari',
+];
 
 for (const path of PUBLIC_PAGES) {
   test(`${path} has no accessibility violations`, async ({ page }) => {

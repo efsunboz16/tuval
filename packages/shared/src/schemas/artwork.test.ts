@@ -5,6 +5,7 @@ import {
   artworkOrderSchema,
   artworkTagsSchema,
   artworkUpdateSchema,
+  galleryQuerySchema,
 } from './artwork';
 
 const file = { mime: 'image/jpeg', bytes: 1000, width: 3000, height: 4000, sha256: 'a'.repeat(64) };
@@ -69,5 +70,23 @@ describe('artwork schemas', () => {
     expect(artworkOrderSchema.safeParse([{ artworkId: id, position: 'a0' }]).success).toBe(true);
     expect(artworkOrderSchema.safeParse([{ artworkId: id, position: 'a 0' }]).success).toBe(false);
     expect(artworkOrderSchema.safeParse([]).success).toBe(false);
+  });
+});
+
+describe('galleryQuerySchema', () => {
+  it('defaults to the newest works and folds the tag', () => {
+    expect(galleryQuerySchema.parse({})).toEqual({ limit: 24, sort: 'recent' });
+    expect(
+      galleryQuerySchema.parse({ tag: ' İzmir ', medium: 'suluboya', sort: 'popular' }),
+    ).toEqual({ limit: 24, tag: 'izmir', medium: 'suluboya', sort: 'popular' });
+  });
+
+  it.each([
+    ['an unknown technique', { medium: 'yagliboya' }],
+    ['an unknown order', { sort: 'oldest' }],
+    ['an empty tag', { tag: '  ' }],
+    ['a tag that is too long', { tag: 'x'.repeat(33) }],
+  ])('refuses %s', (_, query) => {
+    expect(galleryQuerySchema.safeParse(query).success).toBe(false);
   });
 });

@@ -25,6 +25,40 @@
       "title": "Yeni sanatçılar"
     }
   },
+  "explore": {
+    "title": "Keşfet",
+    "intro": "Herkese açık galerideki eserler. Tekniğe göre filtrele, sırala, duvarı salon ya da ızgara düzeninde gez.",
+    "metaDescription": "Sanatçıların herkese açık galerisi: tekniğe ve etikete göre eser keşfet.",
+    "metaDescriptionFiltered": "{filter} eserleri: sanatçıların herkese açık galerisinde.",
+    "filters": "Filtreler",
+    "sort": {
+      "label": "Sıralama",
+      "yeni": "En yeni",
+      "begenilen": "En çok beğenilen",
+      "secki": "Seçki"
+    },
+    "medium": {
+      "label": "Teknik",
+      "all": "Tüm teknikler"
+    },
+    "tag": {
+      "active": "Etiket: {tag}",
+      "remove": "“{tag}” etiketini kaldır"
+    },
+    "view": {
+      "label": "Asma düzeni",
+      "salon": "Salon",
+      "izgara": "Izgara"
+    },
+    "works": "Eserler",
+    "more": "Daha fazla göster",
+    "loading": "Eserler asılıyor…",
+    "loaded": "{count} eser daha asıldı.",
+    "loadFailed": "Eserler yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "empty": "Bu filtrelere uyan eser yok.",
+    "emptyGallery": "Galeride henüz eser yok. Herkese açık ilk eserler burada asılacak.",
+    "clear": "Filtreleri temizle"
+  },
   "post": {
     "type": {
       "news": "Haber",

@@ -1,59 +1,10 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
-import { artworks, portfolios, profiles, user } from '../../db/schema';
-import type { Artwork } from '../artworks/repository';
-
-/** A public work with the artist a wall label names. */
-export interface PublicWork {
-  artwork: Artwork;
-  artist: { username: string; firstName: string; lastName: string };
-  artistTitle: string | null;
-}
+import { artworks, portfolios, user } from '../../db/schema';
+import { inPublicGallery, publicWorks, toWork, type PublicWork } from '../artworks/public-works';
 
 const DAY_MS = 86_400_000;
-
-/**
- * In the public gallery: public, ready, not deleted, and the artist's portfolio is
- * published and their account active (ARCHITECTURE.md §5.4).
- */
-const inPublicGallery = and(
-  eq(artworks.status, 'ready'),
-  eq(artworks.visibility, 'public'),
-  isNull(artworks.deletedAt),
-  eq(user.status, 'active'),
-  eq(portfolios.status, 'published'),
-);
-
-function publicWorks(db: Db) {
-  return db
-    .select({
-      artwork: artworks,
-      username: profiles.username,
-      firstName: profiles.firstName,
-      lastName: profiles.lastName,
-      artistTitle: profiles.title,
-    })
-    .from(artworks)
-    .innerJoin(user, eq(user.id, artworks.ownerId))
-    .innerJoin(profiles, eq(profiles.userId, artworks.ownerId))
-    .innerJoin(portfolios, eq(portfolios.userId, artworks.ownerId))
-    .$dynamic();
-}
-
-function toWork(row: {
-  artwork: Artwork;
-  username: string;
-  firstName: string;
-  lastName: string;
-  artistTitle: string | null;
-}): PublicWork {
-  return {
-    artwork: row.artwork,
-    artist: { username: row.username, firstName: row.firstName, lastName: row.lastName },
-    artistTitle: row.artistTitle,
-  };
-}
 
 /** Chosen by an editor in the last `days` days, newest choice first. */
 export async function listFeaturedWorks(

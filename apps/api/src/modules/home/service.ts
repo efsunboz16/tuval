@@ -2,9 +2,10 @@ import type { Home, NewArtist } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
 import type { Storage } from '../../lib/storage';
+import type { PublicWork } from '../artworks/public-works';
 import { toSummaries } from '../artworks/service';
 import { getMagazineFront } from '../posts/service';
-import { listFeaturedWorks, listNewArtists, listRecentWorks, type PublicWork } from './repository';
+import { listFeaturedWorks, listNewArtists, listRecentWorks } from './repository';
 import {
   selectWall,
   wallDay,

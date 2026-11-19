@@ -16,6 +16,8 @@ import {
   type ArtworkSummary,
   type ArtworkUpdateInput,
   type ArtworkVisibility,
+  type GalleryPage,
+  type GalleryQuery,
   type OwnArtwork,
   type OwnArtworksPage,
   type PaginationQuery,
@@ -56,6 +58,7 @@ import {
   type NewArtwork,
   type PortfolioCursor,
 } from './repository';
+import { listGalleryWorks, type GalleryCursor } from './public-works';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -666,5 +669,75 @@ export async function listMyArtworks(
       rows.length > query.limit && last
         ? encodeCursor({ position: last.position, id: last.id })
         : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Public gallery (ROADMAP 5.4)
+
+function encodeGalleryCursor(cursor: GalleryCursor): string {
+  const key =
+    cursor.sort === 'recent'
+      ? [cursor.sort, cursor.publishedAt, cursor.id]
+      : cursor.sort === 'popular'
+        ? [cursor.sort, cursor.likeCount, cursor.publishedAt, cursor.id]
+        : [cursor.sort, cursor.featuredAt, cursor.id];
+  return Buffer.from(JSON.stringify(key)).toString('base64url');
+}
+
+const cursorTime = z
+  .string()
+  .max(40)
+  .refine((value) => !Number.isNaN(Date.parse(value)));
+const galleryCursorSchema = z.union([
+  z.tuple([z.literal('recent'), cursorTime, z.uuid()]),
+  z.tuple([z.literal('popular'), z.number().int().min(0), cursorTime, z.uuid()]),
+  z.tuple([z.literal('featured'), cursorTime, z.uuid()]),
+]);
+
+/** A cursor this endpoint did not make reads as "start over"; it never errors. */
+function decodeGalleryCursor(value: string | undefined): GalleryCursor | null {
+  if (!value) return null;
+  try {
+    const parsed = galleryCursorSchema.safeParse(
+      JSON.parse(Buffer.from(value, 'base64url').toString('utf8')),
+    );
+    if (!parsed.success) return null;
+    const key = parsed.data;
+    switch (key[0]) {
+      case 'recent':
+        return { sort: key[0], publishedAt: key[1], id: key[2] };
+      case 'popular':
+        return { sort: key[0], likeCount: key[1], publishedAt: key[2], id: key[3] };
+      case 'featured':
+        return { sort: key[0], featuredAt: key[1], id: key[2] };
+    }
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * GET /artworks: the public gallery, the same for every viewer. What it shows is the
+ * public gallery rule itself (`inPublicGallery`), as on the home wall.
+ */
+export async function listGallery(
+  db: Db,
+  storage: Storage,
+  query: GalleryQuery,
+): Promise<GalleryPage> {
+  const rows = await listGalleryWorks(db, {
+    sort: query.sort,
+    medium: query.medium,
+    tag: query.tag,
+    after: decodeGalleryCursor(query.cursor),
+    limit: query.limit + 1,
+  });
+  const page = rows.slice(0, query.limit);
+  const items = await toSummaries(db, storage, page);
+  const last = page.at(-1);
+  return {
+    items,
+    nextCursor: rows.length > query.limit && last ? encodeGalleryCursor(last.cursor) : null,
   };
 }
