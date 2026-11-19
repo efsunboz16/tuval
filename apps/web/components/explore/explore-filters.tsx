@@ -4,14 +4,11 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { Badge } from '@/components/ui/badge';
+import { LinkTabs } from '@/components/ui/link-tabs';
 import { EXPLORE_VIEWS, exploreHref, SORT_PARAMS, type ExploreFilters } from '@/lib/explore';
 import { cn } from '@/lib/utils';
 
 import { MediumSelect } from './medium-select';
-
-/** Same look as the Tabs component (DESIGN.md §6), as links: the state lives in the URL. */
-const tabClass =
-  'relative -mb-px inline-flex h-11 shrink-0 items-center border-b-[3px] border-transparent px-0.5 type-label whitespace-nowrap text-muted-foreground transition-colors duration-(--duration-quick) ease-standard hover:text-foreground focus-visible:focus-ring aria-[current=page]:border-kadmiyum aria-[current=page]:text-foreground';
 
 const ALL = 'tumu';
 
@@ -36,22 +33,14 @@ export async function ExploreFilters({ filters }: { filters: ExploreFilters }) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <nav aria-label={t('sort.label')} className="border-b border-border">
-          <ul className="flex items-end gap-6 overflow-x-auto [scrollbar-width:none]">
-            {SORT_PARAMS.map((sort) => (
-              <li key={sort}>
-                <Link
-                  href={exploreHref({ ...filters, sort })}
-                  aria-current={filters.sort === sort ? 'page' : undefined}
-                  className={tabClass}
-                  scroll={false}
-                >
-                  {t(`sort.${sort}`)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <LinkTabs
+          label={t('sort.label')}
+          items={SORT_PARAMS.map((sort) => ({
+            href: exploreHref({ ...filters, sort }),
+            label: t(`sort.${sort}`),
+            current: filters.sort === sort,
+          }))}
+        />
 
         <div className="flex items-center gap-4">
           <MediumSelect

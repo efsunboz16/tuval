@@ -10,6 +10,7 @@ import type { Db } from '../../db/client';
 import { errorResponses, json } from '../../lib/openapi';
 import { createRouter } from '../../lib/router';
 import type { GetSession } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
 import { getPost, listPosts } from './service';
 
 const feedRoute = createRoute({
@@ -39,10 +40,11 @@ const detailRoute = createRoute({
 export interface PostRouteDeps {
   db: Db;
   getSession: GetSession;
+  storage: Storage;
 }
 
 /** /api/v1/posts. Reading only; writing arrives with clubs (ROADMAP 6.5). */
-export function createPostRoutes({ db, getSession }: PostRouteDeps) {
+export function createPostRoutes({ db, getSession, storage }: PostRouteDeps) {
   return createRouter()
     .openapi(feedRoute, async (c) => {
       const actor = await getSession(c.req.raw.headers);
@@ -50,6 +52,6 @@ export function createPostRoutes({ db, getSession }: PostRouteDeps) {
     })
     .openapi(detailRoute, async (c) => {
       const actor = await getSession(c.req.raw.headers);
-      return c.json(await getPost(db, actor, c.req.valid('param').slug), 200);
+      return c.json(await getPost(db, storage, actor, c.req.valid('param').slug), 200);
     });
 }

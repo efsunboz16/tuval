@@ -43,5 +43,11 @@ export function artworkPath(username: string, slug: string): string {
 
 /** A magazine post (ROADMAP 5.5): /magazin/readable-slug-k3f9. */
 export function postPath(slug: string): string {
-  return `/magazin/${slug}`;
+  return `${MAGAZINE_PATH}/${slug}`;
 }
+
+/** The query parameter of a list's plain link to its next page, without the script (LoadMore). */
+export const CONTINUE_PARAM = 'devam';
+
+/** The magazine (ROADMAP 5.5). */
+export const MAGAZINE_PATH = '/magazin';

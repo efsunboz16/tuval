@@ -1,7 +1,13 @@
-import type { ArtworkDetail, ArtworkSummary, PublicProfile } from '@tuval/shared';
+import {
+  BRAND,
+  type ArtworkDetail,
+  type ArtworkSummary,
+  type PostDetail,
+  type PublicProfile,
+} from '@tuval/shared';
 
 import type { ArtworkText } from '@/lib/artwork-text';
-import { artworkPath, portfolioPath } from '@/lib/paths';
+import { artworkPath, portfolioPath, postPath } from '@/lib/paths';
 import { absoluteUrl } from '@/lib/site';
 
 /**
@@ -73,5 +79,29 @@ export function artworkJsonLd(artwork: ArtworkDetail, text: ArtworkText) {
       name: text.artistName(artwork),
       url: absoluteUrl(portfolioPath(username)),
     },
+  };
+}
+
+/** schema.org data for a magazine post: an `Article` by its club or the platform. */
+export function postJsonLd(post: PostDetail) {
+  const author = post.club
+    ? { '@type': 'Organization', name: post.club.name }
+    : post.author
+      ? {
+          '@type': 'Person',
+          name: `${post.author.firstName} ${post.author.lastName}`.trim(),
+          url: absoluteUrl(portfolioPath(post.author.username)),
+        }
+      : { '@type': 'Organization', name: BRAND.name };
+  return {
+    '@context': 'https://schema.org',
+    '@type': post.type === 'news' ? 'NewsArticle' : 'Article',
+    headline: post.title,
+    url: absoluteUrl(postPath(post.slug)),
+    datePublished: post.publishedAt,
+    author,
+    publisher: { '@type': 'Organization', name: BRAND.name },
+    ...(post.excerpt ? { description: post.excerpt } : {}),
+    ...(post.coverUrl ? { image: post.coverUrl } : {}),
   };
 }

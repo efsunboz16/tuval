@@ -7,9 +7,6 @@ import { artworkTagSchema, MEDIUMS, type GallerySort, type Medium } from '@tuval
  */
 export const EXPLORE_PATH = '/kesfet';
 
-/** The query parameter of the plain link to the next page (without the script). */
-export const CONTINUE_PARAM = 'devam';
-
 export const EXPLORE_VIEWS = ['salon', 'izgara'] as const;
 export type ExploreView = (typeof EXPLORE_VIEWS)[number];
 

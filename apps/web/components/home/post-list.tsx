@@ -1,26 +1,8 @@
 import { POST_COVER_SIZE, type PostSummary } from '@tuval/shared';
 import Link from 'next/link';
-import { getFormatter, getTranslations } from 'next-intl/server';
 
-import { Badge } from '@/components/ui/badge';
+import { PostMeta } from '@/components/magazine/post-meta';
 import { postPath } from '@/lib/paths';
-
-/** Date and type of a post: the type badge sits beside the date, never over the title (§3.2). */
-async function PostMeta({ post }: { post: PostSummary }) {
-  const format = await getFormatter();
-  const t = await getTranslations('post.type');
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <time dateTime={post.publishedAt} className="type-meta text-muted-foreground">
-        {format.dateTime(new Date(post.publishedAt), { day: 'numeric', month: 'short' })}
-      </time>
-      <Badge>{t(post.type)}</Badge>
-      {post.club ? (
-        <span className="type-label-info text-muted-foreground">{post.club.name}</span>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * The magazine's lead story (DESIGN.md §5.3): a wide cover and the title in Newsreader.

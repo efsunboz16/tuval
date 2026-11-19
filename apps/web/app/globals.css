@@ -324,6 +324,45 @@
   }
 }
 
+/*
+ * A magazine post's text (DESIGN.md §3.2 "Gövde (yazı)", §5.3): Newsreader at reading
+ * size, paragraphs apart, headings in the interface face. The HTML comes from the post
+ * editor (ROADMAP 6.5), so it is styled by element.
+ */
+.post-body {
+  @apply type-prose;
+}
+.post-body > * + * {
+  margin-top: 1em;
+}
+.post-body h2 {
+  @apply type-h3;
+  margin-top: 1.6em;
+}
+.post-body h3 {
+  @apply type-title;
+  margin-top: 1.4em;
+}
+.post-body a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.post-body blockquote {
+  border-left: 1px solid var(--color-cetvel);
+  padding-left: 1em;
+  font-style: italic;
+}
+.post-body ul,
+.post-body ol {
+  padding-left: 1.25em;
+}
+.post-body ul {
+  list-style: disc;
+}
+.post-body ol {
+  list-style: decimal;
+}
+
 /* The heart of a new like scales once (DESIGN.md §7.2-5). */
 @keyframes like-pop {
   50% {

@@ -15,7 +15,7 @@ import { metadataOf, testJpeg } from '../test/images';
 import { createMemoryStorage } from '../test/storage';
 import type { Manifest } from './assets';
 import { SEED_CATALOG, SEED_LICENSE, type SeedPost } from './catalog';
-import { paragraphsToHtml, seedPosts, seedPostSlug } from './posts';
+import { bodyToHtml, seedPosts, seedPostSlug } from './posts';
 
 const consents = { acceptTerms: true as const, acceptPrivacy: true as const, isMinor: false };
 const NOW = new Date('2026-11-17T12:00:00Z');
@@ -188,9 +188,13 @@ describe('seedPosts', () => {
   });
 
   it('escapes paragraphs into HTML', () => {
-    expect(paragraphsToHtml(['a < b', '"c" & d'])).toBe(
-      '<p>a &lt; b</p><p>&quot;c&quot; &amp; d</p>',
-    );
+    expect(bodyToHtml(['a < b', '"c" & d'])).toBe('<p>a &lt; b</p><p>&quot;c&quot; &amp; d</p>');
+    const id = '019a8f2e-7c3b-7d4a-9e1f-2b3c4d5e6f70';
+    expect(
+      bodyToHtml(['Bir', { artwork: 'aic-1' }, { artwork: 'yok' }], (key) =>
+        key === 'aic-1' ? id : undefined,
+      ),
+    ).toBe(`<p>Bir</p><figure data-artwork="${id}"></figure>`);
   });
 
   it('has catalog editorials whose slugs do not collide', () => {

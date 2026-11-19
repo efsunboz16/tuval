@@ -1,5 +1,15 @@
 import type { GallerySort, Medium } from '@tuval/shared';
-import { and, arrayContains, desc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import { artworks, portfolios, profiles, user } from '../../db/schema';
@@ -54,6 +64,14 @@ export function toWork(row: {
     artist: { username: row.username, firstName: row.firstName, lastName: row.lastName },
     artistTitle: row.artistTitle,
   };
+}
+
+/** The given works that are in the public gallery now, in the order of `ids`. */
+export async function listPublicWorksByIds(db: Db, ids: string[]): Promise<PublicWork[]> {
+  if (ids.length === 0) return [];
+  const rows = await publicWorks(db).where(and(inPublicGallery, inArray(artworks.id, ids)));
+  const byId = new Map(rows.map((row) => [row.artwork.id, toWork(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 /**

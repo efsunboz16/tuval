@@ -1,4 +1,10 @@
-import type { PostDetail, PostsPage, PostsQuery, PostSummary } from '@tuval/shared';
+import {
+  postArtworkIds,
+  type PostDetail,
+  type PostsPage,
+  type PostsQuery,
+  type PostSummary,
+} from '@tuval/shared';
 import { z } from 'zod';
 
 import type { Db } from '../../db/client';
@@ -6,6 +12,9 @@ import { publicAssetUrl } from '../../lib/assets';
 import { AppError } from '../../lib/errors';
 import { can, type PostResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
+import { listPublicWorksByIds } from '../artworks/public-works';
+import { toSummaries } from '../artworks/service';
 import {
   findPostForViewing,
   listFeedPosts,
@@ -115,9 +124,13 @@ export async function listPosts(
   };
 }
 
-/** GET /posts/:slug */
+/**
+ * GET /posts/:slug, with the works it embeds that are in the public gallery now: an
+ * embed never shows a work its artist has since hidden.
+ */
 export async function getPost(
   db: Db,
+  storage: Storage,
   actor: Actor | null,
   slug: string,
   now = new Date(),
@@ -130,6 +143,11 @@ export async function getPost(
     ...toSummary(found, now),
     visibility: found.post.visibility,
     contentHtml: found.post.contentHtml,
+    artworks: await toSummaries(
+      db,
+      storage,
+      await listPublicWorksByIds(db, postArtworkIds(found.post.content)),
+    ),
   };
 }
 

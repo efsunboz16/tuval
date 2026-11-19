@@ -90,7 +90,7 @@ export function createApp({
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
-    .route('/api/v1/posts', createPostRoutes({ db, getSession }))
+    .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
     .route('/api/v1/home', createHomeRoutes({ db, storage }));
 }
 

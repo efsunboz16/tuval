@@ -243,6 +243,7 @@ Kurallar:
   - Okuma kuralı (`post.view`, Faz 5.1): yalnızca `published` + `publishedAt ≤ şimdi` + silinmemiş; editoryal (`clubId = null`) yalnızca `public`; kulüp paylaşımı kulüp `active` ise, `members` ayrıca aktif üye veya platform admini. Görülemeyen paylaşım 404. Taslak/zamanlanmış önizleme yönetim ekranlarından (6.5).
   - `clubId` ve `competitionId` FK'ları tablolarıyla gelir (6.1, 6.7; yeni migration). O zamana kadar kulüp paylaşımları hiçbir uçta dönmez. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
   - Kapak `POST_COVER_SIZE` (1600×1000, kırpılır; kapak, eser değil).
+  - Eser gömme (5.5): Tiptap düğümü `{ type: 'artwork', attrs: { id } }`, `contentHtml`'de boş yer tutucu `<figure data-artwork="{id}"></figure>` (`packages/shared/src/post/embeds.ts`). `GET /posts/:slug` gömülen eserlerden **şu an public galeride olanları** `artworks` alanında döner; okuyucu yer tutucuyu eser + künyeyle değiştirir, gizlenmiş/silinmiş eser sessizce düşer. Yazı başına en fazla 24 eser.
 - **competitions**: `id`, `clubId FK`, `title`, `slug UQ`, `coverKey?`, `description jsonb`, `rules jsonb`, `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?`, `maxEntriesPerUser int` (default 1), `startsAt`, `submissionDeadline`, `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir; jüri katılamaz), `createdBy`
   - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz.
 - **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"), `submittedAt` · `UQ(competitionId, artworkId)`
@@ -362,7 +363,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | Method | Yol | Açıklama |
 |---|---|---|
 | GET | `/posts` | Magazin akışı: `?type=&clubId=&featured=&cursor=` · önce şu an sabitli olanlar, sonra `publishedAt desc` (cursor: sabit, tarih, id) |
-| GET | `/posts/:slug` | Detay (members görünürlüğü kontrolü) |
+| GET | `/posts/:slug` | Detay (members görünürlüğü kontrolü) + gömülü public eserler (`artworks`) |
 | POST | `/clubs/:slug/posts` | Kulüp paylaşımı taslağı |
 | POST | `/editorial/posts` | Platform editoryal taslağı |
 | PATCH / DELETE | `/posts/:id` | Düzenle / sil |
@@ -503,7 +504,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. Kulüp paylaşımları 6.1'e kadar boş; açık yarışmalar alanı 6.7'de eklenir.
 
 ### 8.8 Önbellek ve tazeleme
-- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler `artwork:{id}`, `profile:{username}`, `home`, `gallery`, `posts`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4).
+- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler `artwork:{id}`, `profile:{username}`, `home`, `gallery`, `posts`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5).
 - **Cache Components (`cacheComponents`) kapalı (5.3 kararı).** Açıkken statik kabuk önce gönderildiği için istek anındaki `notFound()` 404 yerine `200 + noindex` döner (bilinmeyen/gizli portfolyo ve eserler) ve önceki sayfa `<Activity>` ile DOM'da gizli kalır (`:root:has([data-page-wall])` duvar renkleri sızar). Yeniden açılacaksa önce bu iki konu çözülmeli (404 için `proxy.ts` kontrolü).
 - API, ilgili değişikliklerde (yayın, görünürlük, profil, seçki) web'in `POST /internal/revalidate` ucuna (paylaşılan gizli anahtar) etiket listesi gönderir. Bu uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir.
 

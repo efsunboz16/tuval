@@ -1,3 +1,4 @@
+import { POST_ARTWORK_NODE } from '@tuval/shared';
 import { z } from 'zod';
 
 import { SEED_ARTISTS } from './artists';
@@ -16,6 +17,7 @@ import {
   type SeedClub,
   type SeedCompetition,
   type SeedPost,
+  type SeedPostBlock,
 } from './schema';
 
 export { seedEmail } from './artists';
@@ -42,7 +44,8 @@ export const SEED_COUNTS = {
   artworks: { min: 40, max: 60 },
   artists: 12,
   clubs: 4,
-  posts: 10,
+  /** 10 from ROADMAP 3.6, plus 2 editorials for the magazine pages (5.5). */
+  posts: 12,
   competitions: 2,
 } as const;
 
@@ -172,6 +175,14 @@ export function validateCatalog(catalog: SeedCatalog): string[] {
       check(post.event.startsDay <= post.event.endsDay, `${post.key}: event ends before it starts`);
     }
     coverExists(post.key, post.coverArtwork);
+    for (const block of post.body) {
+      if (typeof block === 'string') continue;
+      // Embeds show only works in the public gallery.
+      check(
+        artworks.get(block.artwork)?.visibility === 'public',
+        `${post.key}: embedded ${block.artwork} is not a public catalog work`,
+      );
+    }
   }
 
   for (const competition of catalog.competitions) {
@@ -244,10 +255,19 @@ export function seedDay(offset: number, now: Date): Date {
   return new Date(now.getTime() + offset * DAY_MS);
 }
 
-/** Tiptap JSON for plain paragraphs: what the post editor would have saved. */
-export function toTiptapDoc(paragraphs: string[]) {
+/** Finds the database id of a catalog work; an embed whose work is missing is left out. */
+export type ArtworkIdOf = (key: string) => string | undefined;
+
+/** Tiptap JSON for a post body: what the post editor would have saved. */
+export function toTiptapDoc(body: SeedPostBlock[], artworkId: ArtworkIdOf = () => undefined) {
   return {
     type: 'doc',
-    content: paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+    content: body.flatMap((block): Record<string, unknown>[] => {
+      if (typeof block === 'string') {
+        return [{ type: 'paragraph', content: [{ type: 'text', text: block }] }];
+      }
+      const id = artworkId(block.artwork);
+      return id ? [{ type: POST_ARTWORK_NODE, attrs: { id } }] : [];
+    }),
   };
 }

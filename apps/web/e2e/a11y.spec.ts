@@ -30,6 +30,7 @@ const PUBLIC_PAGES = [
   '/',
   '/kesfet',
   '/kesfet?gorunum=izgara',
+  '/magazin',
   '/giris',
   '/kayit',
   '/sifre-sifirla',
@@ -44,6 +45,15 @@ for (const path of PUBLIC_PAGES) {
     await expectNoViolations(page);
   });
 }
+
+test('a magazine post has no accessibility violations', async ({ page }) => {
+  await page.goto('/magazin');
+  const first = page.locator('ol h2 a').first();
+  test.skip((await first.count()) === 0, 'the magazine is empty in this database');
+  await first.click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectNoViolations(page);
+});
 
 test('/tasarim has no accessibility violations', async ({ page }) => {
   // The longest page: every token, component and hanging.

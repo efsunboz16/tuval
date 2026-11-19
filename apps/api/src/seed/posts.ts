@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { SHORT_ID_ALPHABET, slugify } from '@tuval/shared';
+import { postArtworkPlaceholder, SHORT_ID_ALPHABET, slugify } from '@tuval/shared';
 
 import type { Db } from '../db/client';
 import type { Logger } from '../lib/logger';
@@ -10,9 +10,16 @@ import { IMMUTABLE_CACHE, type Storage } from '../lib/storage';
 import { postImageKey, sha8 } from '../lib/storage-keys';
 import { processPostCover } from '../modules/media/image';
 import { findProfileByUsername } from '../modules/profiles/repository';
+import { findArtworkIdsBySeedKeys } from '../modules/artworks/repository';
 import { findPostBySlug, insertPost, updatePostById } from '../modules/posts/repository';
 import { readManifest, SEED_ASSETS_DIR } from './assets';
-import { seedDay, toTiptapDoc, type SeedPost } from './catalog';
+import {
+  seedDay,
+  toTiptapDoc,
+  type ArtworkIdOf,
+  type SeedPost,
+  type SeedPostBlock,
+} from './catalog';
 
 /**
  * Writes the catalog's platform editorials (ROADMAP 5.1). Club posts wait for their clubs
@@ -50,9 +57,21 @@ export function seedPostSlug(post: Pick<SeedPost, 'key' | 'title'>): string {
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** What the editor's server-side render makes of plain paragraphs (ROADMAP 6.5). */
-export function paragraphsToHtml(paragraphs: string[]): string {
-  return paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join('');
+/**
+ * What the editor's server-side render makes of a post body (ROADMAP 6.5): paragraphs,
+ * and a placeholder for each embedded work found in this database.
+ */
+export function bodyToHtml(
+  body: SeedPostBlock[],
+  artworkId: ArtworkIdOf = () => undefined,
+): string {
+  return body
+    .map((block) => {
+      if (typeof block === 'string') return `<p>${escapeHtml(block)}</p>`;
+      const id = artworkId(block.artwork);
+      return id ? postArtworkPlaceholder(id) : '';
+    })
+    .join('');
 }
 
 export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<SeedPostsResult> {
@@ -102,6 +121,11 @@ export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<Seed
       continue;
     }
     const author = await findProfileByUsername(db, post.author);
+    const embedded = post.body.flatMap((block) =>
+      typeof block === 'string' ? [] : [block.artwork],
+    );
+    const ids = await findArtworkIdsBySeedKeys(db, embedded);
+    const artworkId: ArtworkIdOf = (key) => ids.get(key);
     if (!author) {
       result.noAuthor.push(post.key);
       continue;
@@ -115,8 +139,8 @@ export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<Seed
       title: post.title,
       slug,
       excerpt: post.excerpt,
-      content: toTiptapDoc(post.body),
-      contentHtml: paragraphsToHtml(post.body),
+      content: toTiptapDoc(post.body, artworkId),
+      contentHtml: bodyToHtml(post.body, artworkId),
       visibility: post.visibility,
       status: post.status,
       publishAt: published ? null : at,

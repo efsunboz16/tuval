@@ -311,6 +311,20 @@ export async function failStaleDrafts(db: Db, before: Date): Promise<number> {
 // ---------------------------------------------------------------------------
 // Seed (ROADMAP 4.4): works are found again by the catalog key in `digitization.seed`.
 
+/** Ids of catalog works by their keys (post embeds); keys not in this database are missing. */
+export async function findArtworkIdsBySeedKeys(
+  db: Db,
+  keys: string[],
+): Promise<Map<string, string>> {
+  if (keys.length === 0) return new Map();
+  const key = sql<string>`${artworks.digitization} -> 'seed' ->> 'key'`;
+  const rows = await db
+    .select({ id: artworks.id, key })
+    .from(artworks)
+    .where(and(inArray(key, keys), isNull(artworks.deletedAt)));
+  return new Map(rows.map((row) => [row.key, row.id]));
+}
+
 export async function findArtworkBySeedKey(
   db: Db,
   ownerId: string,

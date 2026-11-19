@@ -6,6 +6,7 @@ export * from './hanging';
 export * from './permissions';
 export * from './portfolio';
 export * from './position';
+export * from './post';
 export * from './schemas';
 export * from './text';
 export * from './username';

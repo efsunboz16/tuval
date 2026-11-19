@@ -111,8 +111,11 @@ export const seedPostSchema = z.object({
   type: z.enum(POST_TYPES),
   title: z.string().min(1).max(POST_TITLE_MAX),
   excerpt: z.string().max(POST_EXCERPT_MAX),
-  /** Plain paragraphs; turned into Tiptap JSON by toTiptapDoc(). */
-  body: z.array(z.string().min(1)).min(1),
+  /**
+   * Plain paragraphs and embedded works (`{ artwork: key }`, a public catalog work);
+   * turned into Tiptap JSON by toTiptapDoc().
+   */
+  body: z.array(z.union([z.string().min(1), z.object({ artwork: z.string() })])).min(1),
   coverArtwork: z.string().nullable(),
   visibility: z.enum(['public', 'members']),
   status: z.enum(['published', 'scheduled']),
@@ -126,6 +129,7 @@ export const seedPostSchema = z.object({
   competition: z.string().nullable(),
 });
 export type SeedPost = z.infer<typeof seedPostSchema>;
+export type SeedPostBlock = SeedPost['body'][number];
 
 export const COMPETITION_STATUSES = [
   'draft',

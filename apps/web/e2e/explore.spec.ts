@@ -96,7 +96,7 @@ test('the next page hangs as the end of the gallery comes near', async ({ page }
   const first = await page.locator(works).count();
 
   await more.scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-slot=explore-page]').first()).toBeVisible();
+  await expect(page.locator('[data-slot=load-more-page]').first()).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(/\d+ eser daha asıldı\./);
   expect(await page.locator(works).count()).toBeGreaterThan(first);
 });

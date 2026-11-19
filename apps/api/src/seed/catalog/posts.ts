@@ -1,7 +1,7 @@
 import type { SeedPost } from './schema';
 
 /**
- * Ten posts: platform editorials by the platform editor and club posts by club
+ * Twelve posts: platform editorials by the platform editor and club posts by club
  * owners, admins or editors. Every post type appears at least once; one is
  * scheduled and one is for members only.
  */
@@ -62,6 +62,51 @@ export const SEED_POSTS: SeedPost[] = [
     publishDay: 2,
     featured: false,
     event: null,
+    competition: null,
+  },
+  {
+    key: 'kagit-ustunde-isik',
+    club: null,
+    author: 'tuna.erdem',
+    type: 'news',
+    title: 'Kâğıt üstünde ışık: üç eser',
+    excerpt:
+      'Suluboyanın şeffaflığı, pastelin tozu, kalemin tek çizgisi: galeriden ışığı kâğıtta yakalayan üç çalışma.',
+    body: [
+      'Kâğıt, ışığı boyadan önce taşır. Suluboyada beyaz hiç sürülmez; kâğıdın kendisi bırakılır.',
+      { artwork: 'aic-29385' },
+      'Pastelde ışık tozun içinden gelir. Renk katman katman bastırılmaz, yüzeyde bekler.',
+      { artwork: 'aic-61603' },
+      'Kalemde ise ışık, çizilmeyen yerdir. Yağmurlu bir sokakta parlayan taşlar boş bırakılmış kâğıttır.',
+      { artwork: 'aic-210484' },
+      'Üç eser de herkese açık galeride. Keşfet sayfasında tekniğe göre süzüp benzerlerini bulabilirsin.',
+    ],
+    coverArtwork: 'aic-29385',
+    visibility: 'public',
+    status: 'published',
+    publishDay: -2,
+    featured: true,
+    event: null,
+    competition: null,
+  },
+  {
+    key: 'acik-atolye-gunu',
+    club: null,
+    author: 'tuna.erdem',
+    type: 'event',
+    title: 'Açık atölye günü: eserini telefonla dijitalleştir',
+    excerpt:
+      'Eserini getir, birlikte fotoğraflayalım. Işık, açı ve renk ayarı üzerine bir öğleden sonra.',
+    body: [
+      'Kendi eserlerinden ikisini ya da üçünü getir. Pencere ışığında, sehpasız ve telefonla kayıt yapacağız.',
+      'Çekimden sonra uygulamada köşeleri düzeltip renkleri eserin aslına yaklaştıracağız. Katılım ücretsiz, yer sınırlı.',
+    ],
+    coverArtwork: 'aic-152747',
+    visibility: 'public',
+    status: 'published',
+    publishDay: -1,
+    featured: false,
+    event: { startsDay: 9, endsDay: 9, location: 'Tuval atölyesi, İzmir' },
     competition: null,
   },
   {

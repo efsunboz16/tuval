@@ -59,6 +59,40 @@
     "emptyGallery": "Galeride henüz eser yok. Herkese açık ilk eserler burada asılacak.",
     "clear": "Filtreleri temizle"
   },
+  "magazine": {
+    "title": "Magazin",
+    "metaDescription": "Platformdan ve kulüplerden duyurular, haberler, etkinlikler ve yarışma sonuçları.",
+    "covers": "Öne çıkan yazılar",
+    "types": {
+      "label": "Tür",
+      "all": "Tümü",
+      "duyuru": "Duyuru",
+      "haber": "Haber",
+      "etkinlik": "Etkinlik",
+      "sonuclar": "Sonuçlar"
+    },
+    "posts": "Yazılar",
+    "read": "Oku",
+    "more": "Daha fazla göster",
+    "loading": "Yazılar yükleniyor…",
+    "loaded": "{count} yazı daha eklendi.",
+    "loadFailed": "Yazılar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "empty": "Bu türde henüz yazı yok.",
+    "emptyAll": "Magazinde henüz yazı yok. Duyurular ve haberler burada yayımlanacak.",
+    "showAll": "Tüm yazıları göster"
+  },
+  "postPage": {
+    "back": "Magazin",
+    "byline": "Künye",
+    "editor": "{brand} editörü",
+    "editorial": "{brand} editoryal",
+    "event": {
+      "label": "Etkinlik bilgisi",
+      "when": "Ne zaman",
+      "where": "Nerede"
+    },
+    "openWork": "Esere git"
+  },
   "post": {
     "type": {
       "news": "Haber",

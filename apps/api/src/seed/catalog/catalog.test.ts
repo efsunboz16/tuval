@@ -92,6 +92,16 @@ describe('validateCatalog', () => {
     );
   });
 
+  it('catches a post embedding a work that is not public', () => {
+    const problems = broken((catalog) => {
+      const hidden = catalog.artworks.find((artwork) => artwork.visibility !== 'public');
+      catalog.posts[0]!.body.push({ artwork: hidden!.key }, { artwork: 'yok-1' });
+    });
+    expect(problems.filter((line) => line.includes('is not a public catalog work'))).toHaveLength(
+      2,
+    );
+  });
+
   it('catches a club with two owners and a judge who entered', () => {
     const problems = broken((catalog) => {
       catalog.clubs[0]!.members[1]!.role = 'owner';
@@ -147,6 +157,18 @@ describe('helpers', () => {
       content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Bir' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'İki' }] },
+      ],
+    });
+  });
+
+  it('writes embedded works found in the database, and leaves out the others', () => {
+    const id = '019a8f2e-7c3b-7d4a-9e1f-2b3c4d5e6f70';
+    const artworkId = (key: string) => (key === 'aic-1' ? id : undefined);
+    expect(toTiptapDoc(['Bir', { artwork: 'aic-1' }, { artwork: 'aic-2' }], artworkId)).toEqual({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Bir' }] },
+        { type: 'artwork', attrs: { id } },
       ],
     });
   });

@@ -4,12 +4,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { ExploreFilters } from '@/components/explore/explore-filters';
 import { ExploreWorks } from '@/components/explore/explore-works';
-import { LoadMore } from '@/components/explore/load-more';
+import { LoadMore } from '@/components/load-more';
 import { WallSurface } from '@/components/shell/wall-surface';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
-  CONTINUE_PARAM,
   DEFAULT_FILTERS,
   EXPLORE_PATH,
   exploreHref,
@@ -17,6 +16,9 @@ import {
   parseExploreParams,
 } from '@/lib/explore';
 import { loadGallery } from '@/lib/gallery';
+import { CONTINUE_PARAM } from '@/lib/paths';
+
+import { loadMoreWorks } from './actions';
 
 export async function generateMetadata({ searchParams }: PageProps<'/kesfet'>): Promise<Metadata> {
   const params = await searchParams;
@@ -89,7 +91,14 @@ export default async function ExplorePage({ searchParams }: PageProps<'/kesfet'>
             <div className={stack}>
               <ExploreWorks artworks={page.items} view={filters.view} first />
               {/* A new set of filters starts a new list. */}
-              <LoadMore key={query} path={EXPLORE_PATH} query={query} cursor={page.nextCursor} />
+              <LoadMore
+                key={query}
+                load={loadMoreWorks}
+                text={{ more: t('more'), loading: t('loading'), failed: t('loadFailed') }}
+                path={EXPLORE_PATH}
+                query={query}
+                cursor={page.nextCursor}
+              />
             </div>
           )}
         </section>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { artworkSummarySchema } from './artwork';
 import { paginationQuerySchema, paginatedSchema } from './common';
 
 // Club posts and platform editorials: the magazine (ARCHITECTURE.md §5.7, ROADMAP 5.1).
@@ -75,6 +76,11 @@ export const postDetailSchema = postSummarySchema.extend({
   visibility: z.enum(POST_VISIBILITIES),
   /** Rendered and sanitised on the server when the post was saved; safe to insert as is. */
   contentHtml: z.string(),
+  /**
+   * The works the post embeds that are in the public gallery now, for its placeholders
+   * (`splitPostHtml`); a placeholder with no work here is left out.
+   */
+  artworks: z.array(artworkSummarySchema),
 });
 export type PostDetail = z.infer<typeof postDetailSchema>;
 

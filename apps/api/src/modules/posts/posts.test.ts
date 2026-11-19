@@ -1,12 +1,19 @@
-import type { ErrorBody, PostDetail, PostsPage } from '@tuval/shared';
+import {
+  positionBetween,
+  postArtworkPlaceholder,
+  type ErrorBody,
+  type PostDetail,
+  type PostsPage,
+} from '@tuval/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { user } from '../../db/schema';
+import { artworkAssets, user } from '../../db/schema';
 import type { Actor } from '../../lib/session';
 import { buildTestApp, testActor } from '../../test/app';
 import { useTestDb } from '../../test/db';
 import { createMemoryStorage } from '../../test/storage';
+import { insertArtwork } from '../artworks/repository';
 import { ensureProfile } from '../profiles/service';
 import { insertPost, type NewPost } from './repository';
 
@@ -210,7 +217,58 @@ describe('posts', () => {
         visibility: 'public',
         contentHtml: '<p>Dağınık gün ışığı kullan.</p>',
         author: { username: editor.username },
+        artworks: [],
       });
+    });
+
+    it('embeds the works that are in the public gallery, in document order', async () => {
+      const editor = await createEditor();
+      let position: string | null = null;
+      const work = async (title: string, visibility: 'public' | 'profile') => {
+        position = positionBetween(position, null);
+        const artwork = await insertArtwork(testDb.db, {
+          ownerId: editor.userId,
+          title,
+          slug: `${title.toLowerCase()}-ab12`,
+          medium: 'suluboya',
+          visibility,
+          status: 'ready',
+          position,
+          aspectRatio: 0.75,
+          thumbhash: 'abc',
+          publishedAt: new Date(),
+          searchText: title,
+        });
+        await testDb.db.insert(artworkAssets).values(
+          (['avif', 'webp'] as const).map((format) => ({
+            artworkId: artwork.id,
+            kind: 'variant' as const,
+            variant: 'w320' as const,
+            format,
+            bucket: 'public' as const,
+            storageKey: `art/${artwork.id}/w320-00000000.${format}`,
+            width: 320,
+            height: 427,
+            bytes: 1000,
+            sha256: 'a'.repeat(64),
+          })),
+        );
+        return artwork;
+      };
+      const first = await work('Birinci', 'public');
+      const hidden = await work('Portfolyoda', 'profile');
+      const second = await work('İkinci', 'public');
+      const embed = (id: string) => ({ type: 'artwork', attrs: { id } });
+      const ids = [second.id, hidden.id, first.id];
+      const post = await addPost(editor, 'Seçki', {
+        content: { type: 'doc', content: ids.map(embed) },
+        contentHtml: ids.map(postArtworkPlaceholder).join(''),
+      });
+
+      const res = await get(`/posts/${post.slug}`);
+      const detail = (await res.json()) as PostDetail;
+      expect(detail.artworks.map((artwork) => artwork.title)).toEqual(['İkinci', 'Birinci']);
+      expect(detail.artworks[0]?.artist.username).toBe(editor.username);
     });
 
     it('answers 404 for posts nobody else may read, even their author or an admin', async () => {
