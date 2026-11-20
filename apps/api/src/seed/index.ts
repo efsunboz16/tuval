@@ -7,6 +7,7 @@ import { seedArtists } from './artists';
 import { seedArtworks, seedFeaturedArtworks } from './artworks';
 import { downloadSeedAssets } from './assets';
 import { SEED_CATALOG, validateCatalog } from './catalog';
+import { seedClubs } from './clubs';
 import { seedPosts } from './posts';
 
 const { logger, pool, db, storage } = createRuntime();
@@ -33,8 +34,8 @@ if (problems.length > 0) {
 
 /**
  * Seeders run in order. Each must be idempotent: running twice changes nothing.
- * Clubs and club posts (6.x) and competitions (6.7) are written from SEED_CATALOG by
- * seeders added with their tables; platform editorials are written here (5.1).
+ * Competitions (6.7) are written from SEED_CATALOG by a seeder added with their tables;
+ * clubs (6.2) come before posts, so club posts find their clubs.
  */
 const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
   {
@@ -99,12 +100,23 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
     },
   },
   {
-    // Platform editorials; club posts follow their clubs.
+    // Fictional school clubs, their members and covers.
+    name: 'clubs',
+    run: async (db) => {
+      const result = await seedClubs(db, { clubs: SEED_CATALOG.clubs, storage, logger });
+      logger.info(
+        { noOwner: result.noOwner, noMember: result.noMember, noCover: result.noCover },
+        `clubs: ${result.created.length} created, ${result.existing.length} already there`,
+      );
+    },
+  },
+  {
+    // Platform editorials and club posts.
     name: 'posts',
     run: async (db) => {
       const result = await seedPosts(db, { posts: SEED_CATALOG.posts, storage, logger });
       logger.info(
-        { noAuthor: result.noAuthor, noCover: result.noCover, later: result.later.length },
+        { noAuthor: result.noAuthor, noCover: result.noCover, noClub: result.noClub },
         `posts: ${result.created.length} created, ${result.existing.length} already there`,
       );
     },

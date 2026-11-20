@@ -79,9 +79,7 @@ export default async function SearchPage({ searchParams }: PageProps<'/ara'>) {
               }))}
             />
             {result.page.items.length === 0 ? (
-              <EmptyState>
-                {result.type === 'clubs' ? t('clubsSoon') : t('noneOfType', { q: text })}
-              </EmptyState>
+              <EmptyState>{t('noneOfType', { q: text })}</EmptyState>
             ) : (
               <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
                 <SearchResults result={result} />

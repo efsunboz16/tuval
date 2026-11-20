@@ -14,8 +14,10 @@ interface ProfileCardProps {
   initials: string;
   /** Main technique, e.g. "Suluboya". Hidden when absent. */
   technique?: string | null;
-  /** Club name. Hidden when absent (clubs arrive in Phase 6). */
+  /** Club name. Hidden when absent. */
   club?: string | null;
+  /** Their role in the club whose members are listed, e.g. "Yönetici". Hidden when absent. */
+  role?: string | null;
   className?: string;
 }
 
@@ -50,10 +52,15 @@ export async function ProfileCard({
   initials,
   technique,
   club,
+  role,
   className,
 }: ProfileCardProps) {
   const t = await getTranslations('art.profileCard');
-  const hasFooter = Boolean(technique || club);
+  const footer = [
+    technique ? { name: t('technique'), value: technique } : null,
+    club ? { name: t('club'), value: club } : null,
+    role ? { name: t('role'), value: role } : null,
+  ].filter((field) => field !== null);
 
   return (
     <article
@@ -100,18 +107,17 @@ export async function ProfileCard({
           ) : null}
         </dl>
       </div>
-      {hasFooter ? (
+      {footer.length > 0 ? (
         <dl className="grid grid-cols-2 border-t border-cetvel">
-          {technique ? (
-            <Field name={t('technique')}>
-              <span className="type-label-info">{technique}</span>
+          {footer.map((field, index) => (
+            <Field
+              key={field.name}
+              name={field.name}
+              className={index % 2 === 1 ? 'border-l border-cetvel' : undefined}
+            >
+              <span className="type-label-info">{field.value}</span>
             </Field>
-          ) : null}
-          {club ? (
-            <Field name={t('club')} className={technique ? 'border-l border-cetvel' : undefined}>
-              <span className="type-label-info">{club}</span>
-            </Field>
-          ) : null}
+          ))}
         </dl>
       ) : null}
     </article>

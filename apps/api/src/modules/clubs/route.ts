@@ -1,11 +1,16 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   clubDetailSchema,
+  clubMediaCompleteSchema,
+  clubMediaUploadRequestSchema,
   clubMembersPageSchema,
+  clubPostsPageSchema,
+  clubPostsQuerySchema,
   clubsPageSchema,
   clubsQuerySchema,
   createClubSchema,
   errorBodySchema,
+  mediaUploadTicketSchema,
   paginationQuerySchema,
   transferOwnershipSchema,
   updateClubSchema,
@@ -18,6 +23,9 @@ import { rateLimit } from '../../lib/rate-limit';
 import type { Revalidator } from '../../lib/revalidate';
 import { createRouter, type AppEnv } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
+import { listClubPosts } from '../posts/service';
+import { completeClubUpload, createClubUploadUrl } from './media';
 import {
   createClub,
   deleteClub,
@@ -115,8 +123,44 @@ const leaveRoute = createRoute({
   responses: { 204: { description: 'Left' }, 404: notFound, ...errorResponses },
 });
 
+const postsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/posts',
+  tags: ['Clubs'],
+  summary: 'The club’s posts, pinned then newest; members also see members-only posts',
+  request: { params: slugParam, query: clubPostsQuerySchema },
+  responses: {
+    200: json(clubPostsPageSchema, 'A page of posts'),
+    400: errorResponses[400],
+    404: notFound,
+  },
+});
+
+const uploadUrlRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/media/upload-url',
+  tags: ['Clubs'],
+  summary: 'Presigned PUT for the club’s logo or cover (JPEG, PNG or WebP, up to 10 MB)',
+  request: { params: slugParam, ...body(clubMediaUploadRequestSchema) },
+  responses: {
+    200: json(mediaUploadTicketSchema, 'Upload ticket'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const completeUploadRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/media/complete',
+  tags: ['Clubs'],
+  summary: 'Process a finished upload and set it as the club’s logo or cover',
+  request: { params: slugParam, ...body(clubMediaCompleteSchema) },
+  responses: { 200: json(clubDetailSchema, 'Club'), 404: notFound, ...errorResponses },
+});
+
 export interface ClubRouteDeps {
   db: Db;
+  storage: Storage;
   getSession: GetSession;
   revalidator: Revalidator;
   settings: ClubSettings;
@@ -131,13 +175,21 @@ function writesNeedSession(getSession: GetSession): MiddlewareHandler<AppEnv> {
 }
 
 /** /api/v1/clubs */
-export function createClubRoutes({ db, getSession, revalidator, settings }: ClubRouteDeps) {
+export function createClubRoutes({
+  db,
+  storage,
+  getSession,
+  revalidator,
+  settings,
+}: ClubRouteDeps) {
   const router = createRouter();
   router.use(writesNeedSession(getSession));
   // ARCHITECTURE.md §11: every write is limited; making clubs more tightly.
   router.post('/', rateLimit({ limit: 5, windowMs: HOUR, key: byUser }));
   const writeLimit = rateLimit({ limit: 30, windowMs: MINUTE, key: byUser });
   router.on(['PATCH', 'DELETE'], '/:slug', writeLimit);
+  // Upload URLs as for profile images; completing one goes through the write limit.
+  router.post('/:slug/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
 
   /** The signed-in viewer on routes open to visitors. */
@@ -186,5 +238,36 @@ export function createClubRoutes({ db, getSession, revalidator, settings }: Club
     .openapi(leaveRoute, async (c) => {
       await leaveClub(db, revalidator, c.get('actor'), c.req.valid('param').slug);
       return c.body(null, 204);
-    });
+    })
+    .openapi(postsRoute, async (c) =>
+      c.json(
+        await listClubPosts(db, await viewer(c), c.req.valid('param').slug, c.req.valid('query')),
+        200,
+      ),
+    )
+    .openapi(uploadUrlRoute, async (c) =>
+      c.json(
+        await createClubUploadUrl(
+          db,
+          storage,
+          c.get('actor'),
+          c.req.valid('param').slug,
+          c.req.valid('json'),
+        ),
+        200,
+      ),
+    )
+    .openapi(completeUploadRoute, async (c) =>
+      c.json(
+        await completeClubUpload(
+          db,
+          storage,
+          revalidator,
+          c.get('actor'),
+          c.req.valid('param').slug,
+          c.req.valid('json'),
+        ),
+        200,
+      ),
+    );
 }

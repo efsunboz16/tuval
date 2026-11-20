@@ -9,6 +9,7 @@ import { cache } from 'react';
 
 import { api } from '@/lib/api';
 import { MAGAZINE_PATH } from '@/lib/paths';
+import { requestCookieHeader } from '@/lib/session';
 
 /**
  * The magazine (ROADMAP 5.5): /magazin with a type filter in the URL (`?tur=haber`) and
@@ -94,9 +95,22 @@ export async function loadCovers(): Promise<PostSummary[]> {
 
 /** One post, or null when there is none to show (404). Shared by metadata and the page. */
 export const loadPost = cache(async (slug: string): Promise<PostDetail | null> => {
-  const res = await api.posts[':slug'].$get({ param: { slug } }, cached);
+  const shared = await readPost(slug, cached);
+  if (shared !== null) return shared;
+  // Not public: a members-only or private club's post, which its members open from the
+  // club page (ROADMAP 6.2). Asked again as the viewer, outside the shared cache.
+  const cookie = await requestCookieHeader();
+  if (!cookie.includes('session_token')) return null;
+  return readPost(slug, { headers: { cookie }, init: { cache: 'no-store' } });
+});
+
+async function readPost(
+  slug: string,
+  options: Parameters<(typeof api.posts)[':slug']['$get']>[1],
+): Promise<PostDetail | null> {
+  const res = await api.posts[':slug'].$get({ param: { slug } }, options);
   const status: number = res.status;
   if (res.status === 200) return res.json();
   if (status === 404 || status === 400) return null;
   throw new Error(`GET /posts/:slug failed with ${status}`);
-});
+}

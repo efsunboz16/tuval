@@ -116,6 +116,7 @@ describe('posts', () => {
         },
         club: null,
         event: null,
+        visibility: 'public',
       });
     });
 

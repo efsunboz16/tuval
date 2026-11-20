@@ -11,6 +11,7 @@ import { postImageKey, sha8 } from '../lib/storage-keys';
 import { processPostCover } from '../modules/media/image';
 import { findProfileByUsername } from '../modules/profiles/repository';
 import { findArtworkIdsBySeedKeys } from '../modules/artworks/repository';
+import { findClubBySlug } from '../modules/clubs/repository';
 import { findPostBySlug, insertPost, updatePostById } from '../modules/posts/repository';
 import { readManifest, SEED_ASSETS_DIR } from './assets';
 import {
@@ -22,9 +23,10 @@ import {
 } from './catalog';
 
 /**
- * Writes the catalog's platform editorials (ROADMAP 5.1). Club posts wait for their clubs
- * (ROADMAP 6.x). Idempotent: a post's slug comes from its catalog key, and a post that is
- * already there is kept. Its cover is the catalog artwork's file, cropped like a cover.
+ * Writes the catalog's posts: platform editorials (ROADMAP 5.1) and, once `seedClubs` has
+ * run, club posts (ROADMAP 6.2). Idempotent: a post's slug comes from its catalog key, and
+ * a post that is already there is kept. Its cover is the catalog artwork's file, cropped
+ * like a cover.
  */
 
 export interface SeedPostsOptions {
@@ -39,8 +41,8 @@ export interface SeedPostsOptions {
 export interface SeedPostsResult {
   created: string[];
   existing: string[];
-  /** Club posts, written once clubs exist. */
-  later: string[];
+  /** Club posts whose club is not in this database (run the club seeder first). */
+  noClub: string[];
   /** The author is not in this database. */
   noAuthor: string[];
   /** Written without a cover: its artwork's file was not downloaded. */
@@ -82,7 +84,7 @@ export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<Seed
   const result: SeedPostsResult = {
     created: [],
     existing: [],
-    later: [],
+    noClub: [],
     noAuthor: [],
     noCover: [],
   };
@@ -108,9 +110,14 @@ export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<Seed
   }
 
   for (const post of options.posts) {
+    let clubId: string | null = null;
     if (post.club !== null) {
-      result.later.push(post.key);
-      continue;
+      const club = await findClubBySlug(db, post.club);
+      if (!club) {
+        result.noClub.push(post.key);
+        continue;
+      }
+      clubId = club.id;
     }
     const slug = seedPostSlug(post);
     const found = await findPostBySlug(db, slug);
@@ -134,6 +141,7 @@ export async function seedPosts(db: Db, options: SeedPostsOptions): Promise<Seed
     const at = seedDay(post.publishDay, now);
     const published = post.status === 'published';
     const row = await insertPost(db, {
+      clubId,
       authorId: author.userId,
       type: post.type,
       title: post.title,

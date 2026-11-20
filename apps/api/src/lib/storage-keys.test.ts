@@ -66,6 +66,7 @@ describe('storage keys (ARCHITECTURE.md §8.3)', () => {
       purpose: 'artwork',
       uuid: OTHER,
     });
+    expect(parseUploadKey(`uploads/${USER}/club-logo/${OTHER}`)?.purpose).toBe('club-logo');
     for (const key of [
       `uploads/${USER}/banner/${OTHER}`,
       `uploads/${USER}/avatar/${OTHER}/extra`,

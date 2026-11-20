@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import { clubs, posts, profiles, user } from '../../db/schema';
@@ -202,4 +202,36 @@ export async function listFeedPosts(
     ...toViewing(row),
     cursor: { pinned: row.pinned, publishedAt: row.publishedAtText, id: row.post.id },
   }));
+}
+
+/**
+ * A club page's posts (ROADMAP 6.2): out and not deleted, pinned first, then the newest.
+ * `includeMembers` adds the members-only posts; the service decides who gets them.
+ */
+export async function listClubPostsPage(
+  db: Db,
+  clubId: string,
+  options: { includeMembers: boolean; now: Date; offset: number; limit: number },
+): Promise<{ rows: PostForViewing[]; total: number }> {
+  const { now } = options;
+  const where = and(
+    eq(posts.clubId, clubId),
+    eq(posts.status, 'published'),
+    isNull(posts.deletedAt),
+    lte(posts.publishedAt, now),
+    options.includeMembers ? undefined : eq(posts.visibility, 'public'),
+  );
+  const pinned = pinnedNow(now);
+  const rows = await db
+    .select(columns)
+    .from(posts)
+    .leftJoin(user, eq(user.id, posts.authorId))
+    .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(clubs, eq(clubs.id, posts.clubId))
+    .where(where)
+    .orderBy(desc(pinned), desc(posts.publishedAt), desc(posts.id))
+    .offset(options.offset)
+    .limit(options.limit);
+  const [counted] = await db.select({ total: count() }).from(posts).where(where);
+  return { rows: rows.map(toViewing), total: counted?.total ?? 0 };
 }

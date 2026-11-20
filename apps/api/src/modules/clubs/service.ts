@@ -60,7 +60,7 @@ async function resourceFor(db: Db, actor: Actor | null, club: Club): Promise<Clu
 }
 
 /** The club and its rules for this actor; 404 when the actor may not see it. */
-async function visibleClub(
+export async function visibleClub(
   db: Db,
   actor: Actor | null,
   slug: string,
@@ -74,18 +74,18 @@ async function visibleClub(
 }
 
 /** As `visibleClub`, then `action` must be allowed; returns the actor it now knows is there. */
-async function clubFor(db: Db, actor: Actor | null, slug: string, action: ClubAction) {
+export async function clubFor(db: Db, actor: Actor | null, slug: string, action: ClubAction) {
   const found = await visibleClub(db, actor, slug);
   assertCan(actor, action, found.resource);
   return { ...found, actor };
 }
 
 /** In the directory: active and public (and not deleted). */
-const listed = (club: Club) =>
+export const listed = (club: Club) =>
   club.status === 'active' && club.visibility === 'public' && club.deletedAt === null;
 
 /** Text search and the city filter match these. */
-function searchFields(fields: Pick<Club, 'name' | 'schoolName' | 'city'>) {
+export function clubSearchFields(fields: Pick<Club, 'name' | 'schoolName' | 'city'>) {
   return {
     searchText: normalize([fields.name, fields.schoolName, fields.city ?? ''].join(' ')),
     cityKey: fields.city ? normalize(fields.city) : null,
@@ -105,7 +105,7 @@ export function toClubSummary(club: Club): ClubSummary {
   };
 }
 
-function toDetail(club: Club, resource: ClubResource): ClubDetail {
+export function toClubDetail(club: Club, resource: ClubResource): ClubDetail {
   return {
     ...toClubSummary(club),
     description: club.description,
@@ -136,7 +136,7 @@ export async function createClub(
 
   const values = {
     ...input,
-    ...searchFields(input),
+    ...clubSearchFields(input),
     status: settings.requiresApproval ? ('pending' as const) : ('active' as const),
     createdBy: actor.userId,
   };
@@ -148,7 +148,7 @@ export async function createClub(
         actor.userId,
       );
       if (listed(club)) revalidator.notify({ type: 'club', slug: club.slug, listed: true });
-      return toDetail(club, await resourceFor(db, actor, club));
+      return toClubDetail(club, await resourceFor(db, actor, club));
     } catch (error) {
       // Two clubs drew the same short id: draw again.
       if (uniqueViolation(error) === 'clubs_slug_unique' && attempt < SLUG_ATTEMPTS) continue;
@@ -160,7 +160,7 @@ export async function createClub(
 /** GET /clubs/:slug */
 export async function getClub(db: Db, actor: Actor | null, slug: string): Promise<ClubDetail> {
   const { club, resource } = await visibleClub(db, actor, slug);
-  return toDetail(club, resource);
+  return toClubDetail(club, resource);
 }
 
 /** PATCH /clubs/:slug: the club's admins and owner. */
@@ -173,9 +173,9 @@ export async function updateClub(
 ): Promise<ClubDetail> {
   const { club, resource } = await clubFor(db, actor, slug, 'club.update');
   const next = { ...club, ...input };
-  const updated = await updateClubRow(db, club.id, { ...input, ...searchFields(next) });
+  const updated = await updateClubRow(db, club.id, { ...input, ...clubSearchFields(next) });
   revalidator.notify({ type: 'club', slug, listed: listed(club) || listed(updated) });
-  return toDetail(updated, { ...resource, visibility: updated.visibility });
+  return toClubDetail(updated, { ...resource, visibility: updated.visibility });
 }
 
 /** DELETE /clubs/:slug: the owner only. Soft delete; the club and its posts go at once. */

@@ -8,7 +8,13 @@ export const WELCOME_PATH = '/hosgeldin';
 export const NEXT_PARAM = 'sonra';
 
 /** Routes that need a session. Checked optimistically in proxy.ts and for real in layouts. */
-export const PROTECTED_PREFIXES = ['/panel', '/hosgeldin', '/admin', '/onizleme'] as const;
+export const PROTECTED_PREFIXES = [
+  '/panel',
+  '/hosgeldin',
+  '/admin',
+  '/onizleme',
+  '/kulupler/yeni',
+] as const;
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

@@ -56,6 +56,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description,
       ...(post.coverUrl ? { images: [post.coverUrl] } : {}),
     },
+    // A members-only post is read by members only; it is never indexed.
+    ...(post.visibility === 'members' ? { robots: { index: false, follow: false } } : {}),
   };
 }
 

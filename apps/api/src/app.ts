@@ -106,7 +106,10 @@ export function createApp({
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage, revalidator }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs, revalidator }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
-    .route('/api/v1/clubs', createClubRoutes({ db, getSession, revalidator, settings: clubs }))
+    .route(
+      '/api/v1/clubs',
+      createClubRoutes({ db, storage, getSession, revalidator, settings: clubs }),
+    )
     .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));

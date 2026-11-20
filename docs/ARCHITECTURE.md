@@ -347,7 +347,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET | `/clubs` | Dizin: `?q=&city=&schoolType=&cursor=` (yalnızca `active` + `public`; ada göre, `searchText` sırası; şehir `normalize` ile tam eşleşir) |
 | POST | `/clubs` | Oluştur (`CLUB_REQUIRES_APPROVAL=true` ise `pending`; e-posta doğrulanmamışsa `EMAIL_NOT_VERIFIED`; saatte 5) |
 | GET / PATCH / DELETE | `/clubs/:slug` | Detay / ayarlar / sil (owner) |
-| POST | `/clubs/:slug/media/upload-url` | Logo/kapak |
+| POST | `/clubs/:slug/media/upload-url` · `/media/complete` | Logo (512² kare) / kapak (1920×640) — admin ve owner; profil görseliyle aynı akış, EXIF silinir |
+| GET | `/clubs/:slug/posts` | Kulüp sayfası Paylaşımlar sekmesi: `?page=` (11'lik, önce sabitli sonra en yeni); üyeler ve platform admini `members` görünürlüğünü de görür; kulübü göremeyene 404 |
 | GET | `/clubs/:slug/members` | Üye listesi (üyeler ve platform admini; owner önce, sonra rol ve katılma sırası; e-posta yok) |
 | PATCH / DELETE | `/clubs/:slug/members/:userId` | Rol değiştir / çıkar |
 | POST | `/clubs/:slug/transfer-ownership` | `{ toUserId }` (aktif üyeye; eski owner `admin` kalır; değilse `CLUB_TRANSFER_TARGET_INVALID`) |
@@ -452,7 +453,7 @@ Kurallar:
 
 Depolama anahtarları (içerik hash'li → `Cache-Control: public, max-age=31536000, immutable`):
 ```
-private: uploads/{userId}/{avatar|cover|artwork}/{uuid}   (tek kullanımlık; işlendikten sonra silinir)
+private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover}/{uuid}   (tek kullanımlık; işlendikten sonra silinir)
          originals/{userId}/{artworkId}/{sha8}.jpg
          raw/{artworkId}/frame-{n}.jpg            (Faz 9)
 public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}

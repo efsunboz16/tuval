@@ -110,7 +110,6 @@
     "tab": "{label} ({count})",
     "none": "“{q}” için sonuç yok. Başka bir kelimeyle dene.",
     "noneOfType": "“{q}” için burada sonuç yok.",
-    "clubsSoon": "Kulüpler yakında burada. Kulüp sayfaları açıldığında aramada da görünecek.",
     "more": "Daha fazla göster",
     "loading": "Sonuçlar yükleniyor…",
     "loaded": "{count} sonuç daha eklendi.",
@@ -259,7 +258,8 @@
       "name": "Ad",
       "title": "Unvan",
       "technique": "Teknik",
-      "club": "Kulüp"
+      "club": "Kulüp",
+      "role": "Kulüpteki rolü"
     },
     "lineHang": {
       "label": "{count} eser, yatay kaydırılır"
@@ -919,6 +919,161 @@
       "signIn": "Beğenmek için giriş yap",
       "action": "Beğen",
       "unit": "{count, plural, other {beğeni}}"
+    }
+  },
+  "clubs": {
+    "title": "Kulüpler",
+    "metaDescription": "Okul kulüpleri ve sanat toplulukları: duyuruları, yarışmaları ve üyeleri.",
+    "intro": "Okul kulüpleri ve sanat toplulukları. Bir kulübe davet bağlantısıyla ya da kulübün izin verdiği yolla katılırsın.",
+    "create": "Kulüp kur",
+    "schoolType": {
+      "universite": "Üniversite",
+      "lise": "Lise",
+      "ortaokul": "Ortaokul",
+      "diger": "Diğer"
+    },
+    "role": {
+      "owner": "Sahibi",
+      "admin": "Yönetici",
+      "editor": "Editör",
+      "member": "Üye"
+    },
+    "members": "{count, plural, one {# üye} other {# üye}}",
+    "verified": "Doğrulanmış",
+    "logoAlt": "{name} logosu",
+    "filters": {
+      "label": "Kulüp ara",
+      "q": "Ad ya da okul",
+      "qPlaceholder": "Kulüp ya da okul adı",
+      "city": "Şehir",
+      "cityPlaceholder": "Örn. İzmir",
+      "schoolType": "Okul türü",
+      "all": "Tümü",
+      "submit": "Göster",
+      "clear": "Filtreleri temizle"
+    },
+    "list": "Kulüp listesi",
+    "empty": "Bu ölçütlere uyan kulüp yok. Filtreleri değiştirip yeniden dene.",
+    "emptyAll": "Henüz kulüp yok. İlk kulübü sen kur.",
+    "more": "Daha fazla göster",
+    "loading": "Kulüpler yükleniyor…",
+    "loaded": "{count} kulüp daha eklendi.",
+    "loadFailed": "Kulüpler yüklenemedi. Bağlantını kontrol edip yeniden dene.",
+    "page": {
+      "status": {
+        "pending": "Onay bekliyor",
+        "suspended": "Askıda",
+        "private": "Gizli kulüp"
+      },
+      "pendingNotice": "Bu kulüp platform onayı bekliyor. Onaylanana kadar dizinde görünmez ve paylaşımları magazine düşmez; kulübü yine de yönetebilirsin.",
+      "suspendedNotice": "Bu kulüp platform tarafından askıya alındı. Askı sürerken yeni bir şey paylaşılamaz.",
+      "joinPolicy": {
+        "invite_only": "Yalnızca davetle katılınır",
+        "request": "Katılma isteğiyle katılınır",
+        "open": "Herkes katılabilir"
+      },
+      "yourRole": "Bu kulüpte: {role}",
+      "manage": "Kulübü yönet",
+      "about": "Hakkında",
+      "school": "Okul",
+      "city": "Şehir",
+      "founded": "Kuruluş",
+      "tabs": {
+        "label": "Kulüp bölümleri",
+        "paylasimlar": "Paylaşımlar",
+        "galeri": "Galeri",
+        "yarismalar": "Yarışmalar",
+        "uyeler": "Üyeler"
+      },
+      "postsEmpty": "Bu kulüp henüz bir şey paylaşmadı.",
+      "membersOnly": "Üyelere",
+      "pagination": "Paylaşım sayfaları",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "pageOf": "Sayfa {page} / {count}",
+      "gallerySoon": "Kulüp galerisi yakında açılıyor: üyeler kendi eserlerini buraya ekleyebilecek.",
+      "competitionsSoon": "Kulübün yarışmaları yakında burada listelenecek.",
+      "membersHidden": "Üye listesini yalnızca kulübün üyeleri görür.",
+      "membersMore": "İlk {count} üye gösteriliyor."
+    },
+    "form": {
+      "name": "Kulübün adı",
+      "nameHint": "Örn. Çizgi Atölyesi. Kulübün adresi bu addan oluşur ve sonradan değişmez.",
+      "schoolName": "Okul ya da topluluk",
+      "schoolNameHint": "Kulübün bağlı olduğu okul. Bağımsız bir topluluksa öyle yaz.",
+      "schoolType": "Okul türü",
+      "city": "Şehir",
+      "description": "Açıklama",
+      "descriptionHint": "Kulüp ne yapar, ne zaman buluşur? En fazla {max} karakter.",
+      "visibility": {
+        "legend": "Kimler görebilir?",
+        "public": "Herkese açık",
+        "publicHint": "Kulüp dizinde ve aramada görünür, herkese açık paylaşımları magazine düşer.",
+        "private": "Gizli",
+        "privateHint": "Kulübü yalnızca üyeleri görür. Dizinde ve aramada yer almaz."
+      },
+      "joinPolicy": {
+        "legend": "Nasıl katılınır?",
+        "invite_only": "Yalnızca davetle",
+        "invite_onlyHint": "Yöneticilerin oluşturduğu davet bağlantısıyla katılınır.",
+        "request": "Katılma isteğiyle",
+        "requestHint": "İsteyen başvurur, yöneticiler onaylar.",
+        "open": "Herkes katılabilir",
+        "openHint": "Giriş yapan herkes tek dokunuşla katılır."
+      },
+      "create": "Kulübü kur",
+      "creating": "Kulüp kuruluyor…",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kulübün bilgileri kaydedildi.",
+      "errors": {
+        "name": "Kulübün adı 2 ile 80 karakter arasında olmalı.",
+        "schoolName": "Okul adı 2 ile 120 karakter arasında olmalı.",
+        "schoolType": "Bir okul türü seç.",
+        "city": "Şehir en fazla 80 karakter olabilir.",
+        "description": "Açıklama en fazla {max} karakter olabilir.",
+        "invalid": "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzelt.",
+        "emailNotVerified": "Kulüp kurmak için önce e-posta adresini doğrula. Gelen kutundaki bağlantıya tıkla.",
+        "tooManyRequests": "Kısa sürede çok fazla kulüp kuruldu. Bir saat sonra yeniden dene.",
+        "tooManySaves": "Kısa sürede çok fazla kayıt yapıldı. Biraz sonra yeniden dene.",
+        "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "new": {
+      "title": "Kulüp kur",
+      "metaDescription": "Okulunun sanat kulübünü kur, üyelerini davet et.",
+      "intro": "Kulübü kuran kişi kulübün sahibi olur. Kurduktan sonra logo ve kapak ekleyebilir, üyelerini davet edebilirsin.",
+      "unverified": "Kulüp kurmak için önce e-posta adresini doğrulaman gerekiyor."
+    },
+    "manage": {
+      "label": "Kulüp yönetimi",
+      "back": "Kulüp sayfasına dön",
+      "nav": {
+        "settings": "Ayarlar"
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "info": "Kulüp bilgileri",
+        "media": "Logo ve kapak"
+      }
+    },
+    "media": {
+      "logo": "Logo",
+      "logoHint": "JPEG, PNG ya da WebP; en fazla 10 MB. Kare olarak kırpılır.",
+      "cover": "Kapak görseli",
+      "coverHint": "JPEG, PNG ya da WebP; en fazla 10 MB. 3:1 oranında kırpılır.",
+      "choose": "Görsel seç",
+      "change": "Görseli değiştir",
+      "uploading": "Görsel yükleniyor…",
+      "saved": "Görsel kaydedildi.",
+      "previewAlt": "Şu anki görsel",
+      "errors": {
+        "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP bir görsel seç.",
+        "tooLarge": "Bu dosya 10 MB'tan büyük. Daha küçük bir görsel seç.",
+        "unreadable": "Bu dosya okunamadı. Başka bir görsel seç.",
+        "tooMany": "Kısa sürede çok fazla yükleme yapıldı. Biraz sonra yeniden dene.",
+        "failed": "Görsel yüklenemedi. Bağlantını kontrol edip yeniden dene."
+      }
     }
   }
 }

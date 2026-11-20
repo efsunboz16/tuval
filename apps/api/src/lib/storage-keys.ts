@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 /**
  * Every storage key the platform writes, in one place (ARCHITECTURE.md §8.3).
  *
- * private: uploads/{userId}/{avatar|cover|artwork}/{uuid}   single-use, deleted after complete
+ * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover}/{uuid}   single-use, deleted after complete
  *          originals/{userId}/{artworkId}/{sha8}.jpg
  *          raw/{artworkId}/frame-{n}.jpg
  * public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
@@ -15,7 +15,7 @@ import { createHash, randomUUID } from 'node:crypto';
  * Everything that is served is content-addressed (sha8), so it can be cached forever.
  */
 
-export const UPLOAD_PURPOSES = ['avatar', 'cover', 'artwork'] as const;
+export const UPLOAD_PURPOSES = ['avatar', 'cover', 'artwork', 'club-logo', 'club-cover'] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
 export const ARTWORK_VARIANTS = ['w320', 'w640', 'w1280', 'w2048', 'og'] as const;

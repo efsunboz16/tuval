@@ -34,3 +34,22 @@ export const mediaCompleteSchema = z.object({
   key: z.string().min(1).max(200),
 });
 export type MediaCompleteInput = z.infer<typeof mediaCompleteSchema>;
+
+/** A club's logo and cover, uploaded by its admins and owner (ROADMAP 6.2). */
+export const CLUB_MEDIA_PURPOSES = ['logo', 'cover'] as const;
+export type ClubMediaPurpose = (typeof CLUB_MEDIA_PURPOSES)[number];
+
+/** POST /clubs/:slug/media/upload-url: same types and size as profile images. */
+export const clubMediaUploadRequestSchema = z.object({
+  purpose: z.enum(CLUB_MEDIA_PURPOSES),
+  mime: z.enum(PROFILE_MEDIA_TYPES),
+  bytes: z.number().int().min(1).max(PROFILE_MEDIA_MAX_BYTES),
+});
+export type ClubMediaUploadRequest = z.infer<typeof clubMediaUploadRequestSchema>;
+
+/** POST /clubs/:slug/media/complete */
+export const clubMediaCompleteSchema = z.object({
+  purpose: z.enum(CLUB_MEDIA_PURPOSES),
+  key: z.string().min(1).max(200),
+});
+export type ClubMediaCompleteInput = z.infer<typeof clubMediaCompleteSchema>;

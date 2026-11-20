@@ -1,5 +1,8 @@
 import {
+  CLUB_POSTS_PAGE_SIZE,
   postArtworkIds,
+  type ClubPostsPage,
+  type ClubPostsQuery,
   type PostDetail,
   type PostsPage,
   type PostsQuery,
@@ -16,8 +19,10 @@ import type { Storage } from '../../lib/storage';
 import { listPublicWorksByIds } from '../artworks/public-works';
 import { toSummaries } from '../artworks/service';
 import { findMembership } from '../clubs/repository';
+import { visibleClub } from '../clubs/service';
 import {
   findPostForViewing,
+  listClubPostsPage,
   listFeedPosts,
   type FeedCursor,
   type PostForViewing,
@@ -80,6 +85,7 @@ function toSummary({ post, author, club }: PostForViewing, now: Date): PostSumma
             location: post.eventLocation,
           }
         : null,
+    visibility: post.visibility,
   };
 }
 
@@ -139,6 +145,34 @@ export async function listPosts(
 }
 
 /**
+ * GET /clubs/:slug/posts: the club page's tab. Members (and platform admins) also see the
+ * members-only posts; a club the viewer may not see answers 404 like the club itself.
+ */
+export async function listClubPosts(
+  db: Db,
+  actor: Actor | null,
+  slug: string,
+  query: ClubPostsQuery,
+  now = new Date(),
+): Promise<ClubPostsPage> {
+  const { club, resource } = await visibleClub(db, actor, slug);
+  const { rows, total } = await listClubPostsPage(db, club.id, {
+    includeMembers: can(actor, 'club.posts.view-members', resource),
+    now,
+    offset: (query.page - 1) * CLUB_POSTS_PAGE_SIZE,
+    limit: CLUB_POSTS_PAGE_SIZE,
+  });
+  const viewerIsMember = resource.viewerRole !== null;
+  return {
+    items: rows
+      .filter((row) => can(actor, 'post.view', resourceOf(row, viewerIsMember)))
+      .map((row) => toSummary(row, now)),
+    page: query.page,
+    pageCount: Math.ceil(total / CLUB_POSTS_PAGE_SIZE),
+  };
+}
+
+/**
  * GET /posts/:slug, with the works it embeds that are in the public gallery now: an
  * embed never shows a work its artist has since hidden.
  */
@@ -155,7 +189,6 @@ export async function getPost(
   }
   return {
     ...toSummary(found, now),
-    visibility: found.post.visibility,
     contentHtml: found.post.contentHtml,
     artworks: await toSummaries(
       db,

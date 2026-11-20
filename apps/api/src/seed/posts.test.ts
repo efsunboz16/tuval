@@ -97,7 +97,7 @@ describe('seedPosts', () => {
     };
   }
 
-  it('writes editorials with covers, leaves club posts for later, and is idempotent', async () => {
+  it('writes editorials with covers, skips club posts of missing clubs, and is idempotent', async () => {
     const editor = await createEditor();
     const storage = createMemoryStorage();
     const key = `p-${crypto.randomUUID().slice(0, 8)}`;
@@ -110,7 +110,7 @@ describe('seedPosts', () => {
         type: 'event',
         event: { startsDay: 5, endsDay: 6, location: 'Atölye' },
       }),
-      post(`${key}-c`, editor.username, { club: 'cizgi-atolyesi' }),
+      post(`${key}-c`, editor.username, { club: `yok-${key}` }),
       post(`${key}-d`, 'kimse.yok', {}),
       post(`${key}-e`, editor.username, { coverArtwork: 'aic-404' }),
     ];
@@ -120,7 +120,7 @@ describe('seedPosts', () => {
     expect(await run()).toEqual({
       created: [`${key}-a`, `${key}-b`, `${key}-e`],
       existing: [],
-      later: [`${key}-c`],
+      noClub: [`${key}-c`],
       noAuthor: [`${key}-d`],
       noCover: [`${key}-e`],
     });

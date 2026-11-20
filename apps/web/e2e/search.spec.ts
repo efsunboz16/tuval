@@ -54,7 +54,10 @@ test('results come in tabs with counts, the same in any Turkish case', async ({ 
 
   await tabs.getByRole('link', { name: /^Kulüpler/ }).click();
   await expect(page).toHaveURL(/tur=kulupler/);
-  await expect(page.getByText('Kulüpler yakında burada.', { exact: false })).toBeVisible();
+  // Clubs are listed as the directory lists them, or the tab says there are none.
+  await expect(
+    page.locator('[data-slot=club-list]').or(page.getByText(/için burada sonuç yok\./)),
+  ).toBeVisible();
 });
 
 test('artists are found by name and shown as inventory cards', async ({ page }) => {

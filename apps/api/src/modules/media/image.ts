@@ -1,4 +1,4 @@
-import { POST_COVER_SIZE, type ProfileMediaPurpose } from '@tuval/shared';
+import { POST_COVER_SIZE, type ClubMediaPurpose, type ProfileMediaPurpose } from '@tuval/shared';
 import sharp from 'sharp';
 
 /** Larger inputs are refused before decoding (decompression bombs). Same cap as artworks. */
@@ -41,4 +41,14 @@ export async function processPostCover(input: Uint8Array): Promise<Buffer> {
     .toColourspace('srgb')
     .webp({ quality: 82 })
     .toBuffer();
+}
+
+/** A club's logo and cover: the same crop and sizes as a profile's avatar and cover. */
+const CLUB_OUTPUT = { logo: 'avatar', cover: 'cover' } as const satisfies Record<
+  ClubMediaPurpose,
+  ProfileMediaPurpose
+>;
+
+export function processClubImage(input: Uint8Array, purpose: ClubMediaPurpose): Promise<Buffer> {
+  return processProfileImage(input, CLUB_OUTPUT[purpose]);
 }

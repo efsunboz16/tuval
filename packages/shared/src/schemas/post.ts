@@ -68,12 +68,13 @@ export const postSummarySchema = z.object({
   club: postClubSchema.nullable(),
   /** Only on `event` posts. */
   event: postEventSchema.nullable(),
+  /** `members` only ever reaches the club's members, on the club page. */
+  visibility: z.enum(POST_VISIBILITIES),
 });
 export type PostSummary = z.infer<typeof postSummarySchema>;
 
 /** GET /posts/:slug */
 export const postDetailSchema = postSummarySchema.extend({
-  visibility: z.enum(POST_VISIBILITIES),
   /** Rendered and sanitised on the server when the post was saved; safe to insert as is. */
   contentHtml: z.string(),
   /**
@@ -98,3 +99,25 @@ export type PostsQuery = z.infer<typeof postsQuerySchema>;
 
 export const postsPageSchema = paginatedSchema(postSummarySchema);
 export type PostsPage = z.infer<typeof postsPageSchema>;
+
+/**
+ * A club page's posts tab (DESIGN.md §5.3): two large, then rows of three, paged with
+ * "previous / next" rather than an endless scroll.
+ */
+export const CLUB_POSTS_PAGE_SIZE = 11;
+/** Pages beyond this are not offered; older posts are in the magazine archive. */
+export const CLUB_POSTS_MAX_PAGE = 100;
+
+/** GET /clubs/:slug/posts */
+export const clubPostsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(CLUB_POSTS_MAX_PAGE).default(1),
+});
+export type ClubPostsQuery = z.infer<typeof clubPostsQuerySchema>;
+
+export const clubPostsPageSchema = z.object({
+  items: z.array(postSummarySchema),
+  page: z.number().int().min(1),
+  /** 0 when the club has no posts the viewer may see. */
+  pageCount: z.number().int().min(0),
+});
+export type ClubPostsPage = z.infer<typeof clubPostsPageSchema>;

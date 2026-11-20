@@ -147,6 +147,9 @@ jobs:
           echo "::add-mask::$revalidate_secret"
           sed -i "s|^REVALIDATE_SECRET=.*|REVALIDATE_SECRET=$revalidate_secret|" .env
           echo "REVALIDATE_SECRET=$revalidate_secret" >> "$GITHUB_ENV"
+          # Clubs made in the tests go live at once; approval is tested with the admin
+          # panel (ROADMAP 6.9).
+          sed -i "s|^CLUB_REQUIRES_APPROVAL=.*|CLUB_REQUIRES_APPROVAL=false|" .env
 
       - name: Migrate the database
         run: pnpm db:migrate
