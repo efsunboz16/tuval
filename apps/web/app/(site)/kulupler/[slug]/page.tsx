@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { initialsOf } from '@/lib/initials';
 import { cn } from '@/lib/utils';
 import { ProfileCard } from '@/components/art/profile-card';
+import { ClubGallery } from '@/components/clubs/club-gallery';
 import { ClubHeader } from '@/components/clubs/club-header';
 import { ClubPosts } from '@/components/clubs/club-posts';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -14,6 +15,8 @@ import {
   CLUB_TABS,
   clubTabHref,
   loadClub,
+  loadClubArtworkCandidates,
+  loadClubArtworks,
   loadClubMembers,
   loadClubPosts,
   parseClubPage,
@@ -113,19 +116,40 @@ export default async function ClubPage({ params, searchParams }: PageProps<'/kul
             current: item === tab,
           }))}
         />
-        <ClubTabContent slug={club.slug} tab={tab} page={parseClubPage(query)} />
+        <ClubTabContent
+          slug={club.slug}
+          tab={tab}
+          page={parseClubPage(query)}
+          canAddArtworks={club.viewer.role !== null && club.status !== 'suspended'}
+        />
       </section>
     </div>
   );
 }
 
-async function ClubTabContent({ slug, tab, page }: { slug: string; tab: ClubTab; page: number }) {
+async function ClubTabContent({
+  slug,
+  tab,
+  page,
+  canAddArtworks,
+}: {
+  slug: string;
+  tab: ClubTab;
+  page: number;
+  /** An active member of a club that takes writes. */
+  canAddArtworks: boolean;
+}) {
   const t = await getTranslations('clubs');
   switch (tab) {
     case 'paylasimlar':
       return <ClubPosts slug={slug} page={await loadClubPosts(slug, page)} />;
-    case 'galeri':
-      return <EmptyState>{t('page.gallerySoon')}</EmptyState>;
+    case 'galeri': {
+      const [artworks, candidates] = await Promise.all([
+        loadClubArtworks(slug, page),
+        canAddArtworks ? loadClubArtworkCandidates(slug) : null,
+      ]);
+      return <ClubGallery slug={slug} page={artworks} candidates={candidates} />;
+    }
     case 'yarismalar':
       return <EmptyState>{t('page.competitionsSoon')}</EmptyState>;
     case 'uyeler': {

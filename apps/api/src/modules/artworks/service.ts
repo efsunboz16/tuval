@@ -59,6 +59,7 @@ import {
   type NewArtwork,
   type PortfolioCursor,
 } from './repository';
+import { clubSlugsOfArtwork } from '../club-artworks/repository';
 import { listGalleryWorks, type GalleryCursor } from './public-works';
 
 // ---------------------------------------------------------------------------
@@ -441,6 +442,10 @@ export async function reportArtwork(
     username: owner.username,
     inGallery,
   });
+  // The club galleries holding it show it as it is now (ROADMAP 6.6).
+  for (const slug of await clubSlugsOfArtwork(db, artwork.id)) {
+    revalidator.notify({ type: 'club', slug, listed: false });
+  }
 }
 
 /** DELETE /artworks/:id: soft delete now, files later (a job). */

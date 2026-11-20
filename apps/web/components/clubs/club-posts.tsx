@@ -4,8 +4,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { PostMeta } from '@/components/magazine/post-meta';
 import { Badge } from '@/components/ui/badge';
+import { ClubTabPagination } from '@/components/clubs/tab-pagination';
 import { EmptyState } from '@/components/ui/empty-state';
-import { clubTabHref } from '@/lib/clubs';
 import { postPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
@@ -99,40 +99,12 @@ export async function ClubPosts({ slug, page }: { slug: string; page: ClubPostsP
         </Row>
       ))}
 
-      {page.pageCount > 1 ? (
-        <nav
-          aria-label={t('pagination')}
-          className="flex items-center justify-between gap-4 py-6 type-label"
-        >
-          {page.page > 1 ? (
-            <Link
-              href={clubTabHref(slug, 'paylasimlar', page.page - 1)}
-              rel="prev"
-              scroll={false}
-              className="underline underline-offset-4"
-            >
-              {t('previous')}
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="type-meta text-muted-foreground">
-            {t('pageOf', { page: page.page, count: page.pageCount })}
-          </span>
-          {page.page < page.pageCount ? (
-            <Link
-              href={clubTabHref(slug, 'paylasimlar', page.page + 1)}
-              rel="next"
-              scroll={false}
-              className="underline underline-offset-4"
-            >
-              {t('next')}
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <ClubTabPagination
+        slug={slug}
+        tab="paylasimlar"
+        page={page.page}
+        pageCount={page.pageCount}
+      />
     </div>
   );
 }

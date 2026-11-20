@@ -1,5 +1,9 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  addClubArtworkSchema,
+  clubArtworkCandidatesSchema,
+  clubArtworksPageSchema,
+  clubArtworksQuerySchema,
   clubDetailSchema,
   clubMediaCompleteSchema,
   clubMediaUploadRequestSchema,
@@ -36,6 +40,12 @@ import type { Revalidator } from '../../lib/revalidate';
 import { createRouter, type AppEnv } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
+import {
+  addClubArtwork,
+  listClubArtworkCandidates,
+  listClubArtworks,
+  removeClubArtwork,
+} from '../club-artworks/service';
 import { createClubInvite, listClubInvites, revokeClubInvite } from '../invites/service';
 import {
   joinClub,
@@ -156,6 +166,55 @@ const postsRoute = createRoute({
     400: errorResponses[400],
     404: notFound,
   },
+});
+
+const galleryRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/artworks',
+  tags: ['Clubs'],
+  summary: 'The club’s gallery: its members’ own works, the latest additions first',
+  request: { params: slugParam, query: clubArtworksQuerySchema },
+  responses: {
+    200: json(clubArtworksPageSchema, 'A page of works'),
+    400: errorResponses[400],
+    404: notFound,
+  },
+});
+
+const galleryCandidatesRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/artworks/candidates',
+  tags: ['Clubs'],
+  summary: 'The member’s own works that may go into the gallery, and which already have',
+  request: { params: slugParam },
+  responses: {
+    200: json(clubArtworkCandidatesSchema, 'Own works'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const addGalleryRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/artworks',
+  tags: ['Clubs'],
+  summary: 'Put one of your own finished, shown works into the gallery (members)',
+  request: { params: slugParam, ...body(addClubArtworkSchema) },
+  responses: {
+    204: { description: 'In the gallery' },
+    404: notFound,
+    409: json(errorBodySchema, 'Too many works in this gallery'),
+    ...errorResponses,
+  },
+});
+
+const removeGalleryRoute = createRoute({
+  method: 'delete',
+  path: '/{slug}/artworks/{artworkId}',
+  tags: ['Clubs'],
+  summary: 'Take a work out of the gallery: your own, or anyone’s for admins and the owner',
+  request: { params: slugParam.extend({ artworkId: z.uuid() }) },
+  responses: { 204: { description: 'Taken out' }, 404: notFound, ...errorResponses },
 });
 
 const createPostRoute = createRoute({
@@ -374,6 +433,39 @@ export function createClubRoutes({
         200,
       ),
     )
+    .openapi(galleryRoute, async (c) =>
+      c.json(
+        await listClubArtworks(
+          db,
+          storage,
+          await viewer(c),
+          c.req.valid('param').slug,
+          c.req.valid('query'),
+        ),
+        200,
+      ),
+    )
+    .openapi(galleryCandidatesRoute, async (c) =>
+      c.json(
+        await listClubArtworkCandidates(db, storage, await viewer(c), c.req.valid('param').slug),
+        200,
+      ),
+    )
+    .openapi(addGalleryRoute, async (c) => {
+      await addClubArtwork(
+        db,
+        revalidator,
+        c.get('actor'),
+        c.req.valid('param').slug,
+        c.req.valid('json'),
+      );
+      return c.body(null, 204);
+    })
+    .openapi(removeGalleryRoute, async (c) => {
+      const { slug, artworkId } = c.req.valid('param');
+      await removeClubArtwork(db, revalidator, c.get('actor'), slug, artworkId);
+      return c.body(null, 204);
+    })
     .openapi(createPostRoute, async (c) =>
       c.json(
         await createClubPost(

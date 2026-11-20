@@ -5,6 +5,8 @@ import {
   clubCacheTag,
   SCHOOL_TYPES,
   type AssignableClubRole,
+  type ClubArtworkCandidates,
+  type ClubArtworksPage,
   type ClubDetail,
   type ClubMemberStatus,
   type ClubMembersPage,
@@ -161,6 +163,32 @@ export function clubTabHref(slug: string, tab: ClubTab, page = 1): string {
   if (page > 1) params.set('sayfa', String(page));
   const query = params.toString();
   return query ? `${clubPath(slug)}?${query}` : clubPath(slug);
+}
+
+/** A page of the club's gallery (ROADMAP 6.6); empty past the end. */
+export async function loadClubArtworks(slug: string, page: number): Promise<ClubArtworksPage> {
+  const res = await api.clubs[':slug'].artworks.$get(
+    { param: { slug }, query: { page: String(page) } },
+    await readAs(slug),
+  );
+  const status: number = res.status;
+  if (res.status === 200) return res.json();
+  if (status === 400 || status === 404) return { items: [], page, pageCount: 0 };
+  throw new Error(`GET /clubs/:slug/artworks failed with ${status}`);
+}
+
+/** The member's own works that may go into the gallery; null for anyone else. */
+export async function loadClubArtworkCandidates(
+  slug: string,
+): Promise<ClubArtworkCandidates | null> {
+  const res = await api.clubs[':slug'].artworks.candidates.$get(
+    { param: { slug } },
+    await readAs(slug),
+  );
+  const status: number = res.status;
+  if (res.status === 200) return res.json();
+  if (status === 401 || status === 403 || status === 404) return null;
+  throw new Error(`GET /clubs/:slug/artworks/candidates failed with ${status}`);
 }
 
 /** Waiting requests to join, for the club's admins and owner; null for anyone else. */

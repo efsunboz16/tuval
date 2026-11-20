@@ -991,10 +991,10 @@
       "previous": "Önceki",
       "next": "Sonraki",
       "pageOf": "Sayfa {page} / {count}",
-      "gallerySoon": "Kulüp galerisi yakında açılıyor: üyeler kendi eserlerini buraya ekleyebilecek.",
       "competitionsSoon": "Kulübün yarışmaları yakında burada listelenecek.",
       "membersHidden": "Üye listesini yalnızca kulübün üyeleri görür.",
-      "membersMore": "İlk {count} üye gösteriliyor."
+      "membersMore": "İlk {count} üye gösteriliyor.",
+      "galleryPagination": "Galeri sayfaları"
     },
     "form": {
       "name": "Kulübün adı",
@@ -1359,6 +1359,25 @@
       "when": "Ne zaman",
       "where": "Nerede",
       "empty": "Metin henüz boş."
+    },
+    "gallery": {
+      "intro": "Kendi eserlerini kulübün galerisine ekleyebilirsin. Eser portfolyonda nasıl görünüyorsa burada da öyle görünür; gizlediğin eser galeriden de düşer.",
+      "add": "Eserlerini ekle",
+      "pickerTitle": "Galeriye eser ekle",
+      "pickerHint": "Eklemek ya da çıkarmak için esere dokun. Yalnızca portfolyonda görünen, hazır eserlerin listelenir.",
+      "noCandidates": "Eklenebilecek eserin yok. Portfolyonda görünen bir eser yüklediğinde burada çıkar.",
+      "inGallery": "Galeride",
+      "notInGallery": "Galeride değil",
+      "putInName": "{title} eserini galeriye ekle",
+      "takeOut": "Galeriden çıkar",
+      "takeOutName": "{title} eserini galeriden çıkar",
+      "saving": "Kaydediliyor…",
+      "empty": "Kulübün galerisinde henüz eser yok.",
+      "emptyMember": "Galeride henüz eser yok. İlk eseri sen ekle.",
+      "errors": {
+        "tooMany": "Bu galeriye ekleyebileceğin eser sınırına ulaştın ya da çok hızlı denedin. Biraz sonra tekrar dene.",
+        "generic": "Bir şey ters gitti. Tekrar dene."
+      }
     }
   },
   "invite": {

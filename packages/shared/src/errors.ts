@@ -45,6 +45,10 @@ export const ERROR_STATUS = {
   CLUB_JOIN_REQUEST_PENDING: 409,
   /** The join request was already answered or taken back. */
   CLUB_JOIN_REQUEST_CLOSED: 409,
+  /** Only one's own finished work, shown on one's portfolio (not private), goes into a club's gallery. */
+  CLUB_ARTWORK_NOT_ELIGIBLE: 400,
+  /** A member keeps at most CLUB_ARTWORKS_PER_MEMBER works in one club's gallery. */
+  CLUB_ARTWORK_LIMIT: 409,
   /** A post goes out with what readers need: an event needs its start time. */
   POST_INCOMPLETE: 400,
   /** A scheduled time has to be ahead, and at most a year ahead. */

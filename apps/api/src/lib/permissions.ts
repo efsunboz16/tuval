@@ -44,6 +44,8 @@ export type ClubAction =
   | 'club.posts.view-members'
   /** Add one's own works to the club's gallery (ROADMAP 6.6). */
   | 'club.gallery.add'
+  /** Take someone else's work out of the club's gallery (ROADMAP 6.6). */
+  | 'club.gallery.moderate'
   /** Write a draft announcement, news or event, and publish or schedule it (ROADMAP 6.5). */
   | 'club.post.draft'
   | 'club.post.publish'
@@ -264,6 +266,7 @@ function canInClub(actor: Actor, action: ClubAction, club: ClubResource): boolea
     case 'club.post.publish':
       return POST_ROLES.has(role);
     case 'club.competition.manage':
+    case 'club.gallery.moderate':
     case 'club.invite.manage':
     case 'club.requests.review':
     case 'club.update':

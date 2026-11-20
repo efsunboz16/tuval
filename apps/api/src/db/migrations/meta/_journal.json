@@ -78,6 +78,13 @@
       "when": 1795198375655,
       "tag": "0010_posts_scheduled",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795204178794,
+      "tag": "0011_club_artworks",
+      "breakpoints": true
     }
   ]
 }

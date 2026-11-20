@@ -237,7 +237,7 @@ Kurallar:
 - **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62, 22 karakter; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?` (1–1000), `useCount int`, `expiresAt?` (1/7/30 gün ya da süresiz), `revokedAt?`, `createdBy?` (`set null`). Durum türetilir: `active | expired | exhausted | revoked`. Davet önizlemesi private/pending kulübü de gösterir (bağlantı görme yetkisidir); askıdaki ve silinmiş kulübün daveti 404. Katılım `club.join` eylemiyle (kulüp dışındaki aktif hesap, askıda olmayan kulüp). Uygulama: `apps/api/src/modules/invites/` (Faz 6.3).
 - **club_join_requests**: `id`, `clubId`, `userId`, `message?` (≤ 500), `status: 'pending'|'approved'|'rejected'`, `reviewedBy?` (`set null`), `reviewedAt?` · `UQ(clubId, userId) where status='pending'` · indeks `(clubId, status, createdAt)`. Katılım politikası: `open` → `POST join-requests` anında üye yapar; `request` → bekleyen istek (yeniden istek serbest, saatte 10); `invite_only` → `CLUB_JOIN_INVITE_ONLY`. Geri çekilen istek silinir. Onay/red kulüp ve istek kilitli tek transaction'da; karara bağlanmış isteğe ikinci yanıt `CLUB_JOIN_REQUEST_CLOSED`.
   - Üye yönetimi: rol değişikliği ve çıkarma `club.member.manage` (admin yalnızca kendi altını; owner'a dokunulmaz). Banlama satırı `status='banned'`, `role='member'` yapar, bekleyen isteklerini reddeder, `memberCount--`; banlı kişi dışarıdan biri sayılır, davet ve istekle giremez. Banı kaldırmak satırı siler (yeniden dışarıdan biri). Hepsi audit log'a: `club.member.{joined,role_changed,removed,banned,unbanned}`, `club.join_request.{approved,rejected}`. Uygulama: `apps/api/src/modules/members/` (Faz 6.4).
-- **club_artworks**: `PK(clubId, artworkId)`, `addedBy`, `status: 'approved'|'pending'` — üyelerin kendi eserlerini kulüp galerisine eklemesi
+- **club_artworks**: `PK(clubId, artworkId)`, `addedBy?` (`set null`), `status: 'approved'|'pending'` (v1'de hep `approved`; `pending` ileride ön onay isteyen kulüpler için), `addedAt` · indeksler `(clubId, addedAt desc)`, `(artworkId)` — üyelerin kendi eserlerini kulüp galerisine eklemesi. Eklenebilen: kendi, `ready`, `private` olmayan (`profile` ya da `public`; `profile` eser portfolyoda zaten herkese açık), silinmemiş eser; üye başına kulüpte en çok 200 (`CLUB_ARTWORK_LIMIT`), aksi `CLUB_ARTWORK_NOT_ELIGIBLE`. Galeride görünür: eser hâlâ böyleyse, sanatçının portfolyosu yayında ve hesabı aktifse ve sanatçı kulübün **aktif** üyesiyse; ayrılan ya da banlanan üyenin satırları silinmez, okumada düşer (dönerse geri gelir). Eseri sanatçısı her zaman, başkasınınkini `club.gallery.moderate` (admin/owner) çıkarır. Eserin görünürlüğü değişince ya da silinince bulunduğu kulüplerin `club:{slug}` etiketi tazelenir. Uygulama: `apps/api/src/modules/club-artworks/` (Faz 6.6).
 
 ### 5.7 Magazin ve yarışmalar
 - **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
@@ -281,6 +281,7 @@ Kurallar:
 | Kulüp oluştur | — | ✅ (e-posta doğrulanmış) | | | | | | ✅ |
 | Kulübün `members` paylaşımlarını gör | — | — | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | Kulüp galerisine kendi eserini ekle | — | — | ✅ | ✅ | ✅ | ✅ | — | — |
+| Kulüp galerisinden başkasının eserini çıkar | — | — | — | — | ✅ | ✅ | — | — |
 | Paylaşım (duyuru/haber/etkinlik) taslağı yaz | — | — | — | ✅ | ✅ | ✅ | — | — |
 | Paylaşım yayınla / zamanla | — | — | — | ✅ | ✅ | ✅ | — | ✅ (gizle) |
 | Yarışma oluştur / jüri / sonuç | — | — | — | — | ✅ | ✅ | — | — |
@@ -362,7 +363,9 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | POST / GET | `/clubs/:slug/join-requests` | Katıl (`open`) ya da istek gönder (`request`); `{ status: 'joined'|'pending' }` / bekleyen istekleri listele (admin/owner, eskiden yeniye) |
 | DELETE | `/clubs/:slug/join-requests/mine` | Kendi bekleyen isteğini geri çek |
 | PATCH | `/clubs/:slug/join-requests/:id` | `{ decision: 'approve'|'reject' }` (admin/owner) |
-| GET / POST / DELETE | `/clubs/:slug/artworks` | Kulüp galerisi |
+| GET | `/clubs/:slug/artworks` | Kulüp galerisi: `?page=` (24'lük, son eklenen önce; kulübü görebilen herkes); her öğede `removable` |
+| GET | `/clubs/:slug/artworks/candidates` | Üyenin eklenebilecek kendi eserleri, `added` bayrağıyla (en çok 200) |
+| POST / DELETE | `/clubs/:slug/artworks` · `/clubs/:slug/artworks/:artworkId` | `{ artworkId }` ekle (üye; tekrar eklemek bir şey değiştirmez) / çıkar (sanatçı ya da admin/owner) |
 
 **Paylaşımlar (magazin)**
 | Method | Yol | Açıklama |
@@ -524,7 +527,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
   | `artwork` | işlenip hazır olma, künye/görünürlük düzenleme, silme (yalnızca `ready` eserler) | `artwork:{id}`, `profile:{u}`; eser önce ya da sonra public ise + `home`, `gallery`, `search`, `posts` |
   | `portfolio` | sıralama, blok/sayfa ayarı kaydı | `profile:{u}` |
   | `artist` | ad/unvan, avatar/kapak, kullanıcı adı (eski + yeni), karşılama adımı, silme isteği/iptali | `profile:{u…}`, `home`, `gallery`, `search`, `posts` |
-  | `club` | oluşturma (listeleniyorsa), ayarlar, silme, sahiplik devri, ayrılma | `club:{slug}`; kulüp önce ya da sonra listeleniyorsa + `clubs`, `search`, `posts`, `home` |
+  | `club` | oluşturma (listeleniyorsa), ayarlar, silme, sahiplik devri, ayrılma; kulüp galerisine ekleme/çıkarma ve galerideki bir eserin değişmesi (yalnızca `club:{slug}`) | `club:{slug}`; kulüp önce ya da sonra listeleniyorsa + `clubs`, `search`, `posts`, `home` |
   | `post` | yayınlama (şimdi ya da zamanlanmış iş), yayındayken kayıt/kapak/sabitleme, geri alma, silme (taslaklar olay üretmez) | `club:{slug}`; önce ya da sonra magazindeyse (yayında + `public` + kulüp listeleniyor) + `posts`, `home` |
 
   Beğeniler etiket tetiklemez (sık; "beğenilen" sırası 60 sn'de tazelenir). `home` etiketi API'nin kendi süreç içi ana sayfa önbelleğini de boşaltır; worker ayrı süreçteyse (`WORKER_INLINE=false`) o önbellek 60 sn'de kendiliğinden yenilenir. Seed web'i bilgilendirmez.

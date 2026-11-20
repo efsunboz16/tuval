@@ -3,6 +3,7 @@ export * from './account';
 export * from './artwork';
 export * from './auth';
 export * from './club';
+export * from './club-artwork';
 export * from './common';
 export * from './home';
 export * from './invite';

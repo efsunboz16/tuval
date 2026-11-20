@@ -26,6 +26,10 @@ export const CLUB_MEMBER_STATUSES = ['active', 'banned'] as const;
 
 export const JOIN_REQUEST_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type JoinRequestStatus = (typeof JOIN_REQUEST_STATUSES)[number];
+
+/** A work in a club's gallery; `pending` is kept for clubs that will vet additions later. */
+export const CLUB_ARTWORK_STATUSES = ['approved', 'pending'] as const;
+export type ClubArtworkStatus = (typeof CLUB_ARTWORK_STATUSES)[number];
 export type ClubMemberStatus = (typeof CLUB_MEMBER_STATUSES)[number];
 
 /** Whether `role` stands strictly above `other` (owner > admin > editor > member). */

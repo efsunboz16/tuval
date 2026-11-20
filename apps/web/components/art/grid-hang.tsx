@@ -19,6 +19,8 @@ interface GridHangProps {
    * appears once on the page, since a transition name must be unique.
    */
   sharedTransition?: boolean;
+  /** Controls under a work's label (a club gallery's "take out"). */
+  actions?: (artwork: ArtworkSummary) => ReactNode;
   className?: string;
 }
 
@@ -33,6 +35,7 @@ export async function GridHang({
   hrefFor,
   sharedTransition = false,
   priorityCount = 0,
+  actions,
   className,
 }: GridHangProps) {
   const text = await getArtworkText();
@@ -74,6 +77,7 @@ export async function GridHang({
               shared(picture, artwork.id)
             )}
             <WallLabel artwork={artwork} variant={label} />
+            {actions?.(artwork)}
           </li>
         );
       })}

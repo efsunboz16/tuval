@@ -1,4 +1,5 @@
 import {
+  CLUB_ARTWORK_STATUSES,
   CLUB_JOIN_POLICIES,
   CLUB_MEMBER_STATUSES,
   CLUB_ROLES,
@@ -21,6 +22,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { artworks } from './artworks';
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
 
@@ -153,5 +155,32 @@ export const clubJoinRequests = pgTable(
       .where(sql`${table.status} = 'pending'`),
     // The club's waiting requests, oldest first.
     index('club_join_requests_club_idx').on(table.clubId, table.status, table.createdAt),
+  ],
+);
+
+/**
+ * Members' own works in the club's gallery (ROADMAP 6.6). A work shows while it is
+ * visible to others and its artist is an active member; leaving hides, never deletes.
+ */
+export const clubArtworks = pgTable(
+  'club_artworks',
+  {
+    clubId: uuid()
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    artworkId: uuid()
+      .notNull()
+      .references(() => artworks.id, { onDelete: 'cascade' }),
+    /** null once the account is gone. */
+    addedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    status: text({ enum: CLUB_ARTWORK_STATUSES }).notNull().default('approved'),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.clubId, table.artworkId] }),
+    // The gallery tab, newest first.
+    index('club_artworks_club_idx').on(table.clubId, desc(table.addedAt)),
+    // The clubs a work is in, for refreshing their pages when it changes.
+    index('club_artworks_artwork_idx').on(table.artworkId),
   ],
 );
