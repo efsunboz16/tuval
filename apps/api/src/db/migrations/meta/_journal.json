@@ -57,6 +57,13 @@
       "when": 1795178722424,
       "tag": "0007_clubs",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795188564710,
+      "tag": "0008_club_invites",
+      "breakpoints": true
     }
   ]
 }

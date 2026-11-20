@@ -11,14 +11,14 @@ import {
   authClient,
   authErrorKey,
   pendingEmail,
-  VERIFIED_CALLBACK_PATH,
+  verifiedCallbackPath,
   type AuthErrorKey,
 } from '@/lib/auth-client';
 
 import { FormMessage, TextField, useAuthErrorText, useFieldErrorText } from './fields';
 
 /** Sends a fresh verification link. The address is prefilled when we know it. */
-export function ResendVerification() {
+export function ResendVerification({ next }: { next?: string }) {
   const t = useTranslations('auth');
   const fieldError = useFieldErrorText();
   const authError = useAuthErrorText();
@@ -42,7 +42,7 @@ export function ResendVerification() {
   async function onSubmit(values: RequestPasswordResetInput) {
     const { error } = await authClient.sendVerificationEmail({
       email: values.email,
-      callbackURL: VERIFIED_CALLBACK_PATH,
+      callbackURL: verifiedCallbackPath(next),
     });
     setState(error ? authErrorKey(error) : 'sent');
   }

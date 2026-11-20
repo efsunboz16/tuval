@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { WelcomeForm } from '@/components/welcome/welcome-form';
 import { initialsOf } from '@/lib/initials';
-import { WELCOME_PATH } from '@/lib/paths';
+import { AFTER_SIGN_IN_PATH, NEXT_PARAM, safeNextPath, WELCOME_PATH, withNext } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,10 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
  * Welcome step (ARCHITECTURE.md §8.1): confirm the username, add a title, photo and
  * wall colour; Google sign-ups also give their consents here. Shown once per account.
  */
-export default async function WelcomePage() {
+export default async function WelcomePage({ searchParams }: PageProps<'/hosgeldin'>) {
   const t = await getTranslations('welcome');
-  const me = await requireSession(WELCOME_PATH);
-  if (me.onboarded) redirect('/panel');
+  // Where the person was going before signing up (an invite link, say).
+  const requested = safeNextPath((await searchParams)[NEXT_PARAM]);
+  const next = requested === AFTER_SIGN_IN_PATH ? undefined : requested;
+  const me = await requireSession(withNext(WELCOME_PATH, next));
+  if (me.onboarded) redirect(next ?? '/panel');
 
   const { profile } = me;
 
@@ -36,6 +39,7 @@ export default async function WelcomePage() {
         avatarUrl={profile.avatarUrl}
         initials={initialsOf(profile.firstName, profile.lastName)}
         consentsPending={me.consentsPending}
+        next={next}
       />
     </>
   );

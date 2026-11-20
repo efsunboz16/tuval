@@ -7,7 +7,10 @@ import {
   clubPostsPageSchema,
   clubPostsQuerySchema,
   clubsPageSchema,
+  clubInviteSchema,
+  clubInvitesSchema,
   clubsQuerySchema,
+  createClubInviteSchema,
   createClubSchema,
   errorBodySchema,
   mediaUploadTicketSchema,
@@ -24,6 +27,7 @@ import type { Revalidator } from '../../lib/revalidate';
 import { createRouter, type AppEnv } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
+import { createClubInvite, listClubInvites, revokeClubInvite } from '../invites/service';
 import { listClubPosts } from '../posts/service';
 import { completeClubUpload, createClubUploadUrl } from './media';
 import {
@@ -158,6 +162,33 @@ const completeUploadRoute = createRoute({
   responses: { 200: json(clubDetailSchema, 'Club'), 404: notFound, ...errorResponses },
 });
 
+const invitesRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/invites',
+  tags: ['Clubs'],
+  summary: 'The club’s invite links, newest first (admins and owner)',
+  request: { params: slugParam },
+  responses: { 200: json(clubInvitesSchema, 'Invite links'), 404: notFound, ...errorResponses },
+});
+
+const createInviteRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/invites',
+  tags: ['Clubs'],
+  summary: 'Make an invite link: label, role it gives, how long it works, how many uses',
+  request: { params: slugParam, ...body(createClubInviteSchema) },
+  responses: { 201: json(clubInviteSchema, 'The new link'), 404: notFound, ...errorResponses },
+});
+
+const revokeInviteRoute = createRoute({
+  method: 'delete',
+  path: '/{slug}/invites/{id}',
+  tags: ['Clubs'],
+  summary: 'Revoke an invite link; it stops working at once',
+  request: { params: slugParam.extend({ id: z.uuid() }) },
+  responses: { 200: json(clubInviteSchema, 'The revoked link'), 404: notFound, ...errorResponses },
+});
+
 export interface ClubRouteDeps {
   db: Db;
   storage: Storage;
@@ -187,7 +218,7 @@ export function createClubRoutes({
   // ARCHITECTURE.md §11: every write is limited; making clubs more tightly.
   router.post('/', rateLimit({ limit: 5, windowMs: HOUR, key: byUser }));
   const writeLimit = rateLimit({ limit: 30, windowMs: MINUTE, key: byUser });
-  router.on(['PATCH', 'DELETE'], '/:slug', writeLimit);
+  router.on(['PATCH', 'DELETE'], ['/:slug', '/:slug/*'], writeLimit);
   // Upload URLs as for profile images; completing one goes through the write limit.
   router.post('/:slug/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
@@ -269,5 +300,18 @@ export function createClubRoutes({
         ),
         200,
       ),
-    );
+    )
+    .openapi(invitesRoute, async (c) =>
+      c.json(await listClubInvites(db, await viewer(c), c.req.valid('param').slug), 200),
+    )
+    .openapi(createInviteRoute, async (c) =>
+      c.json(
+        await createClubInvite(db, c.get('actor'), c.req.valid('param').slug, c.req.valid('json')),
+        201,
+      ),
+    )
+    .openapi(revokeInviteRoute, async (c) => {
+      const { slug, id } = c.req.valid('param');
+      return c.json(await revokeClubInvite(db, c.get('actor'), slug, id), 200);
+    });
 }

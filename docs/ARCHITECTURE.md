@@ -233,8 +233,8 @@ Kurallar:
 ### 5.6 Kulüpler
 - **clubs**: `id`, `slug UQ` (ad + kısa ID, oluşturulunca sabit), `name`, `schoolName`, `schoolType: 'universite'|'lise'|'ortaokul'|'diger'`, `city?`, `cityKey?` (`normalize(city)`, dizinin şehir filtresi), `description?`, `logoKey?`, `coverKey?`, `visibility: 'public'|'private'`, `joinPolicy: 'invite_only'|'request'|'open'`, `status: 'pending'|'active'|'suspended'`, `verifiedAt?`, `createdBy FK`, `memberCount int`, `searchText`, `deletedAt?`
 - **club_members**: `PK(clubId, userId)`, `role: 'owner'|'admin'|'editor'|'member'`, `status: 'active'|'banned'`, `joinedAt`, `inviteId?`
-  - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction). Kısmi tekil indeks `club_members_one_owner_idx` (`role = 'owner'`) ikinciyi DB'de de reddeder; kulüp sahibiyle birlikte tek transaction'da oluşur; devirde önce eski owner `admin` olur, sonra yenisi `owner` (kulüp satırı `FOR UPDATE` kilitli). Owner ayrılamaz (`CLUB_OWNER_MUST_TRANSFER`), önce devreder. `inviteId` FK'sı davet tablosuyla gelir (6.3). Uygulama: `apps/api/src/modules/clubs/` (Faz 6.1).
-- **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?`, `useCount int`, `expiresAt?`, `revokedAt?`, `createdBy`
+  - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction). Kısmi tekil indeks `club_members_one_owner_idx` (`role = 'owner'`) ikinciyi DB'de de reddeder; kulüp sahibiyle birlikte tek transaction'da oluşur; devirde önce eski owner `admin` olur, sonra yenisi `owner` (kulüp satırı `FOR UPDATE` kilitli). Owner ayrılamaz (`CLUB_OWNER_MUST_TRANSFER`), önce devreder. `inviteId` → `club_invites` (`set null`). Uygulama: `apps/api/src/modules/clubs/` (Faz 6.1).
+- **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62, 22 karakter; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?` (1–1000), `useCount int`, `expiresAt?` (1/7/30 gün ya da süresiz), `revokedAt?`, `createdBy?` (`set null`). Durum türetilir: `active | expired | exhausted | revoked`. Davet önizlemesi private/pending kulübü de gösterir (bağlantı görme yetkisidir); askıdaki ve silinmiş kulübün daveti 404. Katılım `club.join` eylemiyle (kulüp dışındaki aktif hesap, askıda olmayan kulüp). Uygulama: `apps/api/src/modules/invites/` (Faz 6.3).
 - **club_join_requests**: `id`, `clubId`, `userId`, `message?`, `status: 'pending'|'approved'|'rejected'`, `reviewedBy?`, `reviewedAt?` · `UQ(clubId, userId) where status='pending'`
 - **club_artworks**: `PK(clubId, artworkId)`, `addedBy`, `status: 'approved'|'pending'` — üyelerin kendi eserlerini kulüp galerisine eklemesi
 
@@ -253,7 +253,7 @@ Kurallar:
 - **push_tokens** (Faz 8.8): `id`, `userId`, `token UQ` (Expo push token), `platform: 'android'|'ios'`, `lastSeenAt`, `disabledAt?`
 - **reports**: `id`, `reporterId`, `targetType: 'artwork'|'post'|'user'|'club'`, `targetId`, `reason: 'telif'|'uygunsuz'|'spam'|'taciz'|'diger'`, `note?`, `status: 'open'|'resolved'|'rejected'`, `resolvedBy?`, `resolution?`
 - **consents**: `id`, `userId`, `type: 'terms'|'privacy'|'kvkk_explicit'|'guardian'|'marketing'`, `version`, `acceptedAt`
-- **audit_logs**: `id`, `actorId`, `action` (`club.member.role_changed`, `artwork.featured`...), `targetType`, `targetId`, `meta jsonb`, `createdAt`
+- **audit_logs**: `id`, `actorId?` (`set null`), `action` (`club.member.joined`, `club.member.role_changed`, `artwork.featured`...), `targetType`, `targetId`, `meta jsonb`, `createdAt`. Değişiklikle aynı transaction'da yazılır, güncellenmez; indeks `(targetType, targetId, createdAt)`. Tablo `0008_club_invites` ile geldi (6.3).
 
 ### 5.9 İndeksler (başlangıç)
 - `artworks (status, visibility, publishedAt desc) where deletedAt is null` — genel galeri
@@ -355,8 +355,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | POST | `/clubs/:slug/leave` | Ayrıl (owner önce devretmeli) |
 | GET / POST | `/clubs/:slug/invites` | Davet bağlantılarını listele / oluştur |
 | DELETE | `/clubs/:slug/invites/:id` | İptal |
-| GET | `/invites/:token` | Public önizleme: kulüp adı, logo, okul, üye sayısı, geçerli mi |
-| POST | `/invites/:token/accept` | Katıl (giriş gerekli) |
+| GET | `/invites/:token` | Public önizleme: kulüp özeti, verilecek rol, `state`, görüntüleyenin rolü (token yanıtta yok) |
+| POST | `/invites/:token/accept` | Katıl (giriş gerekli; kullanıcı başına 10/dk). Hatalar: `CLUB_INVITE_REVOKED` / `_EXPIRED` / `_EXHAUSTED` (410), `CLUB_ALREADY_MEMBER` (409), `CLUB_MEMBER_BANNED` (403) |
 | POST / GET | `/clubs/:slug/join-requests` | Katılma isteği gönder / listele |
 | PATCH | `/clubs/:slug/join-requests/:id` | Onayla / reddet |
 | GET / POST / DELETE | `/clubs/:slug/artworks` | Kulüp galerisi |
@@ -477,7 +477,8 @@ Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden döne
 2. `CLUB_REQUIRES_APPROVAL=true` ise kulüp `pending`: yönetim paneli çalışır, ama dizinde görünmez ve paylaşımları magazine düşmez. Platform admin `/admin/kulupler`'den onaylar (isteğe bağlı "doğrulanmış" rozeti).
 3. Admin `/kulupler/[slug]/yonetim/davetler` → "Davet bağlantısı oluştur": etiket, verilecek rol, son kullanma, kullanım limiti → `https://<site>/davet/<token>` + QR + kopyala.
 4. Davet sayfası: kulüp önizlemesi. Oturum yoksa "Katılmak için giriş yap" (callbackURL davet sayfasına döner; kayıt da olur). Oturum varsa **"Kulübe katıl"** butonu — otomatik katılım yok (açık onay, CSRF güvenli).
-5. `POST /invites/:token/accept` transaction: daveti `SELECT … FOR UPDATE` ile kilitle → iptal/süre/limit kontrolü → zaten üye/banlı mı → üyelik oluştur → `useCount++` → `memberCount++` → audit log → bildirim (davet sahibine).
+5. `POST /invites/:token/accept` transaction: daveti `SELECT … FOR UPDATE` ile kilitle → kulübü kilitle → zaten üye/banlı mı → iptal/süre/limit kontrolü → üyelik oluştur (`inviteId`) → `useCount++` → `memberCount++` → audit log (`club.member.joined`) → bildirim (davet sahibine; bildirim tablosu 6.8'de gelene kadar log). Eşzamanlılık testi gerçek bağlantılarla: limiti 1 olan davete aynı anda iki kabul → biri `CLUB_INVITE_EXHAUSTED`.
+   Web: `/davet/[token]` `noindex`, `no-store`, `Referrer-Policy: no-referrer`. Giriş/kayıt `?sonra=` ile davete döner (kayıt → e-posta doğrulama → hoş geldin zinciri boyunca taşınır). Yönetim: `/kulupler/[slug]/yonetim/davetler` (oluştur, kopyala, sunucuda üretilen SVG QR, iptal, kullanım sayısı).
 6. Mobilde aynı link uygulamada `davet/[token]` ekranını açar.
 
 ### 8.5 Paylaşım yayınlama ve zamanlama
@@ -571,7 +572,7 @@ apps/mobile/app/
 
 - [ ] Her girdide Zod; her yanıtta çıktı şeması (fazla alan sızmaz).
 - [ ] Her service'te `assertCan`; matris testleri.
-- [ ] Rate limit: auth (Better Auth dahili), upload-url (kullanıcı başına 30/saat), invite accept (IP başına 10/dk), rapor (10/saat), arama (60/dk). Tek instance'ta bellek içi; çoklu instance'ta Postgres store.
+- [ ] Rate limit: auth (Better Auth dahili), upload-url (kullanıcı başına 30/saat), invite accept (kullanıcı başına 10/dk — giriş gerekli; proxy arkasında IP güvenilir değil), rapor (10/saat), arama (60/dk). Tek instance'ta bellek içi; çoklu instance'ta Postgres store.
 - [ ] CORS: yalnızca web origin'i. Hono `csrf()` (Origin kontrolü) yazma uçlarında. Mobil istekler Bearer/cookie + Origin muafiyeti Better Auth Expo eklentisiyle.
 - [ ] Güvenlik başlıkları: web'de CSP (görsel CDN ve R2 domain'i izinli), HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`; API'de Hono `secureHeaders()`.
 - [ ] Yükleme: tip beyaz listesi, HEAD ile boyut doğrulama, sharp ile yeniden kodlama (zararlı yük taşıyan dosyaları etkisizleştirir), `limitInputPixels`, EXIF/GPS silme.

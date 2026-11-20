@@ -1049,7 +1049,8 @@
       "label": "Kulüp yönetimi",
       "back": "Kulüp sayfasına dön",
       "nav": {
-        "settings": "Ayarlar"
+        "settings": "Ayarlar",
+        "invites": "Davetler"
       },
       "settings": {
         "title": "Ayarlar",
@@ -1074,6 +1075,94 @@
         "tooMany": "Kısa sürede çok fazla yükleme yapıldı. Biraz sonra yeniden dene.",
         "failed": "Görsel yüklenemedi. Bağlantını kontrol edip yeniden dene."
       }
+    },
+    "invites": {
+      "title": "Davet bağlantıları",
+      "intro": "Bağlantıyı açan herkes kulübün adını, okulunu ve üye sayısını görür; giriş yapınca tek tıkla katılır. Bağlantıyı yalnızca davet etmek istediğin kişilerle paylaş.",
+      "create": "Yeni bağlantı",
+      "form": {
+        "label": "Etiket",
+        "labelHint": "Yalnızca yöneticiler görür; örneğin “2026 Güz dönemi”.",
+        "role": "Katılanın rolü",
+        "roleHint": {
+          "member": "Paylaşımları okur, kulüp galerisine eser ekler.",
+          "editor": "Bunlara ek olarak paylaşım yazar ve yayınlar."
+        },
+        "duration": "Geçerlilik",
+        "durations": {
+          "1": "1 gün",
+          "7": "7 gün",
+          "30": "30 gün",
+          "none": "Süresiz"
+        },
+        "maxUses": "Kullanım limiti",
+        "maxUsesHint": "Boş bırakırsan sınırsız; en çok {max}.",
+        "submit": "Bağlantı oluştur",
+        "submitting": "Oluşturuluyor…",
+        "created": "Bağlantı hazır; listenin başında.",
+        "errors": {
+          "label": "Etiket en çok {max} karakter olabilir.",
+          "maxUses": "Kullanım limiti 1 ile {max} arasında bir tam sayı olmalı.",
+          "tooMany": "Çok sık bağlantı oluşturdun. Biraz bekleyip yeniden dene.",
+          "generic": "Bağlantı oluşturulamadı. Yeniden dene."
+        }
+      },
+      "list": {
+        "title": "Bağlantılar",
+        "empty": "Henüz davet bağlantısı yok. Yukarıdan ilkini oluştur.",
+        "untitled": "Etiketsiz bağlantı",
+        "link": "Davet bağlantısı",
+        "role": "Rol",
+        "uses": "Kullanım",
+        "usesOf": "{count} / {max}",
+        "expires": "Son tarih",
+        "noExpiry": "Süresiz",
+        "created": "Oluşturma"
+      },
+      "state": {
+        "active": "Etkin",
+        "expired": "Süresi doldu",
+        "exhausted": "Limit doldu",
+        "revoked": "İptal edildi"
+      },
+      "copy": "Kopyala",
+      "copied": "Bağlantı kopyalandı.",
+      "copyFailed": "Kopyalanamadı; bağlantıyı seçip elle kopyala.",
+      "qr": "QR kodu",
+      "qrAlt": "Davet bağlantısının QR kodu",
+      "qrHint": "Telefon kamerasıyla okutulunca davet sayfası açılır.",
+      "revoke": "İptal et",
+      "revokeConfirm": "Bu bağlantı hemen çalışmaz olur; geri alınamaz. İptal edilsin mi?",
+      "revoking": "İptal ediliyor…",
+      "revokeFailed": "Bağlantı iptal edilemedi. Yeniden dene.",
+      "cancel": "Vazgeç"
+    }
+  },
+  "invite": {
+    "title": "Kulübe davet",
+    "metaTitle": "{club} kulübüne davet",
+    "eyebrow": "Davet",
+    "lead": "Bu bağlantıyla kulübe {role} olarak katılabilirsin.",
+    "roles": {
+      "member": "üye",
+      "editor": "editör"
+    },
+    "visible": "Katılınca kulübün üye listesinde adın, unvanın ve portfolyo bağlantın görünür.",
+    "signIn": "Katılmak için giriş yap",
+    "signUp": "Hesabın yok mu? Kayıt ol",
+    "join": "Kulübe katıl",
+    "joining": "Katılıyorsun…",
+    "alreadyMember": "Bu kulübün zaten üyesisin.",
+    "goToClub": "Kulüp sayfasına git",
+    "state": {
+      "expired": "Bu davet bağlantısının süresi dolmuş. Yeni bir bağlantı için kulübün yöneticilerine yaz.",
+      "exhausted": "Bu davet bağlantısı kullanım limitine ulaşmış. Yeni bir bağlantı için kulübün yöneticilerine yaz.",
+      "revoked": "Bu davet bağlantısı iptal edilmiş."
+    },
+    "errors": {
+      "banned": "Bu kulübe katılamazsın.",
+      "tooMany": "Çok sık denedin. Bir dakika sonra yeniden dene.",
+      "generic": "Kulübe katılınamadı. Yeniden dene."
     }
   }
 }

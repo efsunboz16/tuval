@@ -1,11 +1,18 @@
 import { createAuthClient } from 'better-auth/react';
 
+import { withNext } from './paths';
+
 // No baseURL: requests go to this origin (/api/auth), which next.config.ts proxies
 // to the API, so the session cookie stays first-party.
 export const authClient = createAuthClient();
 
 /** Where the email verification link lands after the API has verified the token. */
 export const VERIFIED_CALLBACK_PATH = '/eposta-dogrula?durum=tamam';
+
+/** The verification landing, still carrying where the person was going. */
+export function verifiedCallbackPath(next?: string): string {
+  return withNext(VERIFIED_CALLBACK_PATH, next);
+}
 export const PASSWORD_RESET_PATH = '/sifre-sifirla';
 
 const PENDING_EMAIL_KEY = 'tuval.pendingEmail';

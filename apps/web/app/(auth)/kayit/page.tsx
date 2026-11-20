@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { GoogleButton, OrDivider } from '@/components/auth/google-button';
 import { SignUpForm } from '@/components/auth/sign-up-form';
-import { AFTER_SIGN_IN_PATH } from '@/lib/paths';
+import { NEXT_PARAM, safeNextPath, SIGN_IN_PATH, withNext } from '@/lib/paths';
 import { getSession } from '@/lib/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,20 +13,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ searchParams }: PageProps<'/kayit'>) {
   const t = await getTranslations('auth');
+  // Where to go once signed up, verified and welcomed: an invite link, say.
+  const next = safeNextPath((await searchParams)[NEXT_PARAM]);
 
-  if (await getSession()) redirect(AFTER_SIGN_IN_PATH);
+  if (await getSession()) redirect(next);
 
   return (
     <>
       <h1 className="type-h2">{t('signUp.title')}</h1>
-      <GoogleButton />
+      <GoogleButton next={next} />
       <OrDivider />
-      <SignUpForm />
+      <SignUpForm next={next} />
       <p className="type-body">
         {t('signUp.haveAccount')}{' '}
-        <Link href="/giris" className="underline underline-offset-4">
+        <Link href={withNext(SIGN_IN_PATH, next)} className="underline underline-offset-4">
           {t('signIn.title')}
         </Link>
       </p>

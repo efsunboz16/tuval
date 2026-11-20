@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { GoogleButton, OrDivider } from '@/components/auth/google-button';
 import { SignInForm } from '@/components/auth/sign-in-form';
-import { NEXT_PARAM, safeNextPath } from '@/lib/paths';
+import { NEXT_PARAM, safeNextPath, withNext } from '@/lib/paths';
 import { getSession } from '@/lib/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +33,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/giris'>) 
       />
       <p className="type-body">
         {t('signIn.noAccount')}{' '}
-        <Link href="/kayit" className="underline underline-offset-4">
+        <Link href={withNext('/kayit', next)} className="underline underline-offset-4">
           {t('signUp.title')}
         </Link>
       </p>

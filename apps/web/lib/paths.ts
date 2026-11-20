@@ -34,6 +34,16 @@ export function safeNextPath(value: unknown): string {
   return value;
 }
 
+/**
+ * `path` carrying where to go afterwards through sign-up, verification and welcome
+ * (an invite link, ROADMAP 6.3). Nothing is added when nothing was requested.
+ */
+export function withNext(path: string, next: string | undefined): string {
+  if (!next || next === AFTER_SIGN_IN_PATH) return path;
+  const separator = path.includes('?') ? '&' : '?';
+  return `${path}${separator}${NEXT_PARAM}=${encodeURIComponent(next)}`;
+}
+
 export function signInPathFor(returnTo: string): string {
   return `${SIGN_IN_PATH}?${NEXT_PARAM}=${encodeURIComponent(returnTo)}`;
 }

@@ -56,6 +56,8 @@ interface WelcomeFormProps {
   initials: string;
   /** Google sign-ups have not given the mandatory declarations yet. */
   consentsPending: boolean;
+  /** Where the person was going (an invite link); else their new portfolio. */
+  next?: string | undefined;
 }
 
 export function WelcomeForm(props: WelcomeFormProps) {
@@ -102,7 +104,7 @@ export function WelcomeForm(props: WelcomeFormProps) {
 
     if (res.ok) {
       const me = await res.json();
-      router.push(portfolioPath(me.profile.username));
+      router.push(props.next ?? portfolioPath(me.profile.username));
       return;
     }
 

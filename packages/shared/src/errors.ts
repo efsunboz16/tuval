@@ -29,6 +29,16 @@ export const ERROR_STATUS = {
   CLUB_OWNER_MUST_TRANSFER: 409,
   /** Ownership goes only to another active member of the club. */
   CLUB_TRANSFER_TARGET_INVALID: 400,
+  /** The invite link's time is up. */
+  CLUB_INVITE_EXPIRED: 410,
+  /** A club admin revoked the invite link. */
+  CLUB_INVITE_REVOKED: 410,
+  /** The invite link has been used as many times as it allows. */
+  CLUB_INVITE_EXHAUSTED: 410,
+  /** The person is already an active member of the club. */
+  CLUB_ALREADY_MEMBER: 409,
+  /** The person was banned from the club; an invite does not bring them back. */
+  CLUB_MEMBER_BANNED: 403,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

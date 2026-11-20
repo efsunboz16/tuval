@@ -61,6 +61,12 @@ export type ClubAction =
   | 'club.transfer'
   /** Leave the club; the owner hands it over first. */
   | 'club.leave'
+  /**
+   * Join through an invite link (ROADMAP 6.3): anyone signed in and outside the club. The
+   * link stands in for seeing the club, so private and pending clubs take it too; the
+   * service checks the link itself, and bans.
+   */
+  | 'club.join'
   /** Platform admins: approve, verify, suspend (ROADMAP 6.9). */
   | 'club.moderate';
 /** Entering a competition (ROADMAP 6.7). */
@@ -238,6 +244,8 @@ function canInClub(actor: Actor, action: ClubAction, club: ClubResource): boolea
     case 'club.leave':
       // The owner hands the club over first; the service says so.
       return role !== null && role !== 'owner';
+    case 'club.join':
+      return role === null && club.status !== 'suspended';
     case 'club.moderate':
       return platformAdmin;
     case 'club.post.hide':

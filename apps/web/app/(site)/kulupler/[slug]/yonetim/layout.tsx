@@ -4,15 +4,15 @@ import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { NavLink } from '@/components/shell/nav-link';
-import { clubPath, clubSettingsPath } from '@/lib/club-paths';
+import { clubInvitesPath, clubPath, clubSettingsPath } from '@/lib/club-paths';
 import { canManageClub, loadClub } from '@/lib/clubs';
 import { WELCOME_PATH } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
 /**
  * A club's management (DESIGN.md §5.3): its sections beside the content, plain, no
- * decoration. Only "Ayarlar" exists yet; invites (6.3), members (6.4), posts (6.5) and
- * competitions (6.7) join it. Admins and the owner only: anyone else gets a 404 here, and
+ * decoration: "Ayarlar" and "Davetler" (6.3); members (6.4), posts (6.5) and competitions
+ * (6.7) join them. Admins and the owner only: anyone else gets a 404 here, and
  * the API refuses their writes regardless.
  */
 export default async function ClubManageLayout({
@@ -26,7 +26,10 @@ export default async function ClubManageLayout({
   if (!club || !canManageClub(club.viewer.role)) notFound();
   const t = await getTranslations('clubs');
 
-  const sections = [{ href: clubSettingsPath(club.slug), label: t('manage.nav.settings') }];
+  const sections = [
+    { href: clubSettingsPath(club.slug), label: t('manage.nav.settings') },
+    { href: clubInvitesPath(club.slug), label: t('manage.nav.invites') },
+  ];
 
   return (
     <div className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)] content-start gap-8 px-(--page-margin) py-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-10">

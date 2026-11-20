@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { FormMessage } from '@/components/auth/fields';
 import { ResendVerification } from '@/components/auth/resend-verification';
 import { Button } from '@/components/ui/button';
-import { WELCOME_PATH } from '@/lib/paths';
+import { NEXT_PARAM, safeNextPath, WELCOME_PATH, withNext } from '@/lib/paths';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('auth.verify');
@@ -20,7 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function VerifyEmailPage({ searchParams }: PageProps<'/eposta-dogrula'>) {
   const t = await getTranslations('auth');
-  const { durum, error } = await searchParams;
+  const { durum, error, [NEXT_PARAM]: requested } = await searchParams;
+  const next = safeNextPath(requested);
 
   if (error === undefined && durum === 'tamam') {
     return (
@@ -29,7 +30,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/epos
         <p className="type-body">{t('verify.doneBody')}</p>
         <Button asChild>
           {/* /hosgeldin sends accounts that already finished it on to the panel. */}
-          <Link href={WELCOME_PATH}>{t('verify.continue')}</Link>
+          <Link href={withNext(WELCOME_PATH, next)}>{t('verify.continue')}</Link>
         </Button>
       </>
     );
@@ -43,7 +44,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/epos
       ) : (
         <FormMessage tone="error">{t('verify.linkExpired')}</FormMessage>
       )}
-      <ResendVerification />
+      <ResendVerification next={next} />
       <p className="type-body">
         <Link href="/giris" className="underline underline-offset-4">
           {t('backToSignIn')}

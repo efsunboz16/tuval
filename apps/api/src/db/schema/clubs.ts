@@ -4,10 +4,12 @@ import {
   CLUB_ROLES,
   CLUB_STATUSES,
   CLUB_VISIBILITIES,
+  INVITE_ROLES,
   SCHOOL_TYPES,
 } from '@tuval/shared';
-import { sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   index,
   integer,
   pgTable,
@@ -74,8 +76,8 @@ export const clubMembers = pgTable(
     role: text({ enum: CLUB_ROLES }).notNull(),
     status: text({ enum: CLUB_MEMBER_STATUSES }).notNull().default('active'),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    /** The invite link used to join; its foreign key arrives with the invites table (ROADMAP 6.3). */
-    inviteId: uuid(),
+    /** The invite link used to join (ROADMAP 6.3); kept when the link itself is gone. */
+    inviteId: uuid().references((): AnyPgColumn => clubInvites.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -88,4 +90,36 @@ export const clubMembers = pgTable(
     // A person's clubs (GET /me).
     index('club_members_user_idx').on(table.userId),
   ],
+);
+
+/**
+ * Invite links (ARCHITECTURE.md §5.6, §8.4; ROADMAP 6.3). The token is stored as is so
+ * admins can copy the link again: it is a capability bounded by its expiry, its use limit
+ * and revocation.
+ */
+export const clubInvites = pgTable(
+  'club_invites',
+  {
+    id: id(),
+    clubId: uuid()
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    /** 128 random bits, base62. */
+    token: text().notNull().unique(),
+    /** The club's own note, e.g. "2026 Güz dönemi". */
+    label: text(),
+    grantsRole: text({ enum: INVITE_ROLES }).notNull(),
+    /** null: no limit. */
+    maxUses: integer(),
+    useCount: integer().notNull().default(0),
+    /** null: until revoked. */
+    expiresAt: timestamp({ withTimezone: true }),
+    revokedAt: timestamp({ withTimezone: true }),
+    /** null once the admin's account is gone; the link stays the club's. */
+    createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  // The club's links in its management, newest first.
+  (table) => [index('club_invites_club_idx').on(table.clubId, desc(table.createdAt))],
 );

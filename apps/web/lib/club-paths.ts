@@ -10,3 +10,14 @@ export function clubPath(slug: string): string {
 export function clubSettingsPath(slug: string): string {
   return `${clubPath(slug)}/yonetim/ayarlar`;
 }
+
+export function clubInvitesPath(slug: string): string {
+  return `${clubPath(slug)}/yonetim/davetler`;
+}
+
+/** An invite link's page (ROADMAP 6.3). */
+export const INVITE_PATH = '/davet';
+
+export function invitePath(token: string): string {
+  return `${INVITE_PATH}/${token}`;
+}

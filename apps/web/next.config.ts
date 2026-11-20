@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
     Promise.resolve([
       { source: '/((?!api/|onizleme/).*)', headers: securityHeaders('none') },
       { source: '/onizleme/:path*', headers: securityHeaders('self') },
+      // An invite link is a capability: it is not handed on in Referer (ROADMAP 6.3).
+      { source: '/davet/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ]),
 };
 

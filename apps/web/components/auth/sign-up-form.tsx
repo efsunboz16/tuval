@@ -9,11 +9,12 @@ import { useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { withNext } from '@/lib/paths';
 import {
   authClient,
   authErrorKey,
   pendingEmail,
-  VERIFIED_CALLBACK_PATH,
+  verifiedCallbackPath,
   type AuthErrorKey,
 } from '@/lib/auth-client';
 
@@ -36,7 +37,8 @@ function legalLink(href: string) {
   };
 }
 
-export function SignUpForm() {
+/** `next`: where to go once the account is verified and welcomed (e.g. an invite). */
+export function SignUpForm({ next }: { next?: string }) {
   const t = useTranslations('auth');
   const fieldError = useFieldErrorText();
   const authError = useAuthErrorText();
@@ -68,7 +70,7 @@ export function SignUpForm() {
     // so the request goes through $fetch instead of the typed signUp.email().
     const { error } = await authClient.$fetch('/sign-up/email', {
       method: 'POST',
-      body: { ...values, callbackURL: VERIFIED_CALLBACK_PATH },
+      body: { ...values, callbackURL: verifiedCallbackPath(next) },
     });
 
     if (error) {
@@ -77,7 +79,7 @@ export function SignUpForm() {
     }
 
     pendingEmail.set(values.email);
-    router.push('/eposta-dogrula');
+    router.push(withNext('/eposta-dogrula', next));
   }
 
   return (

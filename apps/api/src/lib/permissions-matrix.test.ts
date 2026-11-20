@@ -191,6 +191,13 @@ const ROWS: Row[] = [
   { label: 'delete the club', action: 'club.delete', resource: club, marks: '-----Y--' },
   { label: 'hand over ownership', action: 'club.transfer', resource: club, marks: '-----Y--' },
   { label: 'leave the club', action: 'club.leave', resource: club, marks: '--YYY---' },
+  { label: 'join through an invite link', action: 'club.join', resource: club, marks: '-Y----YY' },
+  {
+    label: 'join a private club through an invite link',
+    action: 'club.join',
+    resource: (c) => club(c, { visibility: 'private', status: 'pending' }),
+    marks: '-Y----YY',
+  },
   {
     label: 'approve, verify or suspend a club',
     action: 'club.moderate',
@@ -256,6 +263,7 @@ describe('club rules around the matrix', () => {
     ] as const) {
       expect(can(owner, action, suspended('owner')), action).toBe(false);
     }
+    expect(can(owner, 'club.join', outsider)).toBe(false);
     expect(can(owner, 'club.leave', suspended('member'))).toBe(true);
     expect(can(testActor({ platformRole: 'admin' }), 'club.moderate', suspended('member'))).toBe(
       true,

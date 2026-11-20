@@ -5,6 +5,7 @@ export * from './auth';
 export * from './club';
 export * from './common';
 export * from './home';
+export * from './invite';
 export * from './media';
 export * from './post';
 export * from './profile';
