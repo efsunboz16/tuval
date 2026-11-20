@@ -72,6 +72,6 @@ export function createSearchRoutes({ db, storage }: SearchRouteDeps) {
     })
     .openapi(clubsRoute, async (c) => {
       shared(c);
-      return c.json(await searchClubsPage(), 200);
+      return c.json(await searchClubsPage(db, c.req.valid('query')), 200);
     });
 }

@@ -12,6 +12,7 @@ import { artworkAssets, user } from '../../db/schema';
 import type { Actor } from '../../lib/session';
 import { buildTestApp, testActor } from '../../test/app';
 import { useTestDb } from '../../test/db';
+import { createTestClub } from '../../test/clubs';
 import { createMemoryStorage } from '../../test/storage';
 import { insertArtwork } from '../artworks/repository';
 import { ensureProfile } from '../profiles/service';
@@ -118,7 +119,7 @@ describe('posts', () => {
       });
     });
 
-    it('leaves out drafts, scheduled, archived, deleted, members-only and club posts', async () => {
+    it('leaves out drafts, scheduled, archived, deleted, members-only and unlisted clubs’ posts', async () => {
       const editor = await createEditor();
       await addPost(editor, 'Görünen');
       await addPost(editor, 'Taslak', { status: 'draft', publishedAt: null });
@@ -132,10 +133,57 @@ describe('posts', () => {
       await addPost(editor, 'Arşiv', { status: 'archived' });
       await addPost(editor, 'Silinmiş', { deletedAt: new Date() });
       await addPost(editor, 'Üyelere', { visibility: 'members' });
-      // Clubs arrive in ROADMAP 6.1; until a club can be checked, its posts stay hidden.
-      await addPost(editor, 'Kulüpten', { clubId: crypto.randomUUID() });
+      // Clubs that are private, waiting, suspended or deleted keep out of the magazine.
+      for (const values of [
+        { visibility: 'private' as const },
+        { status: 'pending' as const },
+        { status: 'suspended' as const },
+        { deletedAt: new Date() },
+      ]) {
+        const club = await createTestClub(testDb.db, editor, { values });
+        await addPost(editor, 'Kulüpten', { clubId: club.id });
+      }
+      const listed = await createTestClub(testDb.db, editor);
+      await addPost(editor, 'Kulübe özel', { clubId: listed.id, visibility: 'members' });
 
       expect((await feed()).items.map((item) => item.title)).toEqual(['Görünen']);
+    });
+
+    it("lists a listed club's public posts with the club in the byline", async () => {
+      const editor = await createEditor();
+      const club = await createTestClub(testDb.db, editor, {
+        values: { logoKey: 'clubs/x/a.webp' },
+      });
+      const post = await addPost(editor, 'Kulüp haberi', { clubId: club.id, type: 'announcement' });
+
+      const page = await feed(`?clubId=${club.id}`);
+      expect(page.items).toHaveLength(1);
+      expect(page.items[0]).toMatchObject({
+        id: post.id,
+        club: {
+          slug: club.slug,
+          name: club.name,
+          logoUrl: 'http://localhost:9000/tuval-test-public/clubs/x/a.webp',
+        },
+      });
+      expect((await get(`/posts/${post.slug}`)).status).toBe(200);
+    });
+
+    it("shows a club's members posts to its members and platform admins only", async () => {
+      const editor = await createEditor();
+      const member = await createEditor();
+      const club = await createTestClub(testDb.db, editor, {
+        members: [{ actor: member, role: 'member' }],
+      });
+      const post = await addPost(editor, 'Üyelere duyuru', {
+        clubId: club.id,
+        visibility: 'members',
+      });
+      const admin = testActor({ platformRole: 'admin' });
+      expect((await get(`/posts/${post.slug}`, member)).status).toBe(200);
+      expect((await get(`/posts/${post.slug}`, admin)).status).toBe(200);
+      expect((await get(`/posts/${post.slug}`, await createEditor())).status).toBe(404);
+      expect((await get(`/posts/${post.slug}`)).status).toBe(404);
     });
 
     it('pages with a cursor across the pinned boundary, without repeats', async () => {
@@ -278,7 +326,9 @@ describe('posts', () => {
         await addPost(editor, 'Taslak', { status: 'draft', publishedAt: null }),
         await addPost(editor, 'Gelecek', { publishedAt: new Date(Date.now() + DAY) }),
         await addPost(editor, 'Silinmiş', { deletedAt: new Date() }),
-        await addPost(editor, 'Kulüpten', { clubId: crypto.randomUUID(), visibility: 'members' }),
+        await addPost(editor, 'Kulüpten', {
+          clubId: (await createTestClub(testDb.db, editor, { values: { status: 'suspended' } })).id,
+        }),
       ];
       for (const post of hidden) {
         for (const viewer of [null, editor, admin]) {

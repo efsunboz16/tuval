@@ -60,6 +60,7 @@ const app = createApp({
   storage,
   jobs,
   revalidator,
+  clubs: { requiresApproval: env.CLUB_REQUIRES_APPROVAL },
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

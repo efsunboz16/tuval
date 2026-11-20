@@ -79,8 +79,7 @@ export async function buildHome(db: Db, storage: Storage, now: Date): Promise<Ho
     },
     headline: front.headline,
     magazine: front.magazine,
-    // Club posts arrive with clubs (ROADMAP 6.1).
-    clubPosts: [],
+    clubPosts: front.clubPosts,
     newArtists,
   };
 }

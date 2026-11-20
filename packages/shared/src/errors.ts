@@ -23,6 +23,12 @@ export const ERROR_STATUS = {
   PORTFOLIO_ARTWORK_UNAVAILABLE: 400,
   /** The username typed to confirm an account deletion is not the account's. */
   DELETION_CONFIRMATION_MISMATCH: 400,
+  /** Creating a club needs a verified email address. */
+  EMAIL_NOT_VERIFIED: 403,
+  /** The owner hands the club over (transfer-ownership) before leaving it. */
+  CLUB_OWNER_MUST_TRANSFER: 409,
+  /** Ownership goes only to another active member of the club. */
+  CLUB_TRANSFER_TARGET_INVALID: 400,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

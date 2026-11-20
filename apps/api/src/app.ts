@@ -13,6 +13,8 @@ import { createRouter } from './lib/router';
 import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
 import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
+import { createClubRoutes } from './modules/clubs/route';
+import type { ClubSettings } from './modules/clubs/service';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
 import { buildHome, createHomeCache } from './modules/home/service';
@@ -32,6 +34,7 @@ export interface AppDeps extends HealthDeps {
   revalidator: Revalidator;
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
+  clubs: ClubSettings;
 }
 
 export function createApp({
@@ -44,6 +47,7 @@ export function createApp({
   storage,
   jobs,
   revalidator,
+  clubs,
 }: AppDeps) {
   const app = createRouter();
 
@@ -102,6 +106,7 @@ export function createApp({
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage, revalidator }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs, revalidator }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
+    .route('/api/v1/clubs', createClubRoutes({ db, getSession, revalidator, settings: clubs }))
     .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));

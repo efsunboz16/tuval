@@ -15,11 +15,11 @@ import type { Actor } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
 import { listPublicWorksByIds } from '../artworks/public-works';
 import { toSummaries } from '../artworks/service';
+import { findMembership } from '../clubs/repository';
 import {
   findPostForViewing,
   listFeedPosts,
   type FeedCursor,
-  type Post,
   type PostForViewing,
 } from './repository';
 
@@ -29,10 +29,10 @@ import {
  */
 
 /**
- * The post as the rules see it. Clubs arrive in ROADMAP 6.1; until then a club's state
- * and the viewer's membership are unknown, and `post.view` keeps club posts hidden.
+ * The post as the rules see it. `viewerIsMember` is only looked up where it matters (a
+ * single post's page); lists hold public posts of listed clubs, which need no membership.
  */
-function resourceOf(post: Post): PostResource {
+function resourceOf({ post, club }: PostForViewing, viewerIsMember = false): PostResource {
   return {
     type: 'post',
     clubId: post.clubId,
@@ -40,10 +40,24 @@ function resourceOf(post: Post): PostResource {
     status: post.status,
     publishedAt: post.publishedAt,
     deleted: post.deletedAt !== null,
+    ...(club
+      ? {
+          clubActive: club.status === 'active' && !club.deleted,
+          clubPublic: club.visibility === 'public',
+          viewerIsMember,
+        }
+      : {}),
   };
 }
 
-function toSummary({ post, author }: PostForViewing, now: Date): PostSummary {
+/** Whether the actor is an active member of the post's club. */
+async function isMemberOf(db: Db, actor: Actor | null, found: PostForViewing): Promise<boolean> {
+  if (!actor || !found.club) return false;
+  const membership = await findMembership(db, found.club.id, actor.userId);
+  return membership?.status === 'active';
+}
+
+function toSummary({ post, author, club }: PostForViewing, now: Date): PostSummary {
   // Only reached for posts `post.view` allowed, which are all published.
   const publishedAt = post.publishedAt ?? post.createdAt;
   return {
@@ -57,7 +71,7 @@ function toSummary({ post, author }: PostForViewing, now: Date): PostSummary {
     pinned: post.pinnedUntil !== null && post.pinnedUntil > now,
     featured: post.featuredAt !== null,
     author,
-    club: null,
+    club: club ? { slug: club.slug, name: club.name, logoUrl: publicAssetUrl(club.logoKey) } : null,
     event:
       post.type === 'event' && post.eventStartsAt
         ? {
@@ -115,7 +129,7 @@ export async function listPosts(
   const page = rows.slice(0, query.limit);
   // The query already holds to the rules; checking each row keeps the matrix the one source.
   const items = page
-    .filter((row) => can(actor, 'post.view', resourceOf(row.post)))
+    .filter((row) => can(actor, 'post.view', resourceOf(row)))
     .map((row) => toSummary(row, now));
   const last = page.at(-1);
   return {
@@ -136,7 +150,7 @@ export async function getPost(
   now = new Date(),
 ): Promise<PostDetail> {
   const found = await findPostForViewing(db, slug);
-  if (!found || !can(actor, 'post.view', resourceOf(found.post))) {
+  if (!found || !can(actor, 'post.view', resourceOf(found, await isMemberOf(db, actor, found)))) {
     throw new AppError('NOT_FOUND', 'Post not found');
   }
   return {
@@ -153,29 +167,41 @@ export async function getPost(
 
 /** How many stories the home page lists beside the headline. */
 export const HOME_MAGAZINE_SIZE = 4;
+/** How many club posts the home page's "from the clubs" lists. */
+export const HOME_CLUB_POSTS_SIZE = 3;
 
 /**
  * The home page's magazine (ARCHITECTURE.md §8.7): the headline is the post an editor
  * chose last, or the newest one if none was chosen; then the next stories, pinned first.
+ * "From the clubs" is the newest club posts not already shown above.
  */
 export async function getMagazineFront(
   db: Db,
   now = new Date(),
-): Promise<{ headline: PostSummary | null; magazine: PostSummary[] }> {
+): Promise<{ headline: PostSummary | null; magazine: PostSummary[]; clubPosts: PostSummary[] }> {
   const visible = (rows: PostForViewing[]) =>
-    rows
-      .filter((row) => can(null, 'post.view', resourceOf(row.post)))
-      .map((row) => toSummary(row, now));
+    rows.filter((row) => can(null, 'post.view', resourceOf(row))).map((row) => toSummary(row, now));
 
-  const [chosen] = visible(
-    await listFeedPosts(db, { featured: true, after: null, limit: 1, now, order: 'featured' }),
-  );
-  const feed = visible(
-    await listFeedPosts(db, { after: null, limit: HOME_MAGAZINE_SIZE + 1, now }),
-  );
+  const [chosenRows, feedRows, clubRows] = await Promise.all([
+    listFeedPosts(db, { featured: true, after: null, limit: 1, now, order: 'featured' }),
+    listFeedPosts(db, { after: null, limit: HOME_MAGAZINE_SIZE + 1, now }),
+    listFeedPosts(db, {
+      source: 'clubs',
+      after: null,
+      limit: HOME_CLUB_POSTS_SIZE + HOME_MAGAZINE_SIZE + 1,
+      now,
+    }),
+  ]);
+  const [chosen] = visible(chosenRows);
+  const feed = visible(feedRows);
   const headline = chosen ?? feed[0] ?? null;
+  const magazine = feed.filter((post) => post.id !== headline?.id).slice(0, HOME_MAGAZINE_SIZE);
+  const shown = new Set([headline?.id, ...magazine.map((post) => post.id)]);
   return {
     headline,
-    magazine: feed.filter((post) => post.id !== headline?.id).slice(0, HOME_MAGAZINE_SIZE),
+    magazine,
+    clubPosts: visible(clubRows)
+      .filter((post) => !shown.has(post.id))
+      .slice(0, HOME_CLUB_POSTS_SIZE),
   };
 }

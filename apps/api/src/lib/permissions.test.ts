@@ -208,6 +208,7 @@ describe('post.view (ARCHITECTURE.md §6: public magazine; members posts for mem
     ...editorial,
     clubId: '019a8f2e-0000-7000-8000-0000000000c1',
     clubActive: true,
+    clubPublic: true,
     viewerIsMember: false,
   };
   const membersPost: PostResource = { ...clubPost, visibility: 'members' };
@@ -248,6 +249,14 @@ describe('post.view (ARCHITECTURE.md §6: public magazine; members posts for mem
     expect(can(user, 'post.view', membersPost)).toBe(false);
     expect(can(editor, 'post.view', membersPost)).toBe(false);
     expect(can(testActor({ status: 'suspended' }), 'post.view', member)).toBe(false);
+  });
+
+  it("keeps a private club's posts to its members, even public ones", () => {
+    const hidden = { ...clubPost, clubPublic: false };
+    expect(can(null, 'post.view', hidden)).toBe(false);
+    expect(can(user, 'post.view', hidden)).toBe(false);
+    expect(can(user, 'post.view', { ...hidden, viewerIsMember: true })).toBe(true);
+    expect(can(admin, 'post.view', hidden)).toBe(true);
   });
 
   it('never shows a members-only editorial (editorials are public by nature)', () => {

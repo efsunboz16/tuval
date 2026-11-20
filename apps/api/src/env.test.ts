@@ -25,8 +25,18 @@ describe('parseEnv', () => {
       PORT: 4000,
       LOG_LEVEL: 'info',
       S3_REGION: 'auto',
+      CLUB_REQUIRES_APPROVAL: true,
       WORKER_INLINE: true,
     });
+  });
+
+  it('reads CLUB_REQUIRES_APPROVAL as a flag, on unless turned off', () => {
+    expect(parseEnv({ ...valid, CLUB_REQUIRES_APPROVAL: 'false' }).CLUB_REQUIRES_APPROVAL).toBe(
+      false,
+    );
+    expect(() => parseEnv({ ...valid, CLUB_REQUIRES_APPROVAL: '1' })).toThrow(
+      /CLUB_REQUIRES_APPROVAL/,
+    );
   });
 
   it('reads WORKER_INLINE as a true/false flag', () => {

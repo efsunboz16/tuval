@@ -27,6 +27,19 @@ describe('tagsFor', () => {
       'posts',
     ]);
   });
+
+  it('maps a club change to its page, and to the directory and lists while it is listed', () => {
+    expect(tagsFor({ type: 'club', slug: 'resim-k3f9', listed: false })).toEqual([
+      'club:resim-k3f9',
+    ]);
+    expect(tagsFor({ type: 'club', slug: 'resim-k3f9', listed: true })).toEqual([
+      'club:resim-k3f9',
+      'clubs',
+      'search',
+      'posts',
+      'home',
+    ]);
+  });
 });
 
 describe('createRevalidator', () => {

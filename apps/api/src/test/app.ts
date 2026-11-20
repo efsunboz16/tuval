@@ -24,6 +24,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     storage: createMemoryStorage(),
     jobs: createMemoryJobQueue(),
     revalidator: createMemoryRevalidator(),
+    clubs: { requiresApproval: false },
     ...overrides,
   });
 }

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { artworkAssets, portfolios, user } from '../../db/schema';
 import type { Actor } from '../../lib/session';
 import { buildTestApp, testActor } from '../../test/app';
+import { createTestClub } from '../../test/clubs';
 import { useTestDb } from '../../test/db';
 import { createMemoryStorage } from '../../test/storage';
 import { insertArtwork } from '../artworks/repository';
@@ -172,7 +173,10 @@ describe('GET /home', () => {
   });
 
   describe('the magazine', () => {
-    async function addPost(title: string, values: { publishedAt: Date; featuredAt?: Date }) {
+    async function addPost(
+      title: string,
+      values: { publishedAt: Date; featuredAt?: Date; clubId?: string },
+    ) {
       return insertPost(testDb.db, {
         type: 'news',
         title,
@@ -213,6 +217,31 @@ describe('GET /home', () => {
       const home = await buildHome(testDb.db, storage, NOW);
       expect(home.headline?.title).toBe('Yeni');
       expect(home.magazine.map((post) => post.title)).toEqual(['Eski']);
+    });
+
+    it('lists the newest club posts not already shown above under "from the clubs"', async () => {
+      const owner = await createArtist();
+      const club = await createTestClub(testDb.db, owner);
+      const hidden = await createTestClub(testDb.db, owner, { values: { visibility: 'private' } });
+      // The newest club post makes the magazine list; the next three are the clubs' own.
+      for (let index = 1; index <= 5; index += 1) {
+        await addPost(`Kulüp ${index}`, { publishedAt: daysAgo(index), clubId: club.id });
+      }
+      await addPost('Gizli kulüp', { publishedAt: daysAgo(0.5), clubId: hidden.id });
+      for (let index = 1; index <= 4; index += 1) {
+        await addPost(`Yazı ${index}`, { publishedAt: daysAgo(index / 10) });
+      }
+
+      const home = await buildHome(testDb.db, storage, NOW);
+      expect(home.headline?.title).toBe('Yazı 1');
+      expect(home.magazine.map((post) => post.title)).toEqual([
+        'Yazı 2',
+        'Yazı 3',
+        'Yazı 4',
+        'Kulüp 1',
+      ]);
+      expect(home.clubPosts.map((post) => post.title)).toEqual(['Kulüp 2', 'Kulüp 3', 'Kulüp 4']);
+      expect(home.clubPosts[0]?.club?.slug).toBe(club.slug);
     });
   });
 

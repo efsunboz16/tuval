@@ -10,3 +10,26 @@ export type ClubRole = (typeof CLUB_ROLES)[number];
 
 export const USER_STATUSES = ['active', 'suspended', 'pending_deletion'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
+
+/** `pending`: waiting for a platform admin (CLUB_REQUIRES_APPROVAL); `suspended`: stopped by one. */
+export const CLUB_STATUSES = ['pending', 'active', 'suspended'] as const;
+export type ClubStatus = (typeof CLUB_STATUSES)[number];
+
+/** `private`: left out of the directory and search; only its members see the page. */
+export const CLUB_VISIBILITIES = ['public', 'private'] as const;
+export type ClubVisibility = (typeof CLUB_VISIBILITIES)[number];
+
+export const CLUB_JOIN_POLICIES = ['invite_only', 'request', 'open'] as const;
+export type ClubJoinPolicy = (typeof CLUB_JOIN_POLICIES)[number];
+
+export const CLUB_MEMBER_STATUSES = ['active', 'banned'] as const;
+export type ClubMemberStatus = (typeof CLUB_MEMBER_STATUSES)[number];
+
+/** Whether `role` stands strictly above `other` (owner > admin > editor > member). */
+export function clubRoleAbove(role: ClubRole, other: ClubRole): boolean {
+  return CLUB_ROLES.indexOf(role) < CLUB_ROLES.indexOf(other);
+}
+
+/** Competitions (ROADMAP 6.7): who may enter. */
+export const COMPETITION_ELIGIBILITIES = ['club_members', 'all_users'] as const;
+export type CompetitionEligibility = (typeof COMPETITION_ELIGIBILITIES)[number];

@@ -1,4 +1,4 @@
-import { artworkCacheTag, CACHE_TAG, profileCacheTag } from '@tuval/shared';
+import { artworkCacheTag, CACHE_TAG, clubCacheTag, profileCacheTag } from '@tuval/shared';
 
 import type { Logger } from './logger';
 
@@ -25,7 +25,13 @@ export type ContentEvent =
    * The artist changed where they appear everywhere: name, title, avatar, username (both
    * the old and new one), or whether they are shown at all (publish, deletion).
    */
-  | { type: 'artist'; usernames: string[] };
+  | { type: 'artist'; usernames: string[] }
+  /**
+   * A club changed: its settings, members, or whether it is shown. `listed`: it is in the
+   * directory (active and public) before or after the change, so the directory, search
+   * and the posts that carry its name change too.
+   */
+  | { type: 'club'; slug: string; listed: boolean };
 
 /** Where public works and artists' names appear. */
 const PUBLIC_LISTS = [CACHE_TAG.home, CACHE_TAG.gallery, CACHE_TAG.search, CACHE_TAG.posts];
@@ -43,6 +49,13 @@ export function tagsFor(event: ContentEvent): string[] {
       return [profileCacheTag(event.username)];
     case 'artist':
       return [...event.usernames.map(profileCacheTag), ...PUBLIC_LISTS];
+    case 'club':
+      return [
+        clubCacheTag(event.slug),
+        ...(event.listed
+          ? [CACHE_TAG.clubs, CACHE_TAG.search, CACHE_TAG.posts, CACHE_TAG.home]
+          : []),
+      ];
   }
 }
 

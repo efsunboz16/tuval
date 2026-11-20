@@ -3,6 +3,7 @@ import { desc, sql } from 'drizzle-orm';
 import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
+import { clubs } from './clubs';
 import { createdAt, id, updatedAt } from './columns';
 
 /** Tiptap's JSON document, as the editor saves it (ROADMAP 6.5). */
@@ -13,11 +14,8 @@ export const posts = pgTable(
   'posts',
   {
     id: id(),
-    /**
-     * null: a platform editorial. The clubs table arrives in ROADMAP 6.1, and with it
-     * this column's foreign key (a new migration).
-     */
-    clubId: uuid(),
+    /** null: a platform editorial. Clubs are soft deleted, so the row is never left dangling. */
+    clubId: uuid().references(() => clubs.id, { onDelete: 'cascade' }),
     /** null once the author's account is gone: a club's post outlives its writer. */
     authorId: uuid().references(() => user.id, { onDelete: 'set null' }),
     type: text({ enum: POST_TYPES }).notNull(),

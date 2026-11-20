@@ -1,7 +1,7 @@
-import { and, desc, eq, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
-import { posts, profiles, user } from '../../db/schema';
+import { clubs, posts, profiles, user } from '../../db/schema';
 
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
@@ -26,11 +26,24 @@ export async function updatePostById(
   return row;
 }
 
+/** The club a post comes from, as the rules and its byline need it. */
+export interface PostClub {
+  id: string;
+  slug: string;
+  name: string;
+  logoKey: string | null;
+  status: (typeof clubs.$inferSelect)['status'];
+  visibility: (typeof clubs.$inferSelect)['visibility'];
+  deleted: boolean;
+}
+
 /** A post with what its byline needs. */
 export interface PostForViewing {
   post: Post;
   /** null when the account is gone, or hidden (suspended, deletion pending). */
   author: { username: string; firstName: string; lastName: string } | null;
+  /** null for platform editorials. */
+  club: PostClub | null;
 }
 
 /** Pinned right now; never null, so it can stand in a row comparison. */
@@ -43,6 +56,15 @@ const columns = {
   authorFirstName: profiles.firstName,
   authorLastName: profiles.lastName,
   authorStatus: user.status,
+  club: {
+    id: clubs.id,
+    slug: clubs.slug,
+    name: clubs.name,
+    logoKey: clubs.logoKey,
+    status: clubs.status,
+    visibility: clubs.visibility,
+    deletedAt: clubs.deletedAt,
+  },
 };
 
 function toViewing(row: {
@@ -51,6 +73,15 @@ function toViewing(row: {
   authorFirstName: string | null;
   authorLastName: string | null;
   authorStatus: string | null;
+  club: {
+    id: string;
+    slug: string;
+    name: string;
+    logoKey: string | null;
+    status: PostClub['status'];
+    visibility: PostClub['visibility'];
+    deletedAt: Date | null;
+  } | null;
 }): PostForViewing {
   const shown =
     row.authorStatus === 'active' &&
@@ -66,6 +97,17 @@ function toViewing(row: {
           lastName: row.authorLastName ?? '',
         }
       : null,
+    club: row.club
+      ? {
+          id: row.club.id,
+          slug: row.club.slug,
+          name: row.club.name,
+          logoKey: row.club.logoKey,
+          status: row.club.status,
+          visibility: row.club.visibility,
+          deleted: row.club.deletedAt !== null,
+        }
+      : null,
   };
 }
 
@@ -79,6 +121,7 @@ export async function findPostForViewing(
     .from(posts)
     .leftJoin(user, eq(user.id, posts.authorId))
     .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(clubs, eq(clubs.id, posts.clubId))
     .where(eq(posts.slug, slug))
     .limit(1);
   return row && toViewing(row);
@@ -97,6 +140,8 @@ export interface FeedCursor {
 export interface FeedOptions {
   type?: Post['type'];
   clubId?: string;
+  /** `clubs`: only club posts (the home page's "from the clubs"). */
+  source?: 'all' | 'clubs';
   featured?: boolean;
   after: FeedCursor | null;
   limit: number;
@@ -107,8 +152,8 @@ export interface FeedOptions {
 
 /**
  * The magazine (ARCHITECTURE.md §8.7): public posts that are out and not deleted, those
- * pinned right now first, then the newest. Clubs arrive in ROADMAP 6.1: until a post's
- * club can be checked (active, not suspended), only platform editorials are listed.
+ * pinned right now first, then the newest. Club posts come from listed clubs only
+ * (active, public, not deleted): a private or pending club does not reach the magazine.
  */
 export async function listFeedPosts(
   db: Db,
@@ -121,7 +166,11 @@ export async function listFeedPosts(
     eq(posts.visibility, 'public'),
     isNull(posts.deletedAt),
     lte(posts.publishedAt, now),
-    isNull(posts.clubId),
+    or(
+      isNull(posts.clubId),
+      and(eq(clubs.status, 'active'), eq(clubs.visibility, 'public'), isNull(clubs.deletedAt)),
+    ),
+    options.source === 'clubs' ? isNotNull(posts.clubId) : undefined,
     options.type ? eq(posts.type, options.type) : undefined,
     options.clubId ? eq(posts.clubId, options.clubId) : undefined,
     options.featured === true ? isNotNull(posts.featuredAt) : undefined,
@@ -140,6 +189,7 @@ export async function listFeedPosts(
     .from(posts)
     .leftJoin(user, eq(user.id, posts.authorId))
     .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(clubs, eq(clubs.id, posts.clubId))
     .where(and(...conditions))
     .orderBy(
       ...(options.order === 'featured'

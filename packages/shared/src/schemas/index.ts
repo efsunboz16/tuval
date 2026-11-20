@@ -2,6 +2,7 @@
 export * from './account';
 export * from './artwork';
 export * from './auth';
+export * from './club';
 export * from './common';
 export * from './home';
 export * from './media';

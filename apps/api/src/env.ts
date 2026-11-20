@@ -63,6 +63,9 @@ const envSchema = z.object({
     z.string().min(32).optional(),
   ),
 
+  /** New clubs wait for a platform admin's approval before they are listed (ROADMAP 6.1). */
+  CLUB_REQUIRES_APPROVAL: flag(true),
+
   /** Run the pg-boss worker inside the API process (one service on free hosting). */
   WORKER_INLINE: flag(true),
 });

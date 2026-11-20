@@ -1,4 +1,5 @@
 import type {
+  SearchClub,
   SearchArtist,
   SearchArtistsPage,
   SearchArtworksPage,
@@ -12,6 +13,7 @@ import type { Db } from '../../db/client';
 import { publicAssetUrl } from '../../lib/assets';
 import type { Storage } from '../../lib/storage';
 import { toSummaries } from '../artworks/service';
+import { countListedClubs, searchListedClubs, type Club } from '../clubs/repository';
 import {
   countArtists,
   countArtworks,
@@ -23,7 +25,7 @@ import {
 /**
  * Search (ROADMAP 5.6): what anyone may find, the same for every viewer. Artists follow
  * the portfolio rules (published, active, not a minor); works follow the public gallery
- * rule. Clubs arrive with their table (ROADMAP 6.1) and are empty until then.
+ * rule; clubs, the directory's (active, public).
  */
 
 /** How many of each kind the summary shows (the search page's first rows, quick search). */
@@ -39,6 +41,16 @@ function toArtist(row: ArtistRow): SearchArtist {
     title: row.title,
     city: row.city,
     avatarUrl: publicAssetUrl(row.avatarKey),
+  };
+}
+
+function toClub(club: Club): SearchClub {
+  return {
+    slug: club.slug,
+    name: club.name,
+    schoolName: club.schoolName,
+    city: club.city,
+    logoUrl: publicAssetUrl(club.logoKey),
   };
 }
 
@@ -85,16 +97,18 @@ export async function searchSummary(
   storage: Storage,
   query: string,
 ): Promise<SearchSummary> {
-  const [artistRows, artistTotal, workRows, workTotal] = await Promise.all([
+  const [artistRows, artistTotal, workRows, workTotal, clubRows, clubTotal] = await Promise.all([
     searchArtists(db, query, { offset: 0, limit: SUMMARY_SIZE.artists }),
     countArtists(db, query),
     searchArtworks(db, query, { offset: 0, limit: SUMMARY_SIZE.artworks }),
     countArtworks(db, query),
+    searchListedClubs(db, query, { offset: 0, limit: SUMMARY_SIZE.clubs }),
+    countListedClubs(db, query),
   ]);
   return {
     artists: { items: artistRows.map(toArtist), total: artistTotal },
     artworks: { items: await toWorks(db, storage, workRows), total: workTotal },
-    clubs: { items: [], total: 0 },
+    clubs: { items: clubRows.map(toClub), total: clubTotal },
   };
 }
 
@@ -120,7 +134,11 @@ export function searchArtworksPage(
   );
 }
 
-/** GET /search/clubs: no clubs before ROADMAP 6.1. */
-export function searchClubsPage(): Promise<SearchClubsPage> {
-  return Promise.resolve({ items: [], nextCursor: null });
+/** GET /search/clubs */
+export function searchClubsPage(db: Db, query: SearchQuery): Promise<SearchClubsPage> {
+  return paged(
+    query,
+    (window) => searchListedClubs(db, query.q, window),
+    (rows) => rows.map(toClub),
+  );
 }

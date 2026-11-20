@@ -50,6 +50,13 @@
       "when": 1795081563932,
       "tag": "0006_search",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795178722424,
+      "tag": "0007_clubs",
+      "breakpoints": true
     }
   ]
 }

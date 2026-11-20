@@ -34,6 +34,7 @@ import { uniqueViolation } from '../../lib/pg-errors';
 import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { findOwnedArtworkIds, findPortfolioOgKey } from '../artworks/repository';
+import { listMembershipsOf } from '../clubs/repository';
 import {
   findDeletionRequestedAt,
   findPortfolio,
@@ -199,8 +200,8 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
     },
     consentsPending: consentsPending(consentTypes),
     onboarded: profile.onboardedAt !== null,
-    // Filled in with clubs and notifications (Phase 6).
-    clubs: [],
+    clubs: await listMembershipsOf(db, actor.userId),
+    // Filled in with notifications (ROADMAP 6.8).
     unreadNotifications: 0,
   };
 }

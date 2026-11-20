@@ -231,9 +231,9 @@ Kurallar:
 - **upload_sessions**: `id`, `userId FK`, `tokenHash UQ` (SHA-256; düz token yalnızca QR'da), `status: 'pending'|'claimed'|'completed'|'expired'|'cancelled'`, `claimedAt?`, `completedAt?`, `expiresAt` (oluşturma + 10 dk; claim edilince + 30 dk), `artworkIds uuid[]`, `userAgent?`
 
 ### 5.6 Kulüpler
-- **clubs**: `id`, `slug UQ`, `name`, `schoolName`, `schoolType: 'universite'|'lise'|'ortaokul'|'diger'`, `city?`, `description?`, `logoKey?`, `coverKey?`, `visibility: 'public'|'private'`, `joinPolicy: 'invite_only'|'request'|'open'`, `status: 'pending'|'active'|'suspended'`, `verifiedAt?`, `createdBy FK`, `memberCount int`, `searchText`, `deletedAt?`
+- **clubs**: `id`, `slug UQ` (ad + kısa ID, oluşturulunca sabit), `name`, `schoolName`, `schoolType: 'universite'|'lise'|'ortaokul'|'diger'`, `city?`, `cityKey?` (`normalize(city)`, dizinin şehir filtresi), `description?`, `logoKey?`, `coverKey?`, `visibility: 'public'|'private'`, `joinPolicy: 'invite_only'|'request'|'open'`, `status: 'pending'|'active'|'suspended'`, `verifiedAt?`, `createdBy FK`, `memberCount int`, `searchText`, `deletedAt?`
 - **club_members**: `PK(clubId, userId)`, `role: 'owner'|'admin'|'editor'|'member'`, `status: 'active'|'banned'`, `joinedAt`, `inviteId?`
-  - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction).
+  - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction). Kısmi tekil indeks `club_members_one_owner_idx` (`role = 'owner'`) ikinciyi DB'de de reddeder; kulüp sahibiyle birlikte tek transaction'da oluşur; devirde önce eski owner `admin` olur, sonra yenisi `owner` (kulüp satırı `FOR UPDATE` kilitli). Owner ayrılamaz (`CLUB_OWNER_MUST_TRANSFER`), önce devreder. `inviteId` FK'sı davet tablosuyla gelir (6.3). Uygulama: `apps/api/src/modules/clubs/` (Faz 6.1).
 - **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?`, `useCount int`, `expiresAt?`, `revokedAt?`, `createdBy`
 - **club_join_requests**: `id`, `clubId`, `userId`, `message?`, `status: 'pending'|'approved'|'rejected'`, `reviewedBy?`, `reviewedAt?` · `UQ(clubId, userId) where status='pending'`
 - **club_artworks**: `PK(clubId, artworkId)`, `addedBy`, `status: 'approved'|'pending'` — üyelerin kendi eserlerini kulüp galerisine eklemesi
@@ -241,7 +241,7 @@ Kurallar:
 ### 5.7 Magazin ve yarışmalar
 - **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
   - Okuma kuralı (`post.view`, Faz 5.1): yalnızca `published` + `publishedAt ≤ şimdi` + silinmemiş; editoryal (`clubId = null`) yalnızca `public`; kulüp paylaşımı kulüp `active` ise, `members` ayrıca aktif üye veya platform admini. Görülemeyen paylaşım 404. Taslak/zamanlanmış önizleme yönetim ekranlarından (6.5).
-  - `clubId` ve `competitionId` FK'ları tablolarıyla gelir (6.1, 6.7; yeni migration). O zamana kadar kulüp paylaşımları hiçbir uçta dönmez. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
+  - `clubId` FK'sı `0007_clubs` ile geldi (6.1); `competitionId` FK'sı 6.7'de. Kulüp paylaşımı magazine ve ana sayfaya yalnızca kulüp listelenirken (`active` + `public` + silinmemiş) düşer; private kulübün paylaşımları `public` olsa da yalnızca üyelere ve platform adminine görünür. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
   - Kapak `POST_COVER_SIZE` (1600×1000, kırpılır; kapak, eser değil).
   - Eser gömme (5.5): Tiptap düğümü `{ type: 'artwork', attrs: { id } }`, `contentHtml`'de boş yer tutucu `<figure data-artwork="{id}"></figure>` (`packages/shared/src/post/embeds.ts`). `GET /posts/:slug` gömülen eserlerden **şu an public galeride olanları** `artworks` alanında döner; okuyucu yer tutucuyu eser + künyeyle değiştirir, gizlenmiş/silinmiş eser sessizce düşer. Yazı başına en fazla 24 eser.
 - **competitions**: `id`, `clubId FK`, `title`, `slug UQ`, `coverKey?`, `description jsonb`, `rules jsonb`, `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?`, `maxEntriesPerUser int` (default 1), `startsAt`, `submissionDeadline`, `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir; jüri katılamaz), `createdBy`
@@ -260,7 +260,8 @@ Kurallar:
 - `artworks (ownerId, position)` — portfolyo sırası
 - `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`
 - `competitions (status, submissionDeadline)`
-- `pg_trgm` GIN: `profiles.searchText` (`0006_search`), `artworks.searchText` (`0004`), `clubs.searchText` (6.1)
+- `pg_trgm` GIN: `profiles.searchText` (`0006_search`), `artworks.searchText` (`0004`), `clubs.searchText` (`0007_clubs`)
+- `clubs (status, visibility, cityKey) where deletedAt is null` — kulüp dizini; `club_members (userId)` — kişinin kulüpleri (`/me`)
 - `artworks USING GIN (tags)`
 
 `searchText` uygulamada `packages/shared/src/text.ts` ile üretilir (Türkçe küçük harf + ASCII katlama). Postgres `unaccent`'e güvenilmez (ı/İ davranışı tutarsız).
@@ -292,7 +293,7 @@ Kurallar:
 
 \* Yönetici kendi kulübünün yarışmasına katılabilir mi: yarışma ayarı (`adminsCanEnter`, default false). Jüri olan katılamaz.
 
-Uygulama: `apps/api/src/lib/permissions.ts` içinde `can(actor, action, resource)` saf fonksiyon + `assertCan`. Matrisin her satırı için birim testi vardır (`permissions.test.ts`). Askıya alınmış kullanıcı ve `suspended` kulüp her yazma eyleminde reddedilir.
+Uygulama: `apps/api/src/lib/permissions.ts` içinde `can(actor, action, resource)` saf fonksiyon + `assertCan`. Matrisin her hücresi bir testtir (`permissions-matrix.test.ts`, 8 sütun × satır; uçları sonraki görevlerde gelen eylemler de şimdiden tanımlı). Askıya alınmış kullanıcı ve `suspended` kulüp her yazma eyleminde reddedilir; askıdaki kulübü üyeleri görür ve ondan ayrılabilir. Kulüp görme: `active` + `public` herkese; private/pending/suspended yalnızca aktif üyelere ve platform adminine; silinmiş kulüp herkese 404. Banlı üye dışarıdan biri sayılır. Görülemeyen kulüpte her eylem 404, görülüp yetkisi olmayanda 403.
 
 ---
 
@@ -343,13 +344,13 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Kulüpler, davetler, üyeler**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/clubs` | Dizin: `?q=&city=&schoolType=` (yalnızca `active` + `public`) |
-| POST | `/clubs` | Oluştur (`CLUB_REQUIRES_APPROVAL=true` ise `pending`) |
+| GET | `/clubs` | Dizin: `?q=&city=&schoolType=&cursor=` (yalnızca `active` + `public`; ada göre, `searchText` sırası; şehir `normalize` ile tam eşleşir) |
+| POST | `/clubs` | Oluştur (`CLUB_REQUIRES_APPROVAL=true` ise `pending`; e-posta doğrulanmamışsa `EMAIL_NOT_VERIFIED`; saatte 5) |
 | GET / PATCH / DELETE | `/clubs/:slug` | Detay / ayarlar / sil (owner) |
 | POST | `/clubs/:slug/media/upload-url` | Logo/kapak |
-| GET | `/clubs/:slug/members` | Üye listesi |
+| GET | `/clubs/:slug/members` | Üye listesi (üyeler ve platform admini; owner önce, sonra rol ve katılma sırası; e-posta yok) |
 | PATCH / DELETE | `/clubs/:slug/members/:userId` | Rol değiştir / çıkar |
-| POST | `/clubs/:slug/transfer-ownership` | `{ toUserId }` |
+| POST | `/clubs/:slug/transfer-ownership` | `{ toUserId }` (aktif üyeye; eski owner `admin` kalır; değilse `CLUB_TRANSFER_TARGET_INVALID`) |
 | POST | `/clubs/:slug/leave` | Ayrıl (owner önce devretmeli) |
 | GET / POST | `/clubs/:slug/invites` | Davet bağlantılarını listele / oluştur |
 | DELETE | `/clubs/:slug/invites/:id` | İptal |
@@ -388,7 +389,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 |---|---|---|
 | GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, kulüp paylaşımları, yeni sanatçılar; açık yarışmalar 6.7'de) — 60 sn önbellek (§8.7) |
 | GET | `/search?q=` | Arama özeti: her türden ilk sonuçlar + toplam (sekme sayıları, hızlı arama) |
-| GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüpler 6.1'e kadar boş |
+| GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüp: dizin kuralı (`active` + `public`) |
 | GET | `/notifications` · POST `/notifications/read` | Bildirimler |
 | POST | `/reports` | Şikâyet |
 | * | `/admin/*` | Şikâyetler, kulüp onayı/doğrulama/askı, seçki, kullanıcı askısı |
@@ -502,10 +503,10 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Magazin listesi:** `pinnedUntil > now` olanlar önce, sonra `publishedAt desc`.
 - **Açık yarışmalar:** `submissionDeadline asc` (en yakın son tarih önce).
 - **Yeni sanatçılar:** son 14 günde ilk public eserini yayınlayan profiller.
-- **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. Kulüp paylaşımları 6.1'e kadar boş; açık yarışmalar alanı 6.7'de eklenir.
+- **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. "Kulüplerden" (6.1): listelenen kulüplerin en yeni 3 public paylaşımı, manşette ve listede görünenler hariç. Açık yarışmalar alanı 6.7'de eklenir.
 
 ### 8.8 Önbellek ve tazeleme
-- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler (`packages/shared/src/cache-tags.ts`) `artwork:{id}`, `profile:{username}`, `home`, `gallery`, `posts`, `search`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5), arama (`apps/web/lib/search.ts`, `SEARCH_TAG`, 60 sn; Faz 5.6). `artwork:` ve `profile:` gönderilir ama henüz kullanılmaz: portfolyo ve eser sayfaları sahibine göre değiştiği için (çerez iletilir) önbelleksiz render edilir.
+- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler (`packages/shared/src/cache-tags.ts`) `artwork:{id}`, `profile:{username}`, `club:{slug}`, `home`, `gallery`, `posts`, `search`, `clubs`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5), arama (`apps/web/lib/search.ts`, `SEARCH_TAG`, 60 sn; Faz 5.6). `artwork:` ve `profile:` gönderilir ama henüz kullanılmaz: portfolyo ve eser sayfaları sahibine göre değiştiği için (çerez iletilir) önbelleksiz render edilir.
 - **Cache Components (`cacheComponents`) kapalı (5.3 kararı).** Açıkken statik kabuk önce gönderildiği için istek anındaki `notFound()` 404 yerine `200 + noindex` döner (bilinmeyen/gizli portfolyo ve eserler) ve önceki sayfa `<Activity>` ile DOM'da gizli kalır (`:root:has([data-page-wall])` duvar renkleri sızar). Yeniden açılacaksa önce bu iki konu çözülmeli (404 için `proxy.ts` kontrolü).
 - **Tazeleme (Faz 5.7).** Servisler bir içerik olayı bildirir (`apps/api/src/lib/revalidate.ts`, `Revalidator`); olay etikete çevrilir, aynı turdaki etiketler birleştirilip web'in `POST /internal/revalidate` ucuna `Authorization: Bearer REVALIDATE_SECRET` ile gönderilir (3 sn zaman aşımı; hata yalnızca `warn` log'u, isteği bozmaz; `WEB_REVALIDATE_URL`/`REVALIDATE_SECRET` boşsa gönderilmez ve sayfalar 60 sn'de kendiliğinden yenilenir). Uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir; anahtar tanımlı değilse 404, yanlışsa 401, bilinmeyen etiket 400. Web `revalidateTag(tag, { expire: 0 })` kullanır: gizlenen bir eser bir ziyaret daha görünmesin diye eski veri sunulmaz.
 
@@ -514,6 +515,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
   | `artwork` | işlenip hazır olma, künye/görünürlük düzenleme, silme (yalnızca `ready` eserler) | `artwork:{id}`, `profile:{u}`; eser önce ya da sonra public ise + `home`, `gallery`, `search`, `posts` |
   | `portfolio` | sıralama, blok/sayfa ayarı kaydı | `profile:{u}` |
   | `artist` | ad/unvan, avatar/kapak, kullanıcı adı (eski + yeni), karşılama adımı, silme isteği/iptali | `profile:{u…}`, `home`, `gallery`, `search`, `posts` |
+  | `club` | oluşturma (listeleniyorsa), ayarlar, silme, sahiplik devri, ayrılma | `club:{slug}`; kulüp önce ya da sonra listeleniyorsa + `clubs`, `search`, `posts`, `home` |
 
   Beğeniler etiket tetiklemez (sık; "beğenilen" sırası 60 sn'de tazelenir). `home` etiketi API'nin kendi süreç içi ana sayfa önbelleğini de boşaltır; worker ayrı süreçteyse (`WORKER_INLINE=false`) o önbellek 60 sn'de kendiliğinden yenilenir. Seed web'i bilgilendirmez.
 
@@ -623,7 +625,7 @@ PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public
 SMTP_URL=smtp://localhost:1025           # Mailpit; prod'da RESEND_API_KEY
 RESEND_API_KEY=
 MAIL_FROM="Tuval <bildirim@example.com>"
-CLUB_REQUIRES_APPROVAL=true
+CLUB_REQUIRES_APPROVAL=true              # yeni kulüpler platform admini onaylayana dek pending (dizinde görünmez)
 WORKER_INLINE=true                       # pg-boss worker API ile aynı süreçte (ücretsiz barındırmada tek servis)
 WEB_REVALIDATE_URL=http://localhost:3000/internal/revalidate   # boşsa web'e bildirim gitmez
 REVALIDATE_SECRET=                       # API ve web ortak (≥ 32 karakter): openssl rand -base64 32
