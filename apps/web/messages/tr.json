@@ -1050,7 +1050,9 @@
       "back": "Kulüp sayfasına dön",
       "nav": {
         "settings": "Ayarlar",
-        "invites": "Davetler"
+        "invites": "Davetler",
+        "members": "Üyeler",
+        "pending": "{count} bekleyen istek"
       },
       "settings": {
         "title": "Ayarlar",
@@ -1136,6 +1138,57 @@
       "revoking": "İptal ediliyor…",
       "revokeFailed": "Bağlantı iptal edilemedi. Yeniden dene.",
       "cancel": "Vazgeç"
+    },
+    "join": {
+      "join": "Kulübe katıl",
+      "joining": "Katılıyorsun…",
+      "ask": "Katılma isteği gönder",
+      "message": "Yöneticilere notun (isteğe bağlı)",
+      "messageHint": "Kendini kısaca tanıt; en çok {max} karakter.",
+      "send": "İsteği gönder",
+      "sending": "Gönderiliyor…",
+      "pending": "İsteğin onay bekliyor.",
+      "withdraw": "İsteği geri çek",
+      "withdrawing": "Geri çekiliyor…",
+      "signIn": "Katılmak için giriş yap",
+      "leave": "Kulüpten ayrıl",
+      "leaving": "Ayrılıyorsun…",
+      "leaveConfirm": "Kulüpten ayrılınca üyelere özel paylaşımları göremezsin. Yeniden katılmak için davet ya da onay gerekebilir.",
+      "cancel": "Vazgeç",
+      "errors": {
+        "banned": "Bu kulübe katılamazsın.",
+        "pending": "Bu kulübe zaten katılma isteği gönderdin.",
+        "tooMany": "Çok sık denedin. Biraz sonra yeniden dene.",
+        "generic": "İşlem tamamlanamadı. Yeniden dene."
+      }
+    },
+    "manageMembers": {
+      "title": "Üyeler",
+      "intro": {
+        "invite_only": "Kulübe yalnızca davet bağlantısıyla katılınıyor. Üyelerin rolünü buradan değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin.",
+        "request": "Katılmak isteyenler aşağıda seni bekler; onayladığın kişi üye olarak katılır. Üyelerin rolünü değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin.",
+        "open": "Kulübe herkes katılabiliyor. Üyelerin rolünü buradan değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin."
+      },
+      "requests": "Katılma istekleri",
+      "noRequests": "Bekleyen katılma isteği yok.",
+      "asked": "{date} tarihinde istedi",
+      "approve": "Onayla",
+      "approving": "Onaylanıyor…",
+      "reject": "Reddet",
+      "rejecting": "Reddediliyor…",
+      "members": "Üye listesi",
+      "role": "{name} için rol",
+      "remove": "Çıkar",
+      "removeConfirm": "{name} kulüpten çıkarılsın mı? Davetle ya da istekle yeniden katılabilir.",
+      "ban": "Engelle",
+      "banConfirm": "{name} kulüpten çıkarılıp engellensin mi? Engeli kaldırana kadar davetle de istekle de katılamaz.",
+      "cancel": "Vazgeç",
+      "banned": "Engellenenler",
+      "noBanned": "Engellenen kimse yok.",
+      "unban": "Engeli kaldır",
+      "unbanName": "{name} için engeli kaldır",
+      "unbanning": "Kaldırılıyor…",
+      "failed": "İşlem tamamlanamadı. Sayfayı yenileyip yeniden dene."
     }
   },
   "invite": {

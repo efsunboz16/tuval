@@ -4,6 +4,7 @@ import {
   clubMediaCompleteSchema,
   clubMediaUploadRequestSchema,
   clubMembersPageSchema,
+  clubMembersQuerySchema,
   clubPostsPageSchema,
   clubPostsQuerySchema,
   clubsPageSchema,
@@ -12,10 +13,15 @@ import {
   clubsQuerySchema,
   createClubInviteSchema,
   createClubSchema,
+  createJoinRequestSchema,
   errorBodySchema,
+  joinOutcomeSchema,
+  joinRequestsSchema,
   mediaUploadTicketSchema,
-  paginationQuerySchema,
+  removeClubMemberQuerySchema,
+  reviewJoinRequestSchema,
   transferOwnershipSchema,
+  updateClubMemberSchema,
   updateClubSchema,
 } from '@tuval/shared';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -28,6 +34,14 @@ import { createRouter, type AppEnv } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
 import { createClubInvite, listClubInvites, revokeClubInvite } from '../invites/service';
+import {
+  joinClub,
+  listJoinRequests,
+  removeClubMember,
+  reviewJoinRequest,
+  updateClubMember,
+  withdrawJoinRequest,
+} from '../members/service';
 import { listClubPosts } from '../posts/service';
 import { completeClubUpload, createClubUploadUrl } from './media';
 import {
@@ -101,7 +115,7 @@ const membersRoute = createRoute({
   path: '/{slug}/members',
   tags: ['Clubs'],
   summary: 'The club’s members, owner first (members and platform admins)',
-  request: { params: slugParam, query: paginationQuerySchema },
+  request: { params: slugParam, query: clubMembersQuerySchema },
   responses: {
     200: json(clubMembersPageSchema, 'A page of members'),
     404: notFound,
@@ -189,6 +203,66 @@ const revokeInviteRoute = createRoute({
   responses: { 200: json(clubInviteSchema, 'The revoked link'), 404: notFound, ...errorResponses },
 });
 
+const joinRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/join-requests',
+  tags: ['Clubs'],
+  summary: 'Join an open club at once, or ask to join a club that takes requests',
+  request: { params: slugParam, ...body(createJoinRequestSchema) },
+  responses: {
+    201: json(joinOutcomeSchema, 'Joined, or the request waits'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const withdrawRoute = createRoute({
+  method: 'delete',
+  path: '/{slug}/join-requests/mine',
+  tags: ['Clubs'],
+  summary: 'Take back one’s own waiting request',
+  request: { params: slugParam },
+  responses: { 204: { description: 'Taken back' }, 404: notFound, ...errorResponses },
+});
+
+const joinRequestsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/join-requests',
+  tags: ['Clubs'],
+  summary: 'Waiting requests to join, oldest first (admins and owner)',
+  request: { params: slugParam },
+  responses: { 200: json(joinRequestsSchema, 'Requests'), 404: notFound, ...errorResponses },
+});
+
+const reviewRoute = createRoute({
+  method: 'patch',
+  path: '/{slug}/join-requests/{id}',
+  tags: ['Clubs'],
+  summary: 'Approve or reject a request to join',
+  request: { params: slugParam.extend({ id: z.uuid() }), ...body(reviewJoinRequestSchema) },
+  responses: { 204: { description: 'Answered' }, 404: notFound, ...errorResponses },
+});
+
+const memberParams = slugParam.extend({ userId: z.uuid() });
+
+const updateMemberRoute = createRoute({
+  method: 'patch',
+  path: '/{slug}/members/{userId}',
+  tags: ['Clubs'],
+  summary: 'Change a member’s role (below one’s own; never the owner)',
+  request: { params: memberParams, ...body(updateClubMemberSchema) },
+  responses: { 204: { description: 'Changed' }, 404: notFound, ...errorResponses },
+});
+
+const removeMemberRoute = createRoute({
+  method: 'delete',
+  path: '/{slug}/members/{userId}',
+  tags: ['Clubs'],
+  summary: 'Remove a member; `?ban=true` keeps them out; on a banned person, lifts the ban',
+  request: { params: memberParams, query: removeClubMemberQuerySchema },
+  responses: { 204: { description: 'Done' }, 404: notFound, ...errorResponses },
+});
+
 export interface ClubRouteDeps {
   db: Db;
   storage: Storage;
@@ -221,6 +295,7 @@ export function createClubRoutes({
   router.on(['PATCH', 'DELETE'], ['/:slug', '/:slug/*'], writeLimit);
   // Upload URLs as for profile images; completing one goes through the write limit.
   router.post('/:slug/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
+  router.post('/:slug/join-requests', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
 
   /** The signed-in viewer on routes open to visitors. */
@@ -313,5 +388,49 @@ export function createClubRoutes({
     .openapi(revokeInviteRoute, async (c) => {
       const { slug, id } = c.req.valid('param');
       return c.json(await revokeClubInvite(db, c.get('actor'), slug, id), 200);
+    })
+    .openapi(joinRoute, async (c) =>
+      c.json(
+        await joinClub(
+          db,
+          revalidator,
+          c.get('logger'),
+          c.get('actor'),
+          c.req.valid('param').slug,
+          c.req.valid('json'),
+        ),
+        201,
+      ),
+    )
+    .openapi(withdrawRoute, async (c) => {
+      await withdrawJoinRequest(db, c.get('actor'), c.req.valid('param').slug);
+      return c.body(null, 204);
+    })
+    .openapi(joinRequestsRoute, async (c) =>
+      c.json(await listJoinRequests(db, await viewer(c), c.req.valid('param').slug), 200),
+    )
+    .openapi(reviewRoute, async (c) => {
+      const { slug, id } = c.req.valid('param');
+      await reviewJoinRequest(
+        db,
+        revalidator,
+        c.get('logger'),
+        c.get('actor'),
+        slug,
+        id,
+        c.req.valid('json'),
+      );
+      return c.body(null, 204);
+    })
+    .openapi(updateMemberRoute, async (c) => {
+      const { slug, userId } = c.req.valid('param');
+      await updateClubMember(db, c.get('actor'), slug, userId, c.req.valid('json'));
+      return c.body(null, 204);
+    })
+    .openapi(removeMemberRoute, async (c) => {
+      const { slug, userId } = c.req.valid('param');
+      const { ban } = c.req.valid('query');
+      await removeClubMember(db, revalidator, c.get('actor'), slug, userId, ban);
+      return c.body(null, 204);
     });
 }

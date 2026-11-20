@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { CLUB_JOIN_POLICIES, CLUB_ROLES, CLUB_STATUSES, CLUB_VISIBILITIES } from '../permissions';
+import {
+  CLUB_JOIN_POLICIES,
+  CLUB_MEMBER_STATUSES,
+  CLUB_ROLES,
+  CLUB_STATUSES,
+  CLUB_VISIBILITIES,
+} from '../permissions';
 import { normalize } from '../text';
 import { paginatedSchema, paginationQuerySchema } from './common';
 import { searchTextQuerySchema } from './search';
@@ -76,8 +82,14 @@ export const clubDetailSchema = clubSummarySchema.extend({
   /** Anyone but members and platform admins only ever sees `active`. */
   status: z.enum(CLUB_STATUSES),
   createdAt: z.iso.datetime(),
-  /** The viewer's place in the club: their role while a member, else null. */
-  viewer: z.object({ role: z.enum(CLUB_ROLES).nullable() }),
+  /**
+   * The viewer's place in the club: their role while a member, else null; and whether
+   * they have asked to join and wait for an answer (ROADMAP 6.4).
+   */
+  viewer: z.object({
+    role: z.enum(CLUB_ROLES).nullable(),
+    joinRequest: z.enum(['pending']).nullable(),
+  }),
 });
 export type ClubDetail = z.infer<typeof clubDetailSchema>;
 
@@ -113,6 +125,30 @@ export type ClubMember = z.infer<typeof clubMemberSchema>;
 /** GET /clubs/:slug/members: owner first, then by role, then by who joined first. */
 export const clubMembersPageSchema = paginatedSchema(clubMemberSchema);
 export type ClubMembersPage = z.infer<typeof clubMembersPageSchema>;
+
+/**
+ * `?status=banned` lists the people banned from the club, for its admins and owner
+ * (ROADMAP 6.4); without it, the active members.
+ */
+export const clubMembersQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(CLUB_MEMBER_STATUSES).default('active'),
+});
+export type ClubMembersQuery = z.infer<typeof clubMembersQuerySchema>;
+
+/** Roles given by PATCH /clubs/:slug/members/:userId; the owner changes only by transfer. */
+export const ASSIGNABLE_CLUB_ROLES = ['admin', 'editor', 'member'] as const;
+export type AssignableClubRole = (typeof ASSIGNABLE_CLUB_ROLES)[number];
+
+export const updateClubMemberSchema = z.object({ role: z.enum(ASSIGNABLE_CLUB_ROLES) });
+export type UpdateClubMemberInput = z.infer<typeof updateClubMemberSchema>;
+
+/** DELETE /clubs/:slug/members/:userId: `?ban=true` keeps them out; on a banned person it lifts the ban. */
+export const removeClubMemberQuerySchema = z.object({
+  ban: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
 
 /** POST /clubs/:slug/transfer-ownership. The old owner stays on as an admin. */
 export const transferOwnershipSchema = z.object({ toUserId: z.uuid() });

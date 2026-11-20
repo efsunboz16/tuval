@@ -21,3 +21,8 @@ export const INVITE_PATH = '/davet';
 export function invitePath(token: string): string {
   return `${INVITE_PATH}/${token}`;
 }
+
+/** The club's people in its management (ROADMAP 6.4). */
+export function clubMembersManagePath(slug: string): string {
+  return `${clubPath(slug)}/yonetim/uyeler`;
+}

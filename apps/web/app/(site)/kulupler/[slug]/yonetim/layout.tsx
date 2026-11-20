@@ -4,15 +4,21 @@ import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { NavLink } from '@/components/shell/nav-link';
-import { clubInvitesPath, clubPath, clubSettingsPath } from '@/lib/club-paths';
-import { canManageClub, loadClub } from '@/lib/clubs';
+import { Badge } from '@/components/ui/badge';
+import {
+  clubInvitesPath,
+  clubMembersManagePath,
+  clubPath,
+  clubSettingsPath,
+} from '@/lib/club-paths';
+import { canManageClub, loadClub, loadJoinRequests } from '@/lib/clubs';
 import { WELCOME_PATH } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
 /**
  * A club's management (DESIGN.md §5.3): its sections beside the content, plain, no
- * decoration: "Ayarlar" and "Davetler" (6.3); members (6.4), posts (6.5) and competitions
- * (6.7) join them. Admins and the owner only: anyone else gets a 404 here, and
+ * decoration: "Ayarlar", "Üyeler" (6.4, with the waiting requests counted) and "Davetler"
+ * (6.3); posts (6.5) and competitions (6.7) join them. Admins and the owner only: anyone else gets a 404 here, and
  * the API refuses their writes regardless.
  */
 export default async function ClubManageLayout({
@@ -26,9 +32,12 @@ export default async function ClubManageLayout({
   if (!club || !canManageClub(club.viewer.role)) notFound();
   const t = await getTranslations('clubs');
 
+  const pending = (await loadJoinRequests(club.slug))?.items.length ?? 0;
+
   const sections = [
-    { href: clubSettingsPath(club.slug), label: t('manage.nav.settings') },
-    { href: clubInvitesPath(club.slug), label: t('manage.nav.invites') },
+    { href: clubSettingsPath(club.slug), label: t('manage.nav.settings'), count: 0 },
+    { href: clubMembersManagePath(club.slug), label: t('manage.nav.members'), count: pending },
+    { href: clubInvitesPath(club.slug), label: t('manage.nav.invites'), count: 0 },
   ];
 
   return (
@@ -52,6 +61,14 @@ export default async function ClubManageLayout({
                   className="flex h-11 items-center border-transparent type-label whitespace-nowrap text-muted-foreground transition-colors duration-(--duration-quick) ease-standard hover:text-foreground aria-[current=page]:border-kadmiyum aria-[current=page]:text-foreground max-lg:-mb-px max-lg:border-b-[3px] lg:border-l-[3px] lg:pl-4"
                 >
                   {item.label}
+                  {item.count > 0 ? (
+                    <Badge variant="strong" className="ml-2">
+                      <span aria-hidden>{item.count}</span>
+                      <span className="sr-only">
+                        {t('manage.nav.pending', { count: item.count })}
+                      </span>
+                    </Badge>
+                  ) : null}
                 </NavLink>
               </li>
             ))}

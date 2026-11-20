@@ -109,7 +109,7 @@ describe('clubs', () => {
       const club = await createTestClub(testDb.db, owner);
       const res = await client(null).send('GET', `/clubs/${club.slug}`);
       expect(res.status).toBe(200);
-      expect(((await res.json()) as ClubDetail).viewer).toEqual({ role: null });
+      expect(((await res.json()) as ClubDetail).viewer).toEqual({ role: null, joinRequest: null });
     });
 
     it('keeps private, suspended and deleted clubs to those allowed, else 404', async () => {

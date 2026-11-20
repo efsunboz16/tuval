@@ -6,6 +6,7 @@ export * from './club';
 export * from './common';
 export * from './home';
 export * from './invite';
+export * from './join-request';
 export * from './media';
 export * from './post';
 export * from './profile';

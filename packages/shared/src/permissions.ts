@@ -23,6 +23,9 @@ export const CLUB_JOIN_POLICIES = ['invite_only', 'request', 'open'] as const;
 export type ClubJoinPolicy = (typeof CLUB_JOIN_POLICIES)[number];
 
 export const CLUB_MEMBER_STATUSES = ['active', 'banned'] as const;
+
+export const JOIN_REQUEST_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type JoinRequestStatus = (typeof JOIN_REQUEST_STATUSES)[number];
 export type ClubMemberStatus = (typeof CLUB_MEMBER_STATUSES)[number];
 
 /** Whether `role` stands strictly above `other` (owner > admin > editor > member). */

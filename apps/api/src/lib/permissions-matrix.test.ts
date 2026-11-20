@@ -152,6 +152,12 @@ const ROWS: Row[] = [
     marks: '----YY--',
   },
   {
+    label: 'answer requests to join',
+    action: 'club.requests.review',
+    resource: club,
+    marks: '----YY--',
+  },
+  {
     label: 'remove a member',
     action: 'club.member.manage',
     resource: (c) => club(c, { target: { role: 'member' } }),
@@ -259,6 +265,7 @@ describe('club rules around the matrix', () => {
       'club.transfer',
       'club.post.publish',
       'club.invite.manage',
+      'club.requests.review',
       'club.gallery.add',
     ] as const) {
       expect(can(owner, action, suspended('owner')), action).toBe(false);

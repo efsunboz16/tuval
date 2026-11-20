@@ -7,18 +7,21 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { clubSettingsPath } from '@/lib/club-paths';
 import { canManageClub } from '@/lib/clubs';
+import { getSession } from '@/lib/session';
 
+import { ClubJoin } from './club-join';
 import { ClubLogo } from './club-logo';
 
 /**
  * A club page's top (DESIGN.md §5.3): the cover across the page, then the logo, name,
  * school and city, member count and how one joins. Its state (pending, suspended,
- * private) shows as badges, with a sentence for those who run it. Joining arrives with
- * invites (ROADMAP 6.3) and join requests (6.4); until then the policy is only told.
+ * private) shows as badges, with a sentence for those who run it. Beside it, how to get
+ * in or out (ROADMAP 6.4): join, ask, take a request back, leave.
  */
 export async function ClubHeader({ club }: { club: ClubDetail }) {
   const t = await getTranslations('clubs');
   const role = club.viewer.role;
+  const signedIn = (await getSession()) !== null;
 
   return (
     <header className="grid gap-6">
@@ -75,14 +78,17 @@ export async function ClubHeader({ club }: { club: ClubDetail }) {
             {role ? <span>{t('page.yourRole', { role: t(`role.${role}`) })}</span> : null}
           </p>
         </div>
-        {canManageClub(role) ? (
-          <Button asChild variant="outline">
-            <Link href={clubSettingsPath(club.slug)}>
-              <SettingsIcon aria-hidden />
-              {t('page.manage')}
-            </Link>
-          </Button>
-        ) : null}
+        <div className="grid content-end justify-items-start gap-3 md:justify-items-end">
+          {canManageClub(role) ? (
+            <Button asChild variant="outline">
+              <Link href={clubSettingsPath(club.slug)}>
+                <SettingsIcon aria-hidden />
+                {t('page.manage')}
+              </Link>
+            </Button>
+          ) : null}
+          <ClubJoin club={club} signedIn={signedIn} />
+        </div>
       </div>
 
       {club.status === 'pending' ? (

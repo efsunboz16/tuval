@@ -8,7 +8,7 @@ import {
   type ClubsQuery,
   type ClubSummary,
   type CreateClubInput,
-  type PaginationQuery,
+  type ClubMembersQuery,
   type TransferOwnershipInput,
   type UpdateClubInput,
 } from '@tuval/shared';
@@ -24,6 +24,7 @@ import type { Actor } from '../../lib/session';
 import {
   findClubBySlug,
   findMembership,
+  hasPendingRequest,
   insertClubWithOwner,
   listDirectory,
   listMembers,
@@ -105,7 +106,11 @@ export function toClubSummary(club: Club): ClubSummary {
   };
 }
 
-export function toClubDetail(club: Club, resource: ClubResource): ClubDetail {
+export function toClubDetail(
+  club: Club,
+  resource: ClubResource,
+  joinRequest: 'pending' | null = null,
+): ClubDetail {
   return {
     ...toClubSummary(club),
     description: club.description,
@@ -114,7 +119,7 @@ export function toClubDetail(club: Club, resource: ClubResource): ClubDetail {
     joinPolicy: club.joinPolicy,
     status: club.status,
     createdAt: club.createdAt.toISOString(),
-    viewer: { role: resource.viewerRole },
+    viewer: { role: resource.viewerRole, joinRequest },
   };
 }
 
@@ -160,7 +165,9 @@ export async function createClub(
 /** GET /clubs/:slug */
 export async function getClub(db: Db, actor: Actor | null, slug: string): Promise<ClubDetail> {
   const { club, resource } = await visibleClub(db, actor, slug);
-  return toClubDetail(club, resource);
+  const waiting =
+    actor && resource.viewerRole === null && (await hasPendingRequest(db, club.id, actor.userId));
+  return toClubDetail(club, resource, waiting ? 'pending' : null);
 }
 
 /** PATCH /clubs/:slug: the club's admins and owner. */
@@ -233,15 +240,27 @@ function toMember(row: MemberRow): ClubMember {
   };
 }
 
-/** GET /clubs/:slug/members: for the club's members and platform admins. */
+/**
+ * GET /clubs/:slug/members: for the club's members and platform admins. The banned
+ * (`?status=banned`) only for those who may lift a ban: the club's admins and owner.
+ */
 export async function listClubMembers(
   db: Db,
   actor: Actor | null,
   slug: string,
-  query: PaginationQuery,
+  query: ClubMembersQuery,
 ): Promise<ClubMembersPage> {
-  const { club } = await clubFor(db, actor, slug, 'club.members.view');
-  const rows = await listMembers(db, club.id, decodeMemberCursor(query.cursor), query.limit + 1);
+  const { club, resource } = await clubFor(db, actor, slug, 'club.members.view');
+  if (query.status === 'banned') {
+    assertCan(actor, 'club.member.manage', { ...resource, target: { role: 'member' } });
+  }
+  const rows = await listMembers(
+    db,
+    club.id,
+    query.status,
+    decodeMemberCursor(query.cursor),
+    query.limit + 1,
+  );
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
   return {

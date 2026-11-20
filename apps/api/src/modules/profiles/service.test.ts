@@ -1,5 +1,5 @@
 import { CONSENT_VERSION, defaultPortfolio, signupConsentsSchema } from '@tuval/shared';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { createAuth } from '../../auth';
@@ -13,8 +13,15 @@ const APP_URL = 'http://localhost:3000';
 const logger = createLogger({ level: 'silent', pretty: false });
 const adultConsents = signupConsentsSchema.parse({ acceptTerms: true, acceptPrivacy: true });
 
+// Every query here is narrowed to this test's own people: other files (the concurrency
+// tests) commit rows of their own while this one runs.
 describe('profiles', () => {
   const testDb = useTestDb();
+
+  async function userIdOf(email: string) {
+    const [row] = await testDb.db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    return row?.id ?? '';
+  }
 
   async function createUser(name: string, email = `${crypto.randomUUID()}@example.com`) {
     const [row] = await testDb.db.insert(user).values({ name, email }).returning();
@@ -86,7 +93,10 @@ describe('profiles', () => {
       await signUp({ ...form, email: 'efsun2@example.com' });
       await signUp({ ...form, email: 'efsun3@example.com' });
 
-      const rows = await testDb.db.select({ username: profiles.username }).from(profiles);
+      const rows = await testDb.db
+        .select({ username: profiles.username })
+        .from(profiles)
+        .where(like(profiles.username, 'efsun%'));
       expect(rows.map((row) => row.username).sort()).toEqual([
         'efsun.yilmaz',
         'efsunyilmaz',
@@ -97,9 +107,13 @@ describe('profiles', () => {
     it('marks minors and records guardian consent', async () => {
       await signUp({ ...form, isMinor: true, guardianConsent: true });
 
-      const [profile] = await testDb.db.select().from(profiles);
+      const userId = await userIdOf(form.email);
+      const [profile] = await testDb.db.select().from(profiles).where(eq(profiles.userId, userId));
       expect(profile?.isMinor).toBe(true);
-      const recorded = await testDb.db.select({ type: consents.type }).from(consents);
+      const recorded = await testDb.db
+        .select({ type: consents.type })
+        .from(consents)
+        .where(eq(consents.userId, userId));
       expect(recorded.map((row) => row.type).sort()).toEqual(['guardian', 'privacy', 'terms']);
     });
 
@@ -117,8 +131,10 @@ describe('profiles', () => {
 
       expect(res.status).toBe(400);
       expect(await res.json()).toMatchObject({ code: 'CONSENTS_REQUIRED' });
-      expect(await testDb.db.select().from(user)).toHaveLength(0);
-      expect(await testDb.db.select().from(profiles)).toHaveLength(0);
+      expect(await testDb.db.select().from(user).where(eq(user.email, form.email))).toHaveLength(0);
+      expect(
+        await testDb.db.select().from(profiles).where(like(profiles.username, 'efsun%')),
+      ).toHaveLength(0);
     });
   });
 
@@ -139,9 +155,16 @@ describe('profiles', () => {
       const second = await ensureProfile(testDb.db, { ...input, name: 'Başka Ad' });
 
       expect(second).toEqual(first);
-      expect(await testDb.db.select().from(profiles)).toHaveLength(1);
-      expect(await testDb.db.select().from(portfolios)).toHaveLength(1);
-      expect(await testDb.db.select().from(consents)).toHaveLength(2);
+      const mine = created.id;
+      expect(await testDb.db.select().from(profiles).where(eq(profiles.userId, mine))).toHaveLength(
+        1,
+      );
+      expect(
+        await testDb.db.select().from(portfolios).where(eq(portfolios.userId, mine)),
+      ).toHaveLength(1);
+      expect(await testDb.db.select().from(consents).where(eq(consents.userId, mine))).toHaveLength(
+        2,
+      );
     });
 
     it('creates a draft portfolio and no consents when none were declared (Google sign-up)', async () => {
@@ -149,9 +172,14 @@ describe('profiles', () => {
 
       await ensureProfile(testDb.db, { userId: created.id, name: created.name });
 
-      const [portfolio] = await testDb.db.select().from(portfolios);
+      const [portfolio] = await testDb.db
+        .select()
+        .from(portfolios)
+        .where(eq(portfolios.userId, created.id));
       expect(portfolio).toMatchObject({ status: 'draft', publishedAt: null });
-      expect(await testDb.db.select().from(consents)).toHaveLength(0);
+      expect(
+        await testDb.db.select().from(consents).where(eq(consents.userId, created.id)),
+      ).toHaveLength(0);
     });
 
     it('falls back to a generic username for names without Latin letters', async () => {

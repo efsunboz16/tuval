@@ -39,6 +39,12 @@ export const ERROR_STATUS = {
   CLUB_ALREADY_MEMBER: 409,
   /** The person was banned from the club; an invite does not bring them back. */
   CLUB_MEMBER_BANNED: 403,
+  /** The club takes new members only through invite links. */
+  CLUB_JOIN_INVITE_ONLY: 403,
+  /** The person already asked to join this club and waits for an answer. */
+  CLUB_JOIN_REQUEST_PENDING: 409,
+  /** The join request was already answered or taken back. */
+  CLUB_JOIN_REQUEST_CLOSED: 409,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

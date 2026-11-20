@@ -1,8 +1,8 @@
-import type { ClubRole } from '@tuval/shared';
+import type { ClubMemberStatus, ClubRole } from '@tuval/shared';
 import { and, asc, count, desc, eq, gt, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
-import { clubMembers, clubs, profiles, user } from '../../db/schema';
+import { clubJoinRequests, clubMembers, clubs, profiles, user } from '../../db/schema';
 
 /** Clubs and their members (ROADMAP 6.1). Who may do what is decided by the service. */
 
@@ -41,6 +41,21 @@ export async function findMembership(
   return row;
 }
 
+/** Whether the person waits on an answer to join the club (ROADMAP 6.4). */
+export async function hasPendingRequest(db: Db, clubId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: clubJoinRequests.id })
+    .from(clubJoinRequests)
+    .where(
+      and(
+        eq(clubJoinRequests.clubId, clubId),
+        eq(clubJoinRequests.userId, userId),
+        eq(clubJoinRequests.status, 'pending'),
+      ),
+    );
+  return row !== undefined;
+}
+
 export async function updateClubRow(
   db: Db,
   clubId: string,
@@ -52,7 +67,7 @@ export async function updateClubRow(
 }
 
 /** Locks the club row for a membership change, so counts and the owner stay consistent. */
-async function lockClub(db: Db, clubId: string): Promise<void> {
+export async function lockClub(db: Db, clubId: string): Promise<void> {
   await db.select({ id: clubs.id }).from(clubs).where(eq(clubs.id, clubId)).for('update');
 }
 
@@ -233,10 +248,14 @@ export interface MemberRow {
   avatarKey: string | null;
 }
 
-/** Active members whose accounts are active; suspended and leaving people are not listed. */
+/**
+ * Members in `status` whose accounts are active; suspended and leaving people are not
+ * listed. `banned`: the people kept out of the club (its admins only).
+ */
 export async function listMembers(
   db: Db,
   clubId: string,
+  status: ClubMemberStatus,
   cursor: MemberCursor | null,
   limit: number,
 ): Promise<MemberRow[]> {
@@ -260,7 +279,7 @@ export async function listMembers(
     .where(
       and(
         eq(clubMembers.clubId, clubId),
-        eq(clubMembers.status, 'active'),
+        eq(clubMembers.status, status),
         eq(user.status, 'active'),
         cursor
           ? sql`(${roleRank}, ${clubMembers.joinedAt}, ${clubMembers.userId}) > (${cursor.rank}, ${cursor.joinedAt}::timestamptz, ${cursor.userId}::uuid)`

@@ -235,7 +235,8 @@ Kurallar:
 - **club_members**: `PK(clubId, userId)`, `role: 'owner'|'admin'|'editor'|'member'`, `status: 'active'|'banned'`, `joinedAt`, `inviteId?`
   - Kural: her kulübün tam olarak bir `owner`'ı vardır (sahiplik devri tek transaction). Kısmi tekil indeks `club_members_one_owner_idx` (`role = 'owner'`) ikinciyi DB'de de reddeder; kulüp sahibiyle birlikte tek transaction'da oluşur; devirde önce eski owner `admin` olur, sonra yenisi `owner` (kulüp satırı `FOR UPDATE` kilitli). Owner ayrılamaz (`CLUB_OWNER_MUST_TRANSFER`), önce devreder. `inviteId` → `club_invites` (`set null`). Uygulama: `apps/api/src/modules/clubs/` (Faz 6.1).
 - **club_invites**: `id`, `clubId FK`, `token UQ` (128-bit rastgele, base62, 22 karakter; yöneticiler tekrar kopyalayabilsin diye düz saklanır — süre, kullanım limiti ve iptal ile sınırlı bir yetki bağlantısıdır), `label?` ("2026 Güz dönemi"), `grantsRole: 'member'|'editor'`, `maxUses?` (1–1000), `useCount int`, `expiresAt?` (1/7/30 gün ya da süresiz), `revokedAt?`, `createdBy?` (`set null`). Durum türetilir: `active | expired | exhausted | revoked`. Davet önizlemesi private/pending kulübü de gösterir (bağlantı görme yetkisidir); askıdaki ve silinmiş kulübün daveti 404. Katılım `club.join` eylemiyle (kulüp dışındaki aktif hesap, askıda olmayan kulüp). Uygulama: `apps/api/src/modules/invites/` (Faz 6.3).
-- **club_join_requests**: `id`, `clubId`, `userId`, `message?`, `status: 'pending'|'approved'|'rejected'`, `reviewedBy?`, `reviewedAt?` · `UQ(clubId, userId) where status='pending'`
+- **club_join_requests**: `id`, `clubId`, `userId`, `message?` (≤ 500), `status: 'pending'|'approved'|'rejected'`, `reviewedBy?` (`set null`), `reviewedAt?` · `UQ(clubId, userId) where status='pending'` · indeks `(clubId, status, createdAt)`. Katılım politikası: `open` → `POST join-requests` anında üye yapar; `request` → bekleyen istek (yeniden istek serbest, saatte 10); `invite_only` → `CLUB_JOIN_INVITE_ONLY`. Geri çekilen istek silinir. Onay/red kulüp ve istek kilitli tek transaction'da; karara bağlanmış isteğe ikinci yanıt `CLUB_JOIN_REQUEST_CLOSED`.
+  - Üye yönetimi: rol değişikliği ve çıkarma `club.member.manage` (admin yalnızca kendi altını; owner'a dokunulmaz). Banlama satırı `status='banned'`, `role='member'` yapar, bekleyen isteklerini reddeder, `memberCount--`; banlı kişi dışarıdan biri sayılır, davet ve istekle giremez. Banı kaldırmak satırı siler (yeniden dışarıdan biri). Hepsi audit log'a: `club.member.{joined,role_changed,removed,banned,unbanned}`, `club.join_request.{approved,rejected}`. Uygulama: `apps/api/src/modules/members/` (Faz 6.4).
 - **club_artworks**: `PK(clubId, artworkId)`, `addedBy`, `status: 'approved'|'pending'` — üyelerin kendi eserlerini kulüp galerisine eklemesi
 
 ### 5.7 Magazin ve yarışmalar
@@ -285,6 +286,7 @@ Kurallar:
 | Yarışma oluştur / jüri / sonuç | — | — | — | — | ✅ | ✅ | — | — |
 | Yarışmaya katıl | — | eligibility'ye göre | ✅ | ✅ | ✅* | ✅* | | |
 | Davet bağlantısı oluştur / iptal | — | — | — | — | ✅ | ✅ | — | — |
+| Katılma isteklerini yanıtla | — | — | — | — | ✅ | ✅ | — | — |
 | Üye çıkar / rol değiştir | — | — | — | — | ✅ (owner hariç, kendi rolünün altını) | ✅ | — | — |
 | Kulüp ayarları / sil / sahiplik devri | — | — | — | — | ayarlar ✅ | ✅ | — | askıya al |
 | Editoryal paylaşım (clubId = null) | — | — | — | — | — | — | ✅ | ✅ |
@@ -349,16 +351,17 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET / PATCH / DELETE | `/clubs/:slug` | Detay / ayarlar / sil (owner) |
 | POST | `/clubs/:slug/media/upload-url` · `/media/complete` | Logo (512² kare) / kapak (1920×640) — admin ve owner; profil görseliyle aynı akış, EXIF silinir |
 | GET | `/clubs/:slug/posts` | Kulüp sayfası Paylaşımlar sekmesi: `?page=` (11'lik, önce sabitli sonra en yeni); üyeler ve platform admini `members` görünürlüğünü de görür; kulübü göremeyene 404 |
-| GET | `/clubs/:slug/members` | Üye listesi (üyeler ve platform admini; owner önce, sonra rol ve katılma sırası; e-posta yok) |
-| PATCH / DELETE | `/clubs/:slug/members/:userId` | Rol değiştir / çıkar |
+| GET | `/clubs/:slug/members` | Üye listesi (üyeler ve platform admini; owner önce, sonra rol ve katılma sırası; e-posta yok). `?status=banned`: banlılar (admin/owner) |
+| PATCH / DELETE | `/clubs/:slug/members/:userId` | Rol değiştir (`admin`/`editor`/`member`) / çıkar; `?ban=true` banlar; banlı kişide banı kaldırır |
 | POST | `/clubs/:slug/transfer-ownership` | `{ toUserId }` (aktif üyeye; eski owner `admin` kalır; değilse `CLUB_TRANSFER_TARGET_INVALID`) |
 | POST | `/clubs/:slug/leave` | Ayrıl (owner önce devretmeli) |
 | GET / POST | `/clubs/:slug/invites` | Davet bağlantılarını listele / oluştur |
 | DELETE | `/clubs/:slug/invites/:id` | İptal |
 | GET | `/invites/:token` | Public önizleme: kulüp özeti, verilecek rol, `state`, görüntüleyenin rolü (token yanıtta yok) |
 | POST | `/invites/:token/accept` | Katıl (giriş gerekli; kullanıcı başına 10/dk). Hatalar: `CLUB_INVITE_REVOKED` / `_EXPIRED` / `_EXHAUSTED` (410), `CLUB_ALREADY_MEMBER` (409), `CLUB_MEMBER_BANNED` (403) |
-| POST / GET | `/clubs/:slug/join-requests` | Katılma isteği gönder / listele |
-| PATCH | `/clubs/:slug/join-requests/:id` | Onayla / reddet |
+| POST / GET | `/clubs/:slug/join-requests` | Katıl (`open`) ya da istek gönder (`request`); `{ status: 'joined'|'pending' }` / bekleyen istekleri listele (admin/owner, eskiden yeniye) |
+| DELETE | `/clubs/:slug/join-requests/mine` | Kendi bekleyen isteğini geri çek |
+| PATCH | `/clubs/:slug/join-requests/:id` | `{ decision: 'approve'|'reject' }` (admin/owner) |
 | GET / POST / DELETE | `/clubs/:slug/artworks` | Kulüp galerisi |
 
 **Paylaşımlar (magazin)**

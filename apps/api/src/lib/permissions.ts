@@ -53,6 +53,8 @@ export type ClubAction =
   | 'club.competition.manage'
   /** Create and revoke invite links (ROADMAP 6.3). */
   | 'club.invite.manage'
+  /** Answer requests to join (ROADMAP 6.4). */
+  | 'club.requests.review'
   /** Change a member's role or remove them (ROADMAP 6.4): `ClubResource.target`. */
   | 'club.member.manage'
   /** The club's settings. */
@@ -263,6 +265,7 @@ function canInClub(actor: Actor, action: ClubAction, club: ClubResource): boolea
       return POST_ROLES.has(role);
     case 'club.competition.manage':
     case 'club.invite.manage':
+    case 'club.requests.review':
     case 'club.update':
       return ADMIN_ROLES.has(role);
     case 'club.delete':

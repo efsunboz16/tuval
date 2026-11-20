@@ -5,6 +5,7 @@ import {
   CLUB_STATUSES,
   CLUB_VISIBILITIES,
   INVITE_ROLES,
+  JOIN_REQUEST_STATUSES,
   SCHOOL_TYPES,
 } from '@tuval/shared';
 import { desc, sql } from 'drizzle-orm';
@@ -122,4 +123,35 @@ export const clubInvites = pgTable(
   },
   // The club's links in its management, newest first.
   (table) => [index('club_invites_club_idx').on(table.clubId, desc(table.createdAt))],
+);
+
+/**
+ * Asking to join a `request` club (ARCHITECTURE.md §5.6; ROADMAP 6.4). Answered requests
+ * stay as the record; one person waits on at most one request per club.
+ */
+export const clubJoinRequests = pgTable(
+  'club_join_requests',
+  {
+    id: id(),
+    clubId: uuid()
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    message: text(),
+    status: text({ enum: JOIN_REQUEST_STATUSES }).notNull().default('pending'),
+    /** null once the admin's account is gone. */
+    reviewedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex('club_join_requests_one_pending_idx')
+      .on(table.clubId, table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    // The club's waiting requests, oldest first.
+    index('club_join_requests_club_idx').on(table.clubId, table.status, table.createdAt),
+  ],
 );

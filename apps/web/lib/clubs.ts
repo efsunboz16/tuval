@@ -1,12 +1,17 @@
 import {
+  ASSIGNABLE_CLUB_ROLES,
   CACHE_TAG,
+  clubRoleAbove,
   clubCacheTag,
   SCHOOL_TYPES,
+  type AssignableClubRole,
   type ClubDetail,
+  type ClubMemberStatus,
   type ClubMembersPage,
   type ClubPostsPage,
   type ClubRole,
   type ClubsPage,
+  type JoinRequests,
   type SchoolType,
 } from '@tuval/shared';
 import { cache } from 'react';
@@ -115,10 +120,16 @@ export async function loadClubPosts(slug: string, page: number): Promise<ClubPos
   throw new Error(`GET /clubs/:slug/posts failed with ${status}`);
 }
 
-/** The first members (members and platform admins only; others get null). */
-export async function loadClubMembers(slug: string): Promise<ClubMembersPage | null> {
+/**
+ * The first members (members and platform admins only; others get null). `banned`: the
+ * people kept out, for the club's admins and owner (ROADMAP 6.4).
+ */
+export async function loadClubMembers(
+  slug: string,
+  memberStatus: ClubMemberStatus = 'active',
+): Promise<ClubMembersPage | null> {
   const res = await api.clubs[':slug'].members.$get(
-    { param: { slug }, query: { limit: String(MEMBERS_PAGE_SIZE) } },
+    { param: { slug }, query: { limit: String(MEMBERS_PAGE_SIZE), status: memberStatus } },
     await readAs(slug),
   );
   const status: number = res.status;
@@ -150,6 +161,28 @@ export function clubTabHref(slug: string, tab: ClubTab, page = 1): string {
   if (page > 1) params.set('sayfa', String(page));
   const query = params.toString();
   return query ? `${clubPath(slug)}?${query}` : clubPath(slug);
+}
+
+/** Waiting requests to join, for the club's admins and owner; null for anyone else. */
+export async function loadJoinRequests(slug: string): Promise<JoinRequests | null> {
+  const res = await api.clubs[':slug']['join-requests'].$get(
+    { param: { slug } },
+    await readAs(slug),
+  );
+  const status: number = res.status;
+  if (res.status === 200) return res.json();
+  if (status === 401 || status === 403 || status === 404) return null;
+  throw new Error(`GET /clubs/:slug/join-requests failed with ${status}`);
+}
+
+/**
+ * Whom a club role may act on (ARCHITECTURE.md §6): those below it, never the owner; and
+ * the roles it may give. Mirrors the API's rules to offer only what will be allowed.
+ */
+export function assignableRoles(viewer: ClubRole | null, target: ClubRole): AssignableClubRole[] {
+  if (viewer !== 'owner' && viewer !== 'admin') return [];
+  if (target === 'owner' || !clubRoleAbove(viewer, target)) return [];
+  return ASSIGNABLE_CLUB_ROLES.filter((role) => role === target || clubRoleAbove(viewer, role));
 }
 
 /** Admins and the owner change the club's settings (ARCHITECTURE.md §6). */
