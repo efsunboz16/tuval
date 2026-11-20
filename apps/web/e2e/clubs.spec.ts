@@ -73,6 +73,8 @@ test('a verified user makes a club, gives it a logo and finds it', async ({ page
 
   // Settings: a logo, then a new description.
   await page.getByRole('link', { name: 'Kulübü yönet' }).click();
+  await expect(page).toHaveURL(`${clubUrl}/yonetim/paylasimlar`);
+  await page.getByRole('link', { name: 'Ayarlar' }).click();
   await expect(page).toHaveURL(`${clubUrl}/yonetim/ayarlar`);
   await page.locator('[data-slot=club-logo-upload] input[type=file]').setInputFiles(LOGO);
   await expect(page.getByText('Görsel kaydedildi.')).toBeVisible({ timeout: 15_000 });

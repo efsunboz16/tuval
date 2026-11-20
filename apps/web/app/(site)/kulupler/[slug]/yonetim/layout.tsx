@@ -9,36 +9,43 @@ import {
   clubInvitesPath,
   clubMembersManagePath,
   clubPath,
+  clubPostsManagePath,
   clubSettingsPath,
 } from '@/lib/club-paths';
-import { canManageClub, loadClub, loadJoinRequests } from '@/lib/clubs';
+import { canManageClub, canWriteClubPosts, loadClub, loadJoinRequests } from '@/lib/clubs';
 import { WELCOME_PATH } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
 /**
  * A club's management (DESIGN.md §5.3): its sections beside the content, plain, no
- * decoration: "Ayarlar", "Üyeler" (6.4, with the waiting requests counted) and "Davetler"
- * (6.3); posts (6.5) and competitions (6.7) join them. Admins and the owner only: anyone else gets a 404 here, and
- * the API refuses their writes regardless.
+ * decoration: "Paylaşımlar" (6.5), "Üyeler" (6.4, with the waiting requests counted),
+ * "Davetler" (6.3) and "Ayarlar"; competitions (6.7) join them. Editors see the posts
+ * only; admins and the owner everything. Anyone else gets a 404 here, and the API
+ * refuses their writes regardless.
  */
 export default async function ClubManageLayout({
   children,
   params,
 }: LayoutProps<'/kulupler/[slug]/yonetim'>) {
   const { slug } = await params;
-  const me = await requireSession(clubSettingsPath(slug));
+  const me = await requireSession(clubPostsManagePath(slug));
   if (!me.onboarded) redirect(WELCOME_PATH);
   const club = await loadClub(slug);
-  if (!club || !canManageClub(club.viewer.role)) notFound();
+  if (!club || !canWriteClubPosts(club.viewer.role)) notFound();
   const t = await getTranslations('clubs');
 
-  const pending = (await loadJoinRequests(club.slug))?.items.length ?? 0;
+  const admin = canManageClub(club.viewer.role);
+  const pending = admin ? ((await loadJoinRequests(club.slug))?.items.length ?? 0) : 0;
 
-  const sections = [
-    { href: clubSettingsPath(club.slug), label: t('manage.nav.settings'), count: 0 },
-    { href: clubMembersManagePath(club.slug), label: t('manage.nav.members'), count: pending },
-    { href: clubInvitesPath(club.slug), label: t('manage.nav.invites'), count: 0 },
-  ];
+  const posts = { href: clubPostsManagePath(club.slug), label: t('manage.nav.posts'), count: 0 };
+  const sections = admin
+    ? [
+        posts,
+        { href: clubMembersManagePath(club.slug), label: t('manage.nav.members'), count: pending },
+        { href: clubInvitesPath(club.slug), label: t('manage.nav.invites'), count: 0 },
+        { href: clubSettingsPath(club.slug), label: t('manage.nav.settings'), count: 0 },
+      ]
+    : [posts];
 
   return (
     <div className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)] content-start gap-8 px-(--page-margin) py-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-10">
@@ -57,7 +64,6 @@ export default async function ClubManageLayout({
               <li key={item.href} className="shrink-0">
                 <NavLink
                   href={item.href}
-                  exact
                   className="flex h-11 items-center border-transparent type-label whitespace-nowrap text-muted-foreground transition-colors duration-(--duration-quick) ease-standard hover:text-foreground aria-[current=page]:border-kadmiyum aria-[current=page]:text-foreground max-lg:-mb-px max-lg:border-b-[3px] lg:border-l-[3px] lg:pl-4"
                 >
                   {item.label}

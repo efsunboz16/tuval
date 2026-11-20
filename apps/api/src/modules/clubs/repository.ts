@@ -29,6 +29,12 @@ export async function findClubBySlug(db: Db, slug: string): Promise<Club | undef
   return club;
 }
 
+/** The club with this id, deleted ones included. */
+export async function findClubById(db: Db, id: string): Promise<Club | undefined> {
+  const [club] = await db.select().from(clubs).where(eq(clubs.id, id));
+  return club;
+}
+
 export async function findMembership(
   db: Db,
   clubId: string,

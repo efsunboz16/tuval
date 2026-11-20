@@ -156,7 +156,7 @@ tuval/
 │  │  │  │  ├─ notifications/
 │  │  │  │  ├─ reports/
 │  │  │  │  └─ admin/
-│  │  │  ├─ jobs/               # artwork.process, post.publish, cleanup.*, digitize.run
+│  │  │  ├─ jobs/               # artwork.process, post.publish, posts.sweep-scheduled, cleanup.*, digitize.run
 │  │  │  ├─ lib/                # storage, permissions, errors, rate-limit, logger, html-sanitize
 │  │  │  └─ seed/
 │  │  └─ Dockerfile
@@ -259,7 +259,7 @@ Kurallar:
 ### 5.9 İndeksler (başlangıç)
 - `artworks (status, visibility, publishedAt desc) where deletedAt is null` — genel galeri
 - `artworks (ownerId, position)` — portfolyo sırası
-- `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`
+- `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`; `posts (publishAt) where status = 'scheduled'` (zamanlanmış yayın taraması, 6.5)
 - `competitions (status, submissionDeadline)`
 - `pg_trgm` GIN: `profiles.searchText` (`0006_search`), `artworks.searchText` (`0004`), `clubs.searchText` (`0007_clubs`)
 - `clubs (status, visibility, cityKey) where deletedAt is null` — kulüp dizini; `club_members (userId)` — kişinin kulüpleri (`/me`)
@@ -369,11 +369,13 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 |---|---|---|
 | GET | `/posts` | Magazin akışı: `?type=&clubId=&featured=&cursor=` · önce şu an sabitli olanlar, sonra `publishedAt desc` (cursor: sabit, tarih, id) |
 | GET | `/posts/:slug` | Detay (members görünürlüğü kontrolü) + gömülü public eserler (`artworks`) |
-| POST | `/clubs/:slug/posts` | Kulüp paylaşımı taslağı |
+| POST | `/clubs/:slug/posts` | Kulüp paylaşımı taslağı: `{ type: 'news'|'announcement'|'event', title }` (editor/admin/owner; saatte 30) |
+| GET | `/clubs/:slug/posts/manage` | Kulübün tüm paylaşımları (taslak, zamanlanmış, yayında), son değişen önce, en çok 100 (yazarlar) |
+| GET | `/posts/:id/edit` | Editör ve önizleme için paylaşım: Tiptap JSON, `contentHtml`, durum, `updatedAt` (sürüm) |
 | POST | `/editorial/posts` | Platform editoryal taslağı |
-| PATCH / DELETE | `/posts/:id` | Düzenle / sil |
-| POST | `/posts/:id/publish` · `/schedule` · `/unpublish` | Yayın kontrolü |
-| POST | `/posts/:id/media/upload-url` | Kapak + içerik görselleri |
+| PATCH / DELETE | `/posts/:id` | Düzenle (`expectedUpdatedAt` zorunlu; arada başkası kaydettiyse `CONFLICT` 409; dakikada 60) / sil (soft delete) |
+| POST | `/posts/:id/publish` · `/schedule` · `/unpublish` · `/pin` | Şimdi yayınla / `{ publishAt }` (ileri, en çok 1 yıl; `POST_SCHEDULE_INVALID`) / taslağa geri al / `{ days: 7|30|null }`. Etkinlik başlangıçsız yayınlanmaz (`POST_INCOMPLETE`) |
+| POST | `/posts/:id/media/upload-url` · `/media/complete` | `purpose: 'cover'` (1600×1000 kırpılır, paylaşıma hemen işlenir) / `'image'` (metin için; kırpılmaz, en çok 1600 px genişlik). İkisi de WebP, EXIF silinir, `posts/{postId}/` altında |
 
 **Yarışmalar**
 | Method | Yol | Açıklama |
@@ -488,6 +490,8 @@ Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden döne
 - Tiptap editörü (web): başlık, özet, kapak, içerik (paragraf, başlık, liste, alıntı, görsel, bağlantı). 5 sn'de bir taslak otomatik kaydedilir.
 - Kayıtta `content` (JSON) → sunucuda HTML'e render → `sanitize-html` ile beyaz liste → `contentHtml`.
 - "Şimdi yayınla" veya "Zamanla" (`publishAt`). Zamanlama: pg-boss `post.publish` işi `startAfter: publishAt` + her dakika çalışan güvenlik ağı işi (`posts.sweep-scheduled`) vadesi geçmiş taslakları yayınlar.
+- **Uygulama (6.5):** `content` önce `postContentSchema` ile doğrulanır (`packages/shared/src/post/content.ts`: paragraf, h2/h3, listeler, alıntı, yatay çizgi, alt metinli görsel, eser gömmesi; kalın/italik/bağlantı; bağlantı yalnızca http(s)/mailto; derinlik 12, 5000 düğüm, 200 KB, 30 görsel; değilse `POST_CONTENT_INVALID`). HTML'i kendi küçük renderer'ımız üretir (`apps/api/src/lib/post-html.ts`; DOM ve Tiptap bağımlılığı yok), ardından `sanitize-html` aynı kısa beyaz listeyle geçer; `<img>` yalnızca paylaşımın kendi `posts/{postId}/{sha8}.webp` dosyasıysa kalır, bağlantılara `rel="noopener noreferrer nofollow"` eklenir. Her kayıt `expectedUpdatedAt` taşır (ms hassasiyetinde karşılaştırılır); arada başkası kaydettiyse 409 ve editör kaydetmeyi durdurur. Adres (slug) paylaşım ilk kez yayınlanana kadar başlığı izler, sonra sabit kalır; geri alınıp yeniden yayınlanan paylaşım ilk tarihini korur. Yayın işi tek `UPDATE … WHERE status='scheduled' AND publish_at <= now()` ile çalışır: iki kez çalışması zararsız, geri alınan ya da ileri zamanlanan paylaşıma dokunmaz. Kapak değişince eskisi metinde kullanılmıyorsa silinir; metinden çıkarılan içerik görsellerinin temizliği sonraya bırakıldı.
+- **Web (6.5):** `/kulupler/[slug]/yonetim/paylasimlar` (liste + yeni taslak), `…/[id]` (editör: Tiptap 3, StarterKit'ten code/codeBlock/strike/underline kapalı; yapıştırılan `<img>` atılır, görsel yalnızca yükleme düğmesiyle ve alt metinle girer), `…/[id]/onizleme` (son kaydın sunucu HTML'i, `PostBody` ile). Otomatik kayıt son değişiklikten 5 sn sonra; sayfadan çıkarken `keepalive` ile; tüm yazmalar tek kuyrukta (`apps/web/lib/post-saver.ts`). Yönetim bölümüne editörler de girer, yalnızca "Paylaşımlar"ı görür.
 - Yayında: `visibility=public` ve kulüp `active` ise magazine düşer; `members` ise yalnızca kulüp sayfasında üyelere. Üyelere bildirim. Web önbelleği `revalidateTag` ile tazelenir (8.8).
 
 ### 8.6 Yarışma yaşam döngüsü
@@ -521,6 +525,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
   | `portfolio` | sıralama, blok/sayfa ayarı kaydı | `profile:{u}` |
   | `artist` | ad/unvan, avatar/kapak, kullanıcı adı (eski + yeni), karşılama adımı, silme isteği/iptali | `profile:{u…}`, `home`, `gallery`, `search`, `posts` |
   | `club` | oluşturma (listeleniyorsa), ayarlar, silme, sahiplik devri, ayrılma | `club:{slug}`; kulüp önce ya da sonra listeleniyorsa + `clubs`, `search`, `posts`, `home` |
+  | `post` | yayınlama (şimdi ya da zamanlanmış iş), yayındayken kayıt/kapak/sabitleme, geri alma, silme (taslaklar olay üretmez) | `club:{slug}`; önce ya da sonra magazindeyse (yayında + `public` + kulüp listeleniyor) + `posts`, `home` |
 
   Beğeniler etiket tetiklemez (sık; "beğenilen" sırası 60 sn'de tazelenir). `home` etiketi API'nin kendi süreç içi ana sayfa önbelleğini de boşaltır; worker ayrı süreçteyse (`WORKER_INLINE=false`) o önbellek 60 sn'de kendiliğinden yenilenir. Seed web'i bilgilendirmez.
 

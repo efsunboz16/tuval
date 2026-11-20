@@ -12,11 +12,14 @@ import {
   clubInvitesSchema,
   clubsQuerySchema,
   createClubInviteSchema,
+  createClubPostSchema,
   createClubSchema,
   createJoinRequestSchema,
   errorBodySchema,
   joinOutcomeSchema,
   joinRequestsSchema,
+  managedPostSchema,
+  managedPostsSchema,
   mediaUploadTicketSchema,
   removeClubMemberQuerySchema,
   reviewJoinRequestSchema,
@@ -43,6 +46,7 @@ import {
   withdrawJoinRequest,
 } from '../members/service';
 import { listClubPosts } from '../posts/service';
+import { createClubPost, listManagedClubPosts } from '../posts/write';
 import { completeClubUpload, createClubUploadUrl } from './media';
 import {
   createClub,
@@ -152,6 +156,24 @@ const postsRoute = createRoute({
     400: errorResponses[400],
     404: notFound,
   },
+});
+
+const createPostRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/posts',
+  tags: ['Clubs'],
+  summary: 'Start a post: a draft with its type and title (editors, admins, owner)',
+  request: { params: slugParam, ...body(createClubPostSchema) },
+  responses: { 201: json(managedPostSchema, 'The new draft'), 404: notFound, ...errorResponses },
+});
+
+const managePostsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/posts/manage',
+  tags: ['Clubs'],
+  summary: 'Every post of the club, drafts and scheduled too, last changed first (writers)',
+  request: { params: slugParam },
+  responses: { 200: json(managedPostsSchema, 'Posts'), 404: notFound, ...errorResponses },
 });
 
 const uploadUrlRoute = createRoute({
@@ -296,6 +318,7 @@ export function createClubRoutes({
   // Upload URLs as for profile images; completing one goes through the write limit.
   router.post('/:slug/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/join-requests', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
+  router.post('/:slug/posts', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
 
   /** The signed-in viewer on routes open to visitors. */
@@ -350,6 +373,21 @@ export function createClubRoutes({
         await listClubPosts(db, await viewer(c), c.req.valid('param').slug, c.req.valid('query')),
         200,
       ),
+    )
+    .openapi(createPostRoute, async (c) =>
+      c.json(
+        await createClubPost(
+          db,
+          storage,
+          c.get('actor'),
+          c.req.valid('param').slug,
+          c.req.valid('json'),
+        ),
+        201,
+      ),
+    )
+    .openapi(managePostsRoute, async (c) =>
+      c.json(await listManagedClubPosts(db, await viewer(c), c.req.valid('param').slug), 200),
     )
     .openapi(uploadUrlRoute, async (c) =>
       c.json(

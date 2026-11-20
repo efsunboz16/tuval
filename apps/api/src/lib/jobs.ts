@@ -13,6 +13,10 @@ export interface JobPayloads {
   'artwork.delete-assets': { artworkId: string };
   /** Nightly: uploads nobody completed, and drafts stuck waiting for one. */
   'cleanup.orphan-uploads': Record<string, never>;
+  /** A scheduled post's time has come (sent with `startAfter: publishAt`). */
+  'post.publish': { postId: string };
+  /** Every minute: scheduled posts whose time has passed, in case a `post.publish` was lost. */
+  'posts.sweep-scheduled': Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -22,6 +26,8 @@ export const JOB_NAMES = [
   'artwork.move-assets',
   'artwork.delete-assets',
   'cleanup.orphan-uploads',
+  'post.publish',
+  'posts.sweep-scheduled',
 ] as const satisfies readonly JobName[];
 
 /**
@@ -36,15 +42,24 @@ export const JOB_RETRY = {
   expireInSeconds: 600,
 } as const;
 
+export interface SendOptions {
+  /** Not before this moment. */
+  startAfter?: Date;
+}
+
 export interface JobQueue {
-  send<Name extends JobName>(name: Name, data: JobPayloads[Name]): Promise<void>;
+  send<Name extends JobName>(
+    name: Name,
+    data: JobPayloads[Name],
+    options?: SendOptions,
+  ): Promise<void>;
 }
 
 /** Enqueues into pg-boss. The boss must be started and the queues created (`jobs/boss.ts`). */
 export function createPgBossQueue(boss: PgBoss): JobQueue {
   return {
-    async send(name, data) {
-      await boss.send(name, data);
+    async send(name, data, options = {}) {
+      await boss.send(name, data, options.startAfter ? { startAfter: options.startAfter } : {});
     },
   };
 }

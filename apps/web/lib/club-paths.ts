@@ -26,3 +26,16 @@ export function invitePath(token: string): string {
 export function clubMembersManagePath(slug: string): string {
   return `${clubPath(slug)}/yonetim/uyeler`;
 }
+
+/** The club's posts in its management (ROADMAP 6.5): the list, a post's editor, its preview. */
+export function clubPostsManagePath(slug: string): string {
+  return `${clubPath(slug)}/yonetim/paylasimlar`;
+}
+
+export function clubPostEditPath(slug: string, postId: string): string {
+  return `${clubPostsManagePath(slug)}/${postId}`;
+}
+
+export function clubPostPreviewPath(slug: string, postId: string): string {
+  return `${clubPostEditPath(slug, postId)}/onizleme`;
+}

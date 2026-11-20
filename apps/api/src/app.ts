@@ -112,7 +112,7 @@ export function createApp({
       createClubRoutes({ db, storage, getSession, revalidator, settings: clubs }),
     )
     .route('/api/v1/invites', createInviteRoutes({ db, getSession, revalidator }))
-    .route('/api/v1/posts', createPostRoutes({ db, getSession, storage }))
+    .route('/api/v1/posts', createPostRoutes({ db, getSession, storage, jobs, revalidator }))
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }

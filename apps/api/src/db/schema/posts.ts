@@ -54,5 +54,9 @@ export const posts = pgTable(
     index('posts_club_idx')
       .on(table.clubId, desc(table.publishedAt))
       .where(sql`${table.deletedAt} is null`),
+    // Scheduled posts whose time has come (`posts.sweep-scheduled`, every minute).
+    index('posts_scheduled_idx')
+      .on(table.publishAt)
+      .where(sql`${table.status} = 'scheduled' and ${table.deletedAt} is null`),
   ],
 );

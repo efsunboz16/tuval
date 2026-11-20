@@ -1,0 +1,1 @@
+CREATE INDEX "posts_scheduled_idx" ON "posts" USING btree ("publish_at") WHERE "posts"."status" = 'scheduled' and "posts"."deleted_at" is null;

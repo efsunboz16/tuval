@@ -185,6 +185,11 @@ export function assignableRoles(viewer: ClubRole | null, target: ClubRole): Assi
   return ASSIGNABLE_CLUB_ROLES.filter((role) => role === target || clubRoleAbove(viewer, role));
 }
 
+/** Editors, admins and the owner write the club's posts (ARCHITECTURE.md §6). */
+export function canWriteClubPosts(role: ClubRole | null): boolean {
+  return role === 'owner' || role === 'admin' || role === 'editor';
+}
+
 /** Admins and the owner change the club's settings (ARCHITECTURE.md §6). */
 export function canManageClub(role: ClubRole | null): boolean {
   return role === 'owner' || role === 'admin';

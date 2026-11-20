@@ -1052,7 +1052,8 @@
         "settings": "Ayarlar",
         "invites": "Davetler",
         "members": "Üyeler",
-        "pending": "{count} bekleyen istek"
+        "pending": "{count} bekleyen istek",
+        "posts": "Paylaşımlar"
       },
       "settings": {
         "title": "Ayarlar",
@@ -1189,6 +1190,175 @@
       "unbanName": "{name} için engeli kaldır",
       "unbanning": "Kaldırılıyor…",
       "failed": "İşlem tamamlanamadı. Sayfayı yenileyip yeniden dene."
+    },
+    "managePosts": {
+      "title": "Paylaşımlar",
+      "intro": "Kulübün haberleri, duyuruları ve etkinlikleri. Taslakları yalnızca kulübün yazarları görür; yayınlanan paylaşım kulüp sayfasına, herkese açıksa magazine de düşer.",
+      "create": "Yeni paylaşım",
+      "form": {
+        "type": "Tür",
+        "typeHint": {
+          "news": "Kulüpten bir gelişme, bir sergi, bir başarı.",
+          "announcement": "Üyelerin ve izleyenlerin bilmesi gereken bir şey.",
+          "event": "Tarihi ve yeri olan bir buluşma."
+        },
+        "title": "Başlık",
+        "titleRequired": "Paylaşıma bir başlık ver.",
+        "start": "Taslağı başlat",
+        "starting": "Başlatılıyor…"
+      },
+      "list": {
+        "title": "Tüm paylaşımlar",
+        "empty": "Henüz paylaşım yok. İlk taslağı yukarıdan başlat.",
+        "updated": "Son değişiklik {date}",
+        "publishAt": "{date} tarihinde yayınlanacak",
+        "publishedAt": "{date} tarihinde yayınlandı",
+        "membersOnly": "Yalnızca üyelere",
+        "pinned": "Sabitlendi",
+        "edit": "Düzenle",
+        "editName": "{title} paylaşımını düzenle"
+      },
+      "status": {
+        "draft": "Taslak",
+        "scheduled": "Zamanlandı",
+        "published": "Yayında",
+        "archived": "Arşivde"
+      },
+      "errors": {
+        "tooMany": "Çok fazla deneme. Biraz sonra tekrar dene.",
+        "generic": "Bir şey ters gitti. Tekrar dene."
+      }
+    },
+    "postEditor": {
+      "title": "Paylaşımı düzenle",
+      "back": "Paylaşımlara dön",
+      "details": "Paylaşım bilgileri",
+      "type": "Tür",
+      "postTitle": "Başlık",
+      "titleRequired": "Başlık boş kalamaz; boşken kaydedilmez.",
+      "excerpt": "Özet (isteğe bağlı)",
+      "excerptHint": "Listelerde başlığın altında görünür. {count} / {max} karakter.",
+      "content": "Paylaşımın metni",
+      "placeholder": "Yazmaya başla…",
+      "preview": "Önizle",
+      "conflict": "Bu paylaşımı sen yazarken başka biri kaydetti. Üzerine yazmamak için kaydetmeyi durdurduk; sayfayı yenileyip son hâlinden devam et.",
+      "reload": "Sayfayı yenile",
+      "save": {
+        "saved": "Kaydedildi",
+        "pending": "Kaydedilmemiş değişiklikler",
+        "saving": "Kaydediliyor…",
+        "error": "Kaydedilemedi; birazdan yeniden denenecek",
+        "invalid": "Kaydedilemedi; işaretli alanları düzelt",
+        "conflict": "Kaydetme durduruldu"
+      },
+      "cover": {
+        "label": "Kapak görseli",
+        "hint": "JPEG, PNG ya da WebP; en fazla 10 MB. 16:10 olarak kırpılır.",
+        "previewAlt": "Paylaşımın kapağı",
+        "choose": "Görsel seç",
+        "change": "Değiştir",
+        "remove": "Kapağı kaldır",
+        "uploading": "Yükleniyor…",
+        "errors": {
+          "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP seç.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Dosya okunamadı. Başka bir görsel dene.",
+          "tooMany": "Çok fazla yükleme. Biraz sonra tekrar dene.",
+          "failed": "Görsel kaydedilemedi. Tekrar dene."
+        }
+      },
+      "event": {
+        "title": "Etkinlik",
+        "startsAt": "Başlangıç",
+        "startsAtHint": "İstanbul saatiyle. Etkinlik başlangıcı olmadan yayınlanmaz.",
+        "endsAt": "Bitiş (isteğe bağlı)",
+        "endsBeforeStart": "Bitiş, başlangıçtan önce olamaz.",
+        "location": "Yer (isteğe bağlı)"
+      },
+      "visibility": {
+        "title": "Kimler okuyabilir",
+        "public": "Herkes",
+        "publicHint": "Kulüp sayfasında ve magazinde görünür.",
+        "members": "Yalnızca üyeler",
+        "membersHint": "Yalnızca kulübün sayfasında, üyelere görünür."
+      },
+      "toolbar": {
+        "label": "Metin araçları",
+        "h2": "Ara başlık",
+        "h3": "Küçük başlık",
+        "bold": "Kalın",
+        "italic": "İtalik",
+        "link": "Bağlantı",
+        "bulletList": "Madde listesi",
+        "orderedList": "Numaralı liste",
+        "quote": "Alıntı",
+        "image": "Görsel ekle",
+        "uploading": "Görsel yükleniyor",
+        "undo": "Geri al",
+        "redo": "Yinele",
+        "linkForm": "Bağlantı",
+        "linkAddress": "Bağlantı adresi",
+        "linkApply": "Uygula",
+        "linkRemove": "Bağlantıyı kaldır",
+        "linkInvalid": "Bir web ya da e-posta adresi yaz (örn. https://ornek.org).",
+        "imageForm": "Görseli tanımla",
+        "alt": "Görselin açıklaması",
+        "altHint": "Görseli göremeyenler için ne gösterdiğini kısaca yaz. Zorunlu.",
+        "imageInsert": "Metne ekle",
+        "cancel": "Vazgeç",
+        "uploadErrors": {
+          "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP seç.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Dosya okunamadı. Başka bir görsel dene.",
+          "tooMany": "Çok fazla yükleme. Biraz sonra tekrar dene.",
+          "failed": "Görsel yüklenemedi. Tekrar dene."
+        }
+      },
+      "publishing": {
+        "title": "Yayın",
+        "state": {
+          "draft": "Taslak: yalnızca kulübün yazarları görüyor.",
+          "scheduled": "{date} tarihinde yayınlanacak.",
+          "published": "{date} tarihinden beri yayında."
+        },
+        "livePublic": "Kaydettiğin her değişiklik okuyuculara hemen yansır.",
+        "liveMembers": "Yalnızca üyeler görüyor. Kaydettiğin her değişiklik hemen yansır.",
+        "publishNow": "Şimdi yayınla",
+        "schedule": "Zamanla",
+        "reschedule": "Zamanı değiştir",
+        "cancelSchedule": "Zamanlamayı iptal et",
+        "unpublish": "Yayından kaldır",
+        "scheduleForm": "Yayın zamanı",
+        "publishAt": "Yayın zamanı",
+        "publishAtHint": "İstanbul saatiyle; en fazla bir yıl sonrası.",
+        "scheduleConfirm": "Zamanla",
+        "cancel": "Vazgeç",
+        "pin": {
+          "title": "Sabitle",
+          "none": "Sabit değil.",
+          "until": "{date} tarihine kadar listelerin başında.",
+          "days": "{days} gün",
+          "lift": "Sabitlemeyi kaldır"
+        },
+        "delete": "Paylaşımı sil",
+        "deleteConfirm": "Paylaşım silinsin mi? Okuyucular ona artık ulaşamaz.",
+        "errors": {
+          "incomplete": "Yayınlamadan önce eksikleri tamamla: etkinliğin başlangıcı gerekli.",
+          "schedule": "İleri bir zaman seç; en fazla bir yıl sonrası.",
+          "conflict": "Bu arada başka biri değiştirdi. Sayfayı yenileyip tekrar dene.",
+          "tooMany": "Çok fazla deneme. Biraz sonra tekrar dene.",
+          "generic": "Bir şey ters gitti. Değişiklikler kaydedildikten sonra tekrar dene."
+        }
+      }
+    },
+    "postPreview": {
+      "title": "Önizleme",
+      "back": "Düzenlemeye dön",
+      "notice": "Önizleme: paylaşım okuyuculara böyle görünecek. Durumu: {status}.",
+      "membersOnly": "Yalnızca üyelere",
+      "when": "Ne zaman",
+      "where": "Nerede",
+      "empty": "Metin henüz boş."
     }
   },
   "invite": {

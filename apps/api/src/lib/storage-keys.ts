@@ -3,7 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 /**
  * Every storage key the platform writes, in one place (ARCHITECTURE.md §8.3).
  *
- * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover}/{uuid}   single-use, deleted after complete
+ * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover|post-cover|post-image}/{uuid}
+ *            single-use, deleted after complete
  *          originals/{userId}/{artworkId}/{sha8}.jpg
  *          raw/{artworkId}/frame-{n}.jpg
  * public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
@@ -15,7 +16,15 @@ import { createHash, randomUUID } from 'node:crypto';
  * Everything that is served is content-addressed (sha8), so it can be cached forever.
  */
 
-export const UPLOAD_PURPOSES = ['avatar', 'cover', 'artwork', 'club-logo', 'club-cover'] as const;
+export const UPLOAD_PURPOSES = [
+  'avatar',
+  'cover',
+  'artwork',
+  'club-logo',
+  'club-cover',
+  'post-cover',
+  'post-image',
+] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
 export const ARTWORK_VARIANTS = ['w320', 'w640', 'w1280', 'w2048', 'og'] as const;
@@ -109,6 +118,11 @@ export function coverKey(userId: string, contentHash: string): string {
 
 export function clubImageKey(clubId: string, kind: 'logo' | 'cover', contentHash: string): string {
   return `clubs/${id(clubId)}/${kind}-${hash(contentHash)}.webp`;
+}
+
+/** Folder of a post's cover and images: an image in its text must be from here. */
+export function postImagePrefix(postId: string): string {
+  return `posts/${id(postId)}/`;
 }
 
 export function postImageKey(postId: string, contentHash: string): string {

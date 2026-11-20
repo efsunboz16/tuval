@@ -5,8 +5,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { clubSettingsPath } from '@/lib/club-paths';
-import { canManageClub } from '@/lib/clubs';
+import { clubPostsManagePath } from '@/lib/club-paths';
+import { canWriteClubPosts } from '@/lib/clubs';
 import { getSession } from '@/lib/session';
 
 import { ClubJoin } from './club-join';
@@ -79,9 +79,9 @@ export async function ClubHeader({ club }: { club: ClubDetail }) {
           </p>
         </div>
         <div className="grid content-end justify-items-start gap-3 md:justify-items-end">
-          {canManageClub(role) ? (
+          {canWriteClubPosts(role) ? (
             <Button asChild variant="outline">
-              <Link href={clubSettingsPath(club.slug)}>
+              <Link href={clubPostsManagePath(club.slug)}>
                 <SettingsIcon aria-hidden />
                 {t('page.manage')}
               </Link>

@@ -31,7 +31,13 @@ export type ContentEvent =
    * directory (active and public) before or after the change, so the directory, search
    * and the posts that carry its name change too.
    */
-  | { type: 'club'; slug: string; listed: boolean };
+  | { type: 'club'; slug: string; listed: boolean }
+  /**
+   * A post went out, changed while out, or was taken back (ROADMAP 6.5). `inMagazine`: it
+   * is in the magazine before or after the change (public, from a listed club or the
+   * platform), so the magazine and the home page change too. Drafts make no event.
+   */
+  | { type: 'post'; clubSlug: string | null; inMagazine: boolean };
 
 /** Where public works and artists' names appear. */
 const PUBLIC_LISTS = [CACHE_TAG.home, CACHE_TAG.gallery, CACHE_TAG.search, CACHE_TAG.posts];
@@ -55,6 +61,11 @@ export function tagsFor(event: ContentEvent): string[] {
         ...(event.listed
           ? [CACHE_TAG.clubs, CACHE_TAG.search, CACHE_TAG.posts, CACHE_TAG.home]
           : []),
+      ];
+    case 'post':
+      return [
+        ...(event.clubSlug ? [clubCacheTag(event.clubSlug)] : []),
+        ...(event.inMagazine ? [CACHE_TAG.posts, CACHE_TAG.home] : []),
       ];
   }
 }

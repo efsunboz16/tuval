@@ -1,4 +1,5 @@
 import { and, count, desc, eq, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { MANAGED_POSTS_LISTED } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
 import { clubs, posts, profiles, user } from '../../db/schema';
@@ -234,4 +235,97 @@ export async function listClubPostsPage(
     .limit(options.limit);
   const [counted] = await db.select({ total: count() }).from(posts).where(where);
   return { rows: rows.map(toViewing), total: counted?.total ?? 0 };
+}
+
+// ── Writing (ROADMAP 6.5) ────────────────────────────────────────────────────────────────
+
+/** A post that is not deleted, by id: what its writers act on. */
+export async function findLivePostById(db: Db, id: string): Promise<Post | undefined> {
+  const [row] = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.id, id), isNull(posts.deletedAt)))
+    .limit(1);
+  return row;
+}
+
+/** The club's posts in every state, as its writers see them: last changed first. */
+export async function listManagedPosts(db: Db, clubId: string): Promise<PostForViewing[]> {
+  const rows = await db
+    .select(columns)
+    .from(posts)
+    .leftJoin(user, eq(user.id, posts.authorId))
+    .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(clubs, eq(clubs.id, posts.clubId))
+    .where(and(eq(posts.clubId, clubId), isNull(posts.deletedAt)))
+    .orderBy(desc(posts.updatedAt), desc(posts.id))
+    .limit(MANAGED_POSTS_LISTED);
+  return rows.map(toViewing);
+}
+
+/** One post with its byline, by id, not deleted. */
+export async function findManagedPost(db: Db, id: string): Promise<PostForViewing | undefined> {
+  const [row] = await db
+    .select(columns)
+    .from(posts)
+    .leftJoin(user, eq(user.id, posts.authorId))
+    .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(clubs, eq(clubs.id, posts.clubId))
+    .where(and(eq(posts.id, id), isNull(posts.deletedAt)))
+    .limit(1);
+  return row && toViewing(row);
+}
+
+/**
+ * Changes a post only if nobody saved it since `expected` (the editor's version), so two
+ * writers never overwrite each other unnoticed. Compared at millisecond precision, the
+ * precision the version travels with. Undefined when the post moved on (or is gone).
+ */
+export async function updatePostIfUnchanged(
+  db: Db,
+  id: string,
+  expected: Date,
+  values: Partial<NewPost>,
+): Promise<Post | undefined> {
+  const [row] = await db
+    .update(posts)
+    .set(values)
+    .where(
+      and(
+        eq(posts.id, id),
+        isNull(posts.deletedAt),
+        sql`date_trunc('milliseconds', ${posts.updatedAt}) = ${expected.toISOString()}::timestamptz`,
+      ),
+    )
+    .returning();
+  return row;
+}
+
+/**
+ * Publishes the scheduled posts whose time has come (one, or all of them). A single
+ * statement: a post published twice at once is published once, and a post taken back
+ * or rescheduled meanwhile is left alone. A post that was out before keeps its date.
+ */
+export async function publishDuePosts(
+  db: Db,
+  now: Date,
+  postId?: string,
+): Promise<Post[]> {
+  return db
+    .update(posts)
+    .set({
+      status: 'published',
+      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.publishAt})`,
+      publishAt: null,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(posts.status, 'scheduled'),
+        isNull(posts.deletedAt),
+        lte(posts.publishAt, now),
+        postId ? eq(posts.id, postId) : undefined,
+      ),
+    )
+    .returning();
 }

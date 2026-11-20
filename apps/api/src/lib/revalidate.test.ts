@@ -40,6 +40,21 @@ describe('tagsFor', () => {
       'home',
     ]);
   });
+
+  it('maps a post to its club’s page, and to the magazine while it is there', () => {
+    expect(tagsFor({ type: 'post', clubSlug: 'resim-k3f9', inMagazine: false })).toEqual([
+      'club:resim-k3f9',
+    ]);
+    expect(tagsFor({ type: 'post', clubSlug: 'resim-k3f9', inMagazine: true })).toEqual([
+      'club:resim-k3f9',
+      'posts',
+      'home',
+    ]);
+    expect(tagsFor({ type: 'post', clubSlug: null, inMagazine: true })).toEqual([
+      'posts',
+      'home',
+    ]);
+  });
 });
 
 describe('createRevalidator', () => {

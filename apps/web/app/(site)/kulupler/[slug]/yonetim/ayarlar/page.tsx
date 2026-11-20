@@ -4,20 +4,21 @@ import { getTranslations } from 'next-intl/server';
 
 import { ClubForm } from '@/components/clubs/club-form';
 import { ClubMediaUpload } from '@/components/clubs/club-media-upload';
-import { loadClub } from '@/lib/clubs';
+import { canManageClub, loadClub } from '@/lib/clubs';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('clubs.manage.settings');
   return { title: t('title'), robots: { index: false } };
 }
 
-/** The club's logo, cover and details (ROADMAP 6.2). The layout already checked the role. */
+/** The club's logo, cover and details (ROADMAP 6.2): admins and the owner. */
 export default async function ClubSettingsPage({
   params,
 }: PageProps<'/kulupler/[slug]/yonetim/ayarlar'>) {
   const { slug } = await params;
   const club = await loadClub(slug);
-  if (!club) notFound();
+  // Editors reach the management for posts only.
+  if (!club || !canManageClub(club.viewer.role)) notFound();
   const t = await getTranslations('clubs.manage.settings');
 
   return (

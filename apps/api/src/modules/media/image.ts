@@ -43,6 +43,22 @@ export async function processPostCover(input: Uint8Array): Promise<Buffer> {
     .toBuffer();
 }
 
+/** The widest an image in a post's text is kept; smaller ones are not enlarged. */
+export const POST_IMAGE_MAX_WIDTH = 1600;
+
+/**
+ * An image placed in a post's text: never cropped (it may be a poster or a work), only
+ * made no wider than POST_IMAGE_MAX_WIDTH, metadata dropped, sRGB WebP.
+ */
+export async function processPostImage(input: Uint8Array): Promise<Buffer> {
+  return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize({ width: POST_IMAGE_MAX_WIDTH, withoutEnlargement: true })
+    .toColourspace('srgb')
+    .webp({ quality: 82 })
+    .toBuffer();
+}
+
 /** A club's logo and cover: the same crop and sizes as a profile's avatar and cover. */
 const CLUB_OUTPUT = { logo: 'avatar', cover: 'cover' } as const satisfies Record<
   ClubMediaPurpose,
