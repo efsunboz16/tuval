@@ -585,6 +585,7 @@ apps/mobile/app/
 - Yükleme kuyruğu: dosyalar uygulama belgeler klasörüne kopyalanır, kuyruk durumu kalıcı tutulur (MMKV/SecureStore değil, `expo-sqlite` veya `expo-file-system` JSON); uygulama kapanıp açılınca kaldığı yerden devam eder.
 - Monorepo: Expo'nun güncel monorepo rehberini uygula; pnpm ile sorun çıkarsa `.npmrc` içinde `node-linker=hoisted`.
 - Stil: `packages/tokens`'ın TS çıktısı. NativeWind'in Tailwind v4 uyumlu sürümü kurulumdan önce kontrol edilir; uyumsuzsa `StyleSheet` + token nesnesi kullanılır (token paketi sayesinde değişiklik ucuz).
+  - Karar (ROADMAP 8.1, Kasım 2026): Expo SDK 58 (RN 0.88). NativeWind v5 hâlâ RC ve SDK 57'de test edilmiş, bu yüzden `StyleSheet` + `@tuval/tokens` (`apps/mobile/src/theme`). Fontlar `expo-font` config plugin'iyle build'e gömülür (Android'de ağırlığa göre tek aile adı: `SchibstedGrotesk`, `Newsreader`, `IBMPlexMono`). pnpm izole kurulum sorunsuz çalıştı (`nodeLinker: hoisted` gerekmedi). Development build EAS Build'de (`apps/mobile/eas.json`, `development` profili); kurulum adımları `apps/mobile/README.md`.
 
 ---
 

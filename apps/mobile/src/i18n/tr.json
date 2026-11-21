@@ -1,0 +1,12 @@
+{
+  "connection": {
+    "title": "Bağlantı",
+    "lead": "Uygulama iskeleti hazır. Ekranlar sonraki adımlarda gelecek.",
+    "apiLabel": "API adresi",
+    "checking": "API'ye bağlanılıyor…",
+    "ok": "API bağlı, veritabanı çalışıyor.",
+    "dbDown": "API'ye ulaşıldı ama veritabanı yanıt vermiyor.",
+    "unreachable": "API'ye ulaşılamadı. Telefonla bilgisayar aynı Wi-Fi ağında mı, API çalışıyor mu?",
+    "retry": "Yeniden dene"
+  }
+}

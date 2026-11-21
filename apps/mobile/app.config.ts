@@ -1,0 +1,109 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+import { BRAND } from '../../packages/shared/src/brand.ts';
+
+// The app's config (ROADMAP 8.1, ARCHITECTURE.md §9). Name and scheme come from the shared
+// brand; colours from the design tokens. Icon and splash are placeholders until the
+// brand is final.
+
+/**
+ * Native colours for the icon background and splash: PALETTE.payne and PALETTE.titanyum
+ * (packages/tokens/src/colors.ts). Written out because the config loader cannot follow the
+ * token files' extensionless imports; the brand file has none.
+ */
+const PAYNE = '#28303B';
+const TITANYUM = '#FAFAF7';
+
+/** Android application id. A development id until the store identity (Phase 10). */
+const ANDROID_PACKAGE = process.env.ANDROID_APP_PACKAGE?.trim() || 'app.tuval.dev';
+
+/** The EAS project and the Expo account that owns it (`eas init`, README). */
+const EAS_PROJECT = { id: '312a83b9-bbfa-4102-8e31-ddf390e65ed9', owner: 'devrim16' };
+
+/** One family per token family (FONT_FAMILIES.*.mobile), each face picked by weight. */
+const family = (
+  fontFamily: string,
+  pkg: string,
+  prefix: string,
+  faces: { face: string; weight: number; style?: 'italic' }[],
+) => ({
+  fontFamily,
+  fontDefinitions: faces.map(({ face, weight, style }) => ({
+    path: `./node_modules/@expo-google-fonts/${pkg}/${face}/${prefix}_${face}.ttf`,
+    weight,
+    ...(style ? { style } : {}),
+  })),
+});
+
+const androidFonts = [
+  family('SchibstedGrotesk', 'schibsted-grotesk', 'SchibstedGrotesk', [
+    { face: '400Regular', weight: 400 },
+    { face: '500Medium', weight: 500 },
+    { face: '600SemiBold', weight: 600 },
+    { face: '700Bold', weight: 700 },
+    { face: '800ExtraBold', weight: 800 },
+  ]),
+  family('Newsreader', 'newsreader', 'Newsreader', [
+    { face: '400Regular', weight: 400 },
+    { face: '400Regular_Italic', weight: 400, style: 'italic' },
+    { face: '500Medium', weight: 500 },
+    { face: '500Medium_Italic', weight: 500, style: 'italic' },
+  ]),
+  family('IBMPlexMono', 'ibm-plex-mono', 'IBMPlexMono', [
+    { face: '400Regular', weight: 400 },
+    { face: '500Medium', weight: 500 },
+  ]),
+];
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: BRAND.name,
+  slug: 'tuval',
+  scheme: BRAND.appScheme,
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'light',
+  backgroundColor: TITANYUM,
+  android: {
+    package: ANDROID_PACKAGE,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      monochromeImage: './assets/adaptive-icon.png',
+      backgroundColor: PAYNE,
+    },
+  },
+  ios: {
+    bundleIdentifier: ANDROID_PACKAGE,
+    supportsTablet: true,
+  },
+  plugins: [
+    'expo-router',
+    'expo-dev-client',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 160,
+        backgroundColor: PAYNE,
+      },
+    ],
+    [
+      'expo-font',
+      {
+        android: { fonts: androidFonts },
+        // iOS takes family names from the files ("Schibsted Grotesk"); Phase 10 maps them.
+        ios: {
+          fonts: androidFonts.flatMap((entry) => entry.fontDefinitions.map((d) => d.path)),
+        },
+      },
+    ],
+    'expo-system-ui',
+  ],
+  owner: EAS_PROJECT.owner,
+  extra: { eas: { projectId: EAS_PROJECT.id } },
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+});
