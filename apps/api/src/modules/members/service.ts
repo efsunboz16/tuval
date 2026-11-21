@@ -16,6 +16,7 @@ import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { findMembership } from '../clubs/repository';
 import { clubFor, listed, visibleClub } from '../clubs/service';
+import { notifyJoinRequested } from '../notifications/notify';
 import {
   changeRoleTx,
   joinOrRequestTx,
@@ -66,8 +67,8 @@ export async function joinClub(
       revalidator.notify({ type: 'club', slug: club.slug, listed: listed(club) });
       return { status: 'joined', club: { slug: club.slug } };
     case 'pending':
-      // Admins hear of it with the notifications (ROADMAP 6.8); until then, the log.
       logger.info({ clubId: club.id, userId: actor.userId }, 'club.join_request.created');
+      await notifyJoinRequested(db, logger, club, actor.userId);
       return { status: 'pending', club: { slug: club.slug } };
   }
 }

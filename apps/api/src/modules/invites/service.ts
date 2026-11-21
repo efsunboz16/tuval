@@ -19,6 +19,7 @@ import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { findMembership } from '../clubs/repository';
 import { clubFor, listed, toClubSummary } from '../clubs/service';
+import { notifyInviteAccepted } from '../notifications/notify';
 import {
   acceptInviteTx,
   findInviteByToken,
@@ -188,10 +189,7 @@ export async function acceptInvite(
   if (result.outcome !== 'joined') throw refuse(result.outcome);
 
   revalidator.notify({ type: 'club', slug: result.club.slug, listed: listed(result.club) });
-  // The `invite.accepted` notification arrives with the notifications table (ROADMAP 6.8).
-  logger.info(
-    { clubId: result.club.id, userId: actor.userId, notify: result.inviteCreatedBy },
-    'invite.accepted',
-  );
+  logger.info({ clubId: result.club.id, userId: actor.userId }, 'invite.accepted');
+  await notifyInviteAccepted(db, logger, result.club, result.inviteCreatedBy, actor.userId);
   return { slug: result.club.slug, role: result.role };
 }

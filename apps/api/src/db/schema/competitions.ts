@@ -61,6 +61,8 @@ export const competitions = pgTable(
     /** null once the account is gone. */
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     publishedAt: timestamp({ withTimezone: true }),
+    /** The day-before reminder went out (ROADMAP 6.8); set once, by the deadline sweep. */
+    reminderSentAt: timestamp({ withTimezone: true }),
     /** Only drafts are deleted; a published competition is cancelled instead. */
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),

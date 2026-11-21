@@ -92,6 +92,13 @@
       "when": 1795207174124,
       "tag": "0012_competitions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795251179982,
+      "tag": "0013_notifications",
+      "breakpoints": true
     }
   ]
 }

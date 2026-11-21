@@ -224,6 +224,30 @@ export async function closeDueCompetitions(db: Db, now: Date): Promise<Competiti
     .returning();
 }
 
+/**
+ * Open competitions whose deadline is within a day and not yet reminded of: marked in the
+ * same statement, so each reminder goes out once however often the sweep runs.
+ */
+export async function markDueReminders(db: Db, now: Date): Promise<Competition[]> {
+  return db
+    .update(competitions)
+    .set({ reminderSentAt: now })
+    .where(
+      and(
+        live,
+        eq(competitions.status, 'published'),
+        isNull(competitions.reminderSentAt),
+        lte(competitions.startsAt, now),
+        gt(competitions.submissionDeadline, now),
+        lte(competitions.submissionDeadline, new Date(now.getTime() + REMINDER_BEFORE_MS)),
+      ),
+    )
+    .returning();
+}
+
+/** How long before the deadline entrants are reminded (ARCHITECTURE.md §8.6). */
+export const REMINDER_BEFORE_MS = 24 * 60 * 60 * 1000;
+
 // ── People ─────────────────────────────────────────────────────────────────────────────
 
 export interface Person {

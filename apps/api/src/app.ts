@@ -19,6 +19,7 @@ import type { ClubSettings } from './modules/clubs/service';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
 import { createInviteRoutes } from './modules/invites/route';
+import { createNotificationRoutes } from './modules/notifications/route';
 import { buildHome, createHomeCache } from './modules/home/service';
 import { createPostRoutes } from './modules/posts/route';
 import { createSearchRoutes } from './modules/search/route';
@@ -118,6 +119,7 @@ export function createApp({
       '/api/v1/competitions',
       createCompetitionRoutes({ db, getSession, storage, revalidator }),
     )
+    .route('/api/v1/notifications', createNotificationRoutes({ db, getSession }))
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }

@@ -139,7 +139,11 @@ const uploadUrlRoute = createRoute({
   tags: ['Posts'],
   summary: 'Presigned PUT for the post’s cover or an image in its text (up to 10 MB)',
   request: { params: idParam, ...body(postMediaUploadRequestSchema) },
-  responses: { 200: json(mediaUploadTicketSchema, 'Upload ticket'), 404: notFound, ...errorResponses },
+  responses: {
+    200: json(mediaUploadTicketSchema, 'Upload ticket'),
+    404: notFound,
+    ...errorResponses,
+  },
 });
 
 const completeUploadRoute = createRoute({
@@ -210,7 +214,14 @@ export function createPostRoutes({ db, getSession, storage, jobs, revalidator }:
     })
     .openapi(publishRoute, async (c) =>
       c.json(
-        await publishPost(db, storage, revalidator, c.get('actor'), c.req.valid('param').id),
+        await publishPost(
+          db,
+          storage,
+          revalidator,
+          c.get('logger'),
+          c.get('actor'),
+          c.req.valid('param').id,
+        ),
         200,
       ),
     )

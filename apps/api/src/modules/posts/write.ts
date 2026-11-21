@@ -19,6 +19,7 @@ import { publicAssetUrl } from '../../lib/assets';
 import type { JobQueue } from '../../lib/jobs';
 import { AppError } from '../../lib/errors';
 import type { ClubAction } from '../../lib/permissions';
+import type { Logger } from '../../lib/logger';
 import { assertCan } from '../../lib/permissions';
 import { uniqueViolation } from '../../lib/pg-errors';
 import { renderPostHtml } from '../../lib/post-html';
@@ -29,6 +30,7 @@ import { postImagePrefix } from '../../lib/storage-keys';
 import { listPublicWorksByIds } from '../artworks/public-works';
 import { toSummaries } from '../artworks/service';
 import { findClubById, type Club } from '../clubs/repository';
+import { notifyPostPublished } from '../notifications/notify';
 import { clubFor, listed, visibleClub } from '../clubs/service';
 import {
   findLivePostById,
@@ -294,6 +296,7 @@ export async function publishPost(
   db: Db,
   storage: Storage,
   revalidator: Revalidator,
+  logger: Logger,
   actor: Actor | null,
   postId: string,
   now = new Date(),
@@ -308,8 +311,16 @@ export async function publishPost(
       now,
     );
     notifyIfOut(revalidator, post, updated, club);
+    // Members hear of a post the first time it goes out, not when it comes back.
+    if (!post.publishedAt) await notifyMembers(db, logger, club, updated);
   }
   return toManaged(db, storage, post.id, now);
+}
+
+/** `club.post_published` for the club's members, while the club is live. */
+async function notifyMembers(db: Db, logger: Logger, club: Club, post: Post) {
+  if (club.status !== 'active' || club.deletedAt !== null) return;
+  await notifyPostPublished(db, logger, club, post);
 }
 
 /**
@@ -404,17 +415,19 @@ export async function deletePost(
 export async function publishScheduledPosts(
   db: Db,
   revalidator: Revalidator,
+  logger: Logger,
   now: Date,
   postId?: string,
 ): Promise<Post[]> {
-  const published = await publishDuePosts(db, now, postId);
-  for (const post of published) {
+  const { first, again } = await publishDuePosts(db, now, postId);
+  for (const post of [...first, ...again]) {
     const club = post.clubId ? await findClubById(db, post.clubId) : undefined;
     revalidator.notify({
       type: 'post',
       clubSlug: club?.slug ?? null,
       inMagazine: post.visibility === 'public' && (club ? listed(club) : true),
     });
+    if (club && first.includes(post)) await notifyMembers(db, logger, club, post);
   }
-  return published;
+  return [...first, ...again];
 }

@@ -6,3 +6,4 @@ export * from './posts';
 export * from './clubs';
 export * from './competitions';
 export * from './audit';
+export * from './notifications';

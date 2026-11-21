@@ -251,7 +251,11 @@ Kurallar:
   - Uygulama: `apps/api/src/modules/competitions/` (Faz 6.7), migration `0012_competitions` (`posts.competitionId` FK'sı da, `set null`).
 
 ### 5.8 Sistem
-- **notifications**: `id`, `userId`, `type` (`club.post_published`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`
+- **notifications**: `id`, `userId` (cascade), `type` (`club.post_published`, `club.join_requested`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`, `createdAt` · indeksler `(userId, createdAt desc, id desc)`, `(userId) where readAt is null`. Migration `0013_notifications` (6.8; `competitions.reminderSentAt` de).
+  - Payload satırın gösterdiğini yazıldığı anki hâliyle taşır (ad, başlık, adres; `notificationPayloadSchemas`, `packages/shared/src/schemas/notification.ts`); liste ek sorgu yapmaz, hedef sonradan silinmişse bağlantı 404'e düşer.
+  - Kim alır: `club.post_published` paylaşım **ilk kez** yayınlanınca (şimdi, zamanlanmış iş ya da yarışma duyurusu) kulübün aktif üyeleri, yazar hariç, kulüp `active` iken · `club.join_requested` kulübün admin/owner'ları · `competition.deadline_soon` son tarihe 24 saat kala bir kez (`reminderSentAt`, dakikalık `competitions.sweep-deadlines` içinde tek `UPDATE … RETURNING`): katılımcılar (`entered: true`) ve `club_members` yarışmada katılmamış, katılabilecek üyeler (jüri ve `adminsCanEnter` kapalıysa yöneticiler hariç) · `competition.results` tüm katılımcılar, kazananlara kendi en iyi ödülü · `invite.accepted` daveti oluşturan · `artwork.processed`/`failed` sahibi · `report.resolved` 6.9'da.
+  - Toplu yazım tek `INSERT … SELECT` (en çok 5000 alıcı); bildirim yazımı değişiklikten sonra yapılır, hata yalnızca log'a düşer ve değişikliği bozmaz. Uygulama: `apps/api/src/modules/notifications/` (`notify.ts` üreticiler).
+  - Web (6.8): header'da zil (oturum açıkken; okunmamış sayısı `/me`'den, en çok "99+"; anlık yoklama yok, sayı sayfa yüklenince güncellenir) → `/panel/bildirimler`: türe göre ikon + cümle (`tr.json` `notifications.line.*`, payload'dan) + göreli zaman, `?devam=` ile eski sayfalar. Okunmamışlar o ziyarette vurgulu kalır, sayfa açılınca hepsi okundu işaretlenir ve zil anında sıfırlanır (`tuval:notifications-read` olayı).
 - **push_tokens** (Faz 8.8): `id`, `userId`, `token UQ` (Expo push token), `platform: 'android'|'ios'`, `lastSeenAt`, `disabledAt?`
 - **reports**: `id`, `reporterId`, `targetType: 'artwork'|'post'|'user'|'club'`, `targetId`, `reason: 'telif'|'uygunsuz'|'spam'|'taciz'|'diger'`, `note?`, `status: 'open'|'resolved'|'rejected'`, `resolvedBy?`, `resolution?`
 - **consents**: `id`, `userId`, `type: 'terms'|'privacy'|'kvkk_explicit'|'guardian'|'marketing'`, `version`, `acceptedAt`
@@ -308,7 +312,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Me / profil / portfolyo**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/me` | Oturum kullanıcısı + profil + kulüp üyelikleri + okunmamış bildirim sayısı |
+| GET | `/me` | Oturum kullanıcısı + profil + kulüp üyelikleri + okunmamış bildirim sayısı (header'daki zil, 6.8) |
 | PATCH | `/me/profile` | Ad, soyad, unvan, bio, şehir, okul, linkler |
 | GET | `/me/username-available?u=` | Uygunluk + öneri |
 | PATCH | `/me/username` | 30 günde bir değiştirilebilir |
@@ -397,7 +401,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | DELETE | `/competitions/:id/entries/:entryId` | Geri çek (son tarihe kadar) |
 | PATCH | `/competitions/:id/entries/:entryId` | Jüri: `{ shortlisted?, disqualified?, rank?, award? }` (son tarihten sonra, sonuçtan önce; değilse `COMPETITION_NOT_JUDGING`) |
 | GET | `/competitions/:id/entries` | `?page=` (48'lik) `entriesVisibility`'ye göre (`always`: açılıştan, `after_deadline`: son tarihten sonra, `admins_only`: yalnızca yöneticiler; görünmüyorsa 403); jüri diskalifiyeleri ve kısa listeyi de görür |
-| POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + eserlerde rozet + bildirim (6.8'e kadar log) |
+| POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + eserlerde rozet + katılımcılara `competition.results` bildirimi |
 
 **Diğer**
 | Method | Yol | Açıklama |
@@ -405,7 +409,8 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, açık yarışmalar, kulüp paylaşımları, yeni sanatçılar) — 60 sn önbellek (§8.7) |
 | GET | `/search?q=` | Arama özeti: her türden ilk sonuçlar + toplam (sekme sayıları, hızlı arama) |
 | GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüp: dizin kuralı (`active` + `public`) |
-| GET | `/notifications` · POST `/notifications/read` | Bildirimler |
+| GET | `/notifications` | Kendi bildirimlerin, en yeni önce: `?cursor=&limit=` (≤ 50; imleç son görülen id, UUIDv7 zamana göre sıralı) + `unreadCount` |
+| POST | `/notifications/read` | `{ ids }` ya da `{ all: true }` → kalan `unreadCount` (başkasının id'si yok sayılır; dakikada 60) |
 | POST | `/reports` | Şikâyet |
 | * | `/admin/*` | Şikâyetler, kulüp onayı/doğrulama/askı, seçki, kullanıcı askısı |
 | GET | `/health` | Sağlık kontrolü (DB ping dahil) |
@@ -482,7 +487,7 @@ public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
 - `artwork.move-assets`: varyantları görünürlüğün istediği bucket'a kopyala → kaydı güncelle → diğer bucket'tan sil (tekrar çalıştırılabilir). Not: public'ten private'a geçen bir varyant CDN önbelleğinde süresi dolana kadar kalabilir; anahtarı tahmin edilemez (içerik hash'i) ve hiçbir yanıtta artık dönmez.
 - `artwork.delete-assets`: kayıtlı varlıklar + `art/{id}/` ve `originals/{userId}/{id}/` klasörleri + yükleme; satırlar en son silinir.
 - `cleanup.orphan-uploads` (her gece 03:00 İstanbul): 24 saatten eski yüklemeleri siler (eseri hâlâ `processing` olanlar hariç), 24 saattir `uploading` kalan taslakları `failed` yapar.
-- Bildirimler (`artwork.processed`/`artwork.failed`) bildirim tablosu gelene kadar yalnızca log'a yazılır.
+- Bildirimler (`artwork.processed`/`artwork.failed`) sahibine yazılır (6.8).
 
 Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden dönen anahtar yalnızca `parseUploadKey` ile kabul edilir. Depolama arayüzü (`lib/storage.ts`): presigned PUT/GET, HEAD, get/put, bucket'lar arası `copy` (sunucu tarafında; byte API'den geçmez), klasör `list`, `delete`/`deleteMany`/`deletePrefix` (R2 uyumu için tekil silmeler, en çok 8 paralel). Private nesneler sahibine 15 dk'lık presigned GET ile gösterilir; sayfa her açılışta yenisini ister.
 
@@ -491,7 +496,7 @@ Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden döne
 2. `CLUB_REQUIRES_APPROVAL=true` ise kulüp `pending`: yönetim paneli çalışır, ama dizinde görünmez ve paylaşımları magazine düşmez. Platform admin `/admin/kulupler`'den onaylar (isteğe bağlı "doğrulanmış" rozeti).
 3. Admin `/kulupler/[slug]/yonetim/davetler` → "Davet bağlantısı oluştur": etiket, verilecek rol, son kullanma, kullanım limiti → `https://<site>/davet/<token>` + QR + kopyala.
 4. Davet sayfası: kulüp önizlemesi. Oturum yoksa "Katılmak için giriş yap" (callbackURL davet sayfasına döner; kayıt da olur). Oturum varsa **"Kulübe katıl"** butonu — otomatik katılım yok (açık onay, CSRF güvenli).
-5. `POST /invites/:token/accept` transaction: daveti `SELECT … FOR UPDATE` ile kilitle → kulübü kilitle → zaten üye/banlı mı → iptal/süre/limit kontrolü → üyelik oluştur (`inviteId`) → `useCount++` → `memberCount++` → audit log (`club.member.joined`) → bildirim (davet sahibine; bildirim tablosu 6.8'de gelene kadar log). Eşzamanlılık testi gerçek bağlantılarla: limiti 1 olan davete aynı anda iki kabul → biri `CLUB_INVITE_EXHAUSTED`.
+5. `POST /invites/:token/accept` transaction: daveti `SELECT … FOR UPDATE` ile kilitle → kulübü kilitle → zaten üye/banlı mı → iptal/süre/limit kontrolü → üyelik oluştur (`inviteId`) → `useCount++` → `memberCount++` → audit log (`club.member.joined`) → `invite.accepted` bildirimi (davet sahibine, 6.8). Eşzamanlılık testi gerçek bağlantılarla: limiti 1 olan davete aynı anda iki kabul → biri `CLUB_INVITE_EXHAUSTED`.
    Web: `/davet/[token]` `noindex`, `no-store`, `Referrer-Policy: no-referrer`. Giriş/kayıt `?sonra=` ile davete döner (kayıt → e-posta doğrulama → hoş geldin zinciri boyunca taşınır). Yönetim: `/kulupler/[slug]/yonetim/davetler` (oluştur, kopyala, sunucuda üretilen SVG QR, iptal, kullanım sayısı).
 6. Mobilde aynı link uygulamada `davet/[token]` ekranını açar.
 
@@ -501,7 +506,7 @@ Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden döne
 - "Şimdi yayınla" veya "Zamanla" (`publishAt`). Zamanlama: pg-boss `post.publish` işi `startAfter: publishAt` + her dakika çalışan güvenlik ağı işi (`posts.sweep-scheduled`) vadesi geçmiş taslakları yayınlar.
 - **Uygulama (6.5):** `content` önce `postContentSchema` ile doğrulanır (`packages/shared/src/post/content.ts`: paragraf, h2/h3, listeler, alıntı, yatay çizgi, alt metinli görsel, eser gömmesi; kalın/italik/bağlantı; bağlantı yalnızca http(s)/mailto; derinlik 12, 5000 düğüm, 200 KB, 30 görsel; değilse `POST_CONTENT_INVALID`). HTML'i kendi küçük renderer'ımız üretir (`apps/api/src/lib/post-html.ts`; DOM ve Tiptap bağımlılığı yok), ardından `sanitize-html` aynı kısa beyaz listeyle geçer; `<img>` yalnızca paylaşımın kendi `posts/{postId}/{sha8}.webp` dosyasıysa kalır, bağlantılara `rel="noopener noreferrer nofollow"` eklenir. Her kayıt `expectedUpdatedAt` taşır (ms hassasiyetinde karşılaştırılır); arada başkası kaydettiyse 409 ve editör kaydetmeyi durdurur. Adres (slug) paylaşım ilk kez yayınlanana kadar başlığı izler, sonra sabit kalır; geri alınıp yeniden yayınlanan paylaşım ilk tarihini korur. Yayın işi tek `UPDATE … WHERE status='scheduled' AND publish_at <= now()` ile çalışır: iki kez çalışması zararsız, geri alınan ya da ileri zamanlanan paylaşıma dokunmaz. Kapak değişince eskisi metinde kullanılmıyorsa silinir; metinden çıkarılan içerik görsellerinin temizliği sonraya bırakıldı.
 - **Web (6.5):** `/kulupler/[slug]/yonetim/paylasimlar` (liste + yeni taslak), `…/[id]` (editör: Tiptap 3, StarterKit'ten code/codeBlock/strike/underline kapalı; yapıştırılan `<img>` atılır, görsel yalnızca yükleme düğmesiyle ve alt metinle girer), `…/[id]/onizleme` (son kaydın sunucu HTML'i, `PostBody` ile). Otomatik kayıt son değişiklikten 5 sn sonra; sayfadan çıkarken `keepalive` ile; tüm yazmalar tek kuyrukta (`apps/web/lib/post-saver.ts`). Yönetim bölümüne editörler de girer, yalnızca "Paylaşımlar"ı görür.
-- Yayında: `visibility=public` ve kulüp `active` ise magazine düşer; `members` ise yalnızca kulüp sayfasında üyelere. Üyelere bildirim. Web önbelleği `revalidateTag` ile tazelenir (8.8).
+- Yayında: `visibility=public` ve kulüp `active` ise magazine düşer; `members` ise yalnızca kulüp sayfasında üyelere. İlk yayında üyelere `club.post_published` bildirimi (6.8; zamanlanmış yayında iş ilk yayını ayrı bir `UPDATE` ile seçer, geri alınıp yeniden çıkan paylaşım bildirim üretmez). Web önbelleği `revalidateTag` ile tazelenir (8.8).
 
 ### 8.6 Yarışma yaşam döngüsü
 ```

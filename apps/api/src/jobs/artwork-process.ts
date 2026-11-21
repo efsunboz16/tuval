@@ -16,6 +16,7 @@ import {
   type NewArtworkAsset,
 } from '../modules/artworks/repository';
 import { reportArtwork } from '../modules/artworks/service';
+import { notifyArtworkFailed, notifyArtworkProcessed } from '../modules/notifications/notify';
 import {
   PIPELINE_VERSION,
   renderArtwork,
@@ -70,8 +71,8 @@ export const processArtwork: JobHandler<'artwork.process'> = async (
     const permanent = error instanceof UnreadableImageError;
     if (permanent || attempt.last) {
       await transitionStatus(db, artworkId, 'processing', { status: 'failed' });
-      // Notifications arrive later; until then the owner sees `failed` in the panel.
       logger.warn({ artworkId, err: error, attempt: attempt.number }, 'artwork.failed');
+      await notifyArtworkFailed(db, logger, artwork);
     }
     if (!permanent) throw error;
   }
@@ -185,6 +186,7 @@ async function run(deps: JobDeps, artwork: Artwork): Promise<void> {
     { artworkId: artwork.id, variants: rendered.variants.length, bucket },
     'artwork.processed',
   );
+  await notifyArtworkProcessed(db, logger, outcome.artwork);
 }
 
 function sha256Hex(body: Uint8Array): string {

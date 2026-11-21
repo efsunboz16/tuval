@@ -11,14 +11,20 @@ export const SCHEDULED_SWEEP_CRON = '* * * * *';
  */
 export const publishScheduledPost: JobHandler<'post.publish'> = async (deps, data) => {
   const now = deps.now?.() ?? new Date();
-  const published = await publishScheduledPosts(deps.db, deps.revalidator, now, data.postId);
+  const published = await publishScheduledPosts(
+    deps.db,
+    deps.revalidator,
+    deps.logger,
+    now,
+    data.postId,
+  );
   if (published.length > 0) deps.logger.info({ postId: data.postId }, 'post.publish');
 };
 
 /** `posts.sweep-scheduled`: the safety net, for `post.publish` jobs that were lost. */
 export const sweepScheduledPosts: JobHandler<'posts.sweep-scheduled'> = async (deps) => {
   const now = deps.now?.() ?? new Date();
-  const published = await publishScheduledPosts(deps.db, deps.revalidator, now);
+  const published = await publishScheduledPosts(deps.db, deps.revalidator, deps.logger, now);
   if (published.length > 0) {
     deps.logger.info({ postIds: published.map((post) => post.id) }, 'posts.sweep-scheduled');
   }

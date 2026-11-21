@@ -39,6 +39,7 @@ import { findArtworkById } from '../artworks/repository';
 import { toSummaries } from '../artworks/service';
 import { findClubById, findMembership, type Club } from '../clubs/repository';
 import { clubFor, listed, visibleClub } from '../clubs/service';
+import { notifyDeadlineSoon, notifyPostPublished, notifyResults } from '../notifications/notify';
 import { insertPost, updatePostById } from '../posts/repository';
 import { findProfileByUserId } from '../profiles/repository';
 import { announcementContent, excerptOf, resultsContent } from './post-content';
@@ -65,6 +66,7 @@ import {
   listUserEntries,
   listWinners,
   lockCompetition,
+  markDueReminders,
   updateCompetitionById,
   updateCompetitionIfUnchanged,
   updateEntry,
@@ -699,6 +701,7 @@ function assertComplete(competition: Competition, now: Date): void {
 export async function publishCompetition(
   db: Db,
   revalidator: Revalidator,
+  logger: Logger,
   actor: Actor | null,
   id: string,
   now = new Date(),
@@ -710,7 +713,7 @@ export async function publishCompetition(
 
   const published = await db.transaction(async (tx) => {
     const locked = await lockCompetition(tx, competition.id);
-    if (locked?.status !== 'draft') return locked;
+    if (locked?.status !== 'draft') return locked && { competition: locked, post: null };
     const updated = await updateCompetitionById(tx, competition.id, {
       status: 'published',
       publishedAt: now,
@@ -720,7 +723,7 @@ export async function publishCompetition(
     const content = postContentSchema.parse(
       announcementContent(updated.description, updated.rules),
     );
-    await insertPost(tx, {
+    const post = await insertPost(tx, {
       clubId: club.id,
       authorId: admin.userId,
       type: 'competition',
@@ -737,12 +740,16 @@ export async function publishCompetition(
       createdAt: now,
       updatedAt: now,
     });
-    return updated;
+    return { competition: updated, post };
   });
   if (!published) throw new AppError('NOT_FOUND', 'Competition not found');
   notifyCompetition(revalidator, club);
   revalidator.notify({ type: 'post', clubSlug: club.slug, inMagazine: listed(club) });
-  return toManaged(db, published, club, now);
+  // The announcement reaches the members like any club post (only by this publish).
+  if (published.post && club.status === 'active') {
+    await notifyPostPublished(db, logger, club, published.post);
+  }
+  return toManaged(db, published.competition, club, now);
 }
 
 /**
@@ -939,7 +946,7 @@ export async function judgeEntry(
 /**
  * POST /competitions/:id/results: the placings become final, the competition ends with a
  * `results` post, and the winners' works carry the award on their pages. Entrants are told
- * (in the log until notifications arrive, ROADMAP 6.8).
+ * (`competition.results`, ROADMAP 6.8).
  */
 export async function publishResults(
   db: Db,
@@ -1023,14 +1030,7 @@ export async function publishResults(
       inGallery: false,
     });
   }
-  // Notifications (`competition.results`) arrive with ROADMAP 6.8.
-  logger.info(
-    {
-      competitionId: competition.id,
-      winners: result.winners.map((row) => row.entry.userId),
-    },
-    'competition.results',
-  );
+  await notifyResults(db, logger, club, result.updated);
   return toManaged(db, result.updated, club, now);
 }
 
@@ -1040,12 +1040,22 @@ export async function publishResults(
 export async function closeCompetitionsPastDeadline(
   db: Db,
   revalidator: Revalidator,
+  logger: Logger,
   now: Date,
 ): Promise<Competition[]> {
   const closed = await closeDueCompetitions(db, now);
   for (const competition of closed) {
     const club = await findClubById(db, competition.clubId);
     if (club) notifyCompetition(revalidator, club);
+  }
+  // A day before the deadline: reminders, once (ROADMAP 6.8).
+  for (const competition of await markDueReminders(db, now)) {
+    const club = await findClubById(db, competition.clubId);
+    if (!club || club.status !== 'active' || !competition.submissionDeadline) continue;
+    await notifyDeadlineSoon(db, logger, club, {
+      ...competition,
+      deadline: competition.submissionDeadline,
+    });
   }
   return closed;
 }

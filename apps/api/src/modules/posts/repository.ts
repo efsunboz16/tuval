@@ -302,30 +302,37 @@ export async function updatePostIfUnchanged(
 }
 
 /**
- * Publishes the scheduled posts whose time has come (one, or all of them). A single
- * statement: a post published twice at once is published once, and a post taken back
- * or rescheduled meanwhile is left alone. A post that was out before keeps its date.
+ * Publishes the scheduled posts whose time has come (one, or all of them). Two single
+ * statements: first the posts going out for the first time (they take their scheduled
+ * time as their date), then those put out before and taken back (they keep their first
+ * date). A post published twice at once is published once, and a post taken back or
+ * rescheduled meanwhile is left alone.
  */
 export async function publishDuePosts(
   db: Db,
   now: Date,
   postId?: string,
-): Promise<Post[]> {
-  return db
+): Promise<{ first: Post[]; again: Post[] }> {
+  const due = and(
+    eq(posts.status, 'scheduled'),
+    isNull(posts.deletedAt),
+    lte(posts.publishAt, now),
+    postId ? eq(posts.id, postId) : undefined,
+  );
+  const first = await db
     .update(posts)
     .set({
       status: 'published',
-      publishedAt: sql`coalesce(${posts.publishedAt}, ${posts.publishAt})`,
+      publishedAt: sql`${posts.publishAt}`,
       publishAt: null,
       updatedAt: now,
     })
-    .where(
-      and(
-        eq(posts.status, 'scheduled'),
-        isNull(posts.deletedAt),
-        lte(posts.publishAt, now),
-        postId ? eq(posts.id, postId) : undefined,
-      ),
-    )
+    .where(and(due, isNull(posts.publishedAt)))
     .returning();
+  const again = await db
+    .update(posts)
+    .set({ status: 'published', publishAt: null, updatedAt: now })
+    .where(due)
+    .returning();
+  return { first, again };
 }

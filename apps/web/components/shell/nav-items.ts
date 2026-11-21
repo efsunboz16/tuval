@@ -25,6 +25,7 @@ export const FOOTER_NAV = [
 export const PANEL_NAV = [
   { href: '/panel', label: 'overview', exact: true },
   { href: '/panel/eserler', label: 'artworks', exact: false },
+  { href: '/panel/bildirimler', label: 'notifications', exact: false },
   { href: '/panel/portfolyo', label: 'portfolio', exact: false },
   { href: '/panel/profil', label: 'profile', exact: false },
   { href: '/panel/hesap', label: 'account', exact: false },
@@ -35,3 +36,6 @@ export function isCurrentPath(pathname: string, href: string, exact = false): bo
   if (pathname === href) return true;
   return !exact && pathname.startsWith(`${href}/`);
 }
+
+/** The in-app notifications (ROADMAP 6.8). */
+export const NOTIFICATIONS_PATH = '/panel/bildirimler';

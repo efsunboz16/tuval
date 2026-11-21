@@ -7,6 +7,7 @@ import { initialsOf } from '@/lib/initials';
 import { getSession } from '@/lib/session';
 
 import { MobileMenu } from './mobile-menu';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { QuickSearch } from '@/components/search/quick-search';
 
 import { MAIN_NAV } from './nav-items';
@@ -49,6 +50,8 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <QuickSearch label={t('search')} />
+
+          {session ? <NotificationBell unread={session.unreadNotifications} /> : null}
 
           {session ? (
             <UserMenu

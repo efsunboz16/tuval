@@ -35,6 +35,7 @@ import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
 import { findOwnedArtworkIds, findPortfolioOgKey } from '../artworks/repository';
 import { listMembershipsOf } from '../clubs/repository';
+import { unreadNotifications } from '../notifications/service';
 import {
   findDeletionRequestedAt,
   findPortfolio,
@@ -201,8 +202,7 @@ export async function getMe(db: Db, actor: Actor, now = new Date()): Promise<Me>
     consentsPending: consentsPending(consentTypes),
     onboarded: profile.onboardedAt !== null,
     clubs: await listMembershipsOf(db, actor.userId),
-    // Filled in with notifications (ROADMAP 6.8).
-    unreadNotifications: 0,
+    unreadNotifications: await unreadNotifications(db, actor.userId),
   };
 }
 

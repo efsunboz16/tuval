@@ -10,6 +10,7 @@ export * from './home';
 export * from './invite';
 export * from './join-request';
 export * from './media';
+export * from './notification';
 export * from './post';
 export * from './profile';
 export * from './search';

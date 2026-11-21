@@ -264,7 +264,13 @@ export function createCompetitionRoutes({
     })
     .openapi(publishRoute, async (c) =>
       c.json(
-        await publishCompetition(db, revalidator, c.get('actor'), c.req.valid('param').id),
+        await publishCompetition(
+          db,
+          revalidator,
+          c.get('logger'),
+          c.get('actor'),
+          c.req.valid('param').id,
+        ),
         200,
       ),
     )

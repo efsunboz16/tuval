@@ -25,7 +25,7 @@ import {
 } from '../../db/schema';
 import { createMemoryRevalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
-import { buildTestApp, TEST_APP_URL } from '../../test/app';
+import { buildTestApp, TEST_APP_URL, testLogger } from '../../test/app';
 import { createPerson, createTestClub, randomWord } from '../../test/clubs';
 import { TEST_DATABASE_URL } from '../../test/config';
 import { useTestDb } from '../../test/db';
@@ -461,7 +461,12 @@ describe('competitions', () => {
     const due = await published(admin, club.slug);
     await closeEntries(due.id);
     const revalidator = createMemoryRevalidator();
-    const closed = await closeCompetitionsPastDeadline(testDb.db, revalidator, new Date());
+    const closed = await closeCompetitionsPastDeadline(
+      testDb.db,
+      revalidator,
+      testLogger,
+      new Date(),
+    );
     expect(closed.map((row) => row.id)).toContain(due.id);
     const [row] = await testDb.db.select().from(competitions).where(eq(competitions.id, due.id));
     expect(row?.status).toBe('judging');

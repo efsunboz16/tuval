@@ -305,7 +305,8 @@
     "artworks": "Eserlerim",
     "portfolio": "Portfolyo",
     "profile": "Profil",
-    "account": "Hesap"
+    "account": "Hesap",
+    "notifications": "Bildirimler"
   },
   "header": {
     "accountNav": "Hesap",
@@ -314,7 +315,9 @@
     "menuLabel": "{name} hesap menüsü",
     "portfolio": "Portfolyom",
     "panel": "Panel",
-    "signOut": "Çıkış yap"
+    "signOut": "Çıkış yap",
+    "notifications": "Bildirimler",
+    "notificationsUnread": "{count, plural, =0 {Bildirimler} other {Bildirimler, # okunmamış}}"
   },
   "panel": {
     "title": "Panel",
@@ -323,6 +326,7 @@
     "devUpload": "Geliştirme: eser yükle",
     "sections": {
       "artworks": "Eserlerinin sırası, künyesi ve kimlerin görebileceği.",
+      "notifications": "Kulüplerinden, yarışmalardan ve eserlerinden haberler.",
       "portfolio": "Duvar rengi, asma düzeni, künye ve bölümler; canlı önizlemeyle.",
       "profile": "Fotoğrafın, adın, unvanın, hakkında yazısı ve bağlantıların.",
       "account": "Şifre, giriş yöntemleri ve hesap silme."
@@ -1688,6 +1692,27 @@
       "busy": "Geri çekiliyor…",
       "done": "Katılımın geri çekildi",
       "error": "Katılım geri çekilemedi. Tekrar dene."
+    }
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "intro": "Kulüplerinden, yarışmalardan ve eserlerinden haberler. Okunmamışlar vurgulu görünür; bu sayfayı açınca okunmuş sayılır.",
+    "empty": "Henüz bildirimin yok.",
+    "older": "Daha eski bildirimler",
+    "newest": "En yenilere dön",
+    "unread": "Okunmamış",
+    "line": {
+      "postPublished": "{club} yeni bir paylaşım yayınladı: {title}",
+      "joinRequested": "{name}, {club} kulübüne katılmak istiyor.",
+      "deadlineSoon": "{title} yarışmasının son başvurusu yaklaşıyor.",
+      "deadlineSoonOpen": "{title} yarışmasına katılmak için son gün yaklaşıyor.",
+      "results": "{title} yarışmasının sonuçları açıklandı.",
+      "resultsAward": "{title} yarışmasında ödül aldın: {award}",
+      "inviteAccepted": "{name}, davet bağlantınla {club} kulübüne katıldı.",
+      "artworkProcessed": "“{title}” hazır ve portfolyonda.",
+      "artworkFailed": "“{title}” işlenemedi. Eserlerim sayfasından tekrar dene.",
+      "reportResolved": "Şikâyetin incelendi.",
+      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu."
     }
   }
 }
