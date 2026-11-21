@@ -7,6 +7,13 @@ import type { TextStyle } from 'react-native';
  */
 export const colors = tokens.colors;
 export const spacing = tokens.spacing;
+/** Wall colours with their readable text colours (DESIGN.md §2.3). */
+export const walls = tokens.walls;
+export type WallTheme = (typeof tokens.walls)[keyof typeof tokens.walls];
+/** The camera and lightbox background: a dark studio (DESIGN.md §5.4). */
+export const STUDIO = tokens.dark.background;
+/** Picture fade-in (DESIGN.md §6: 220 ms). */
+export const FADE_MS = tokens.duration.base;
 export const radius = tokens.radius;
 /** Field boundary (3:1 on light surfaces) and the full-strength rule. */
 export const lines = { input: tokens.lines.light.input, cetvel: tokens.lines.light.cetvel };

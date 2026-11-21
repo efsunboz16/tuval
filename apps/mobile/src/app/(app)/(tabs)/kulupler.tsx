@@ -1,0 +1,150 @@
+import type { ClubSummary } from '@tuval/shared';
+import { Image } from 'expo-image';
+import { Link, useRouter } from 'expo-router';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
+import { t } from '@/i18n';
+import { useClubs } from '@/lib/queries';
+import { useSession } from '@/lib/session';
+import { colors, lines, spacing, type } from '@/theme';
+
+/** Kulüpler: your clubs first (from /me), then the directory. The club page comes in 8.7. */
+export default function ClubsScreen() {
+  const { me, reload } = useSession();
+  const clubs = useClubs();
+  const items = clubs.data?.pages.flatMap((page) => page.items) ?? [];
+  const mine = me?.clubs ?? [];
+
+  return (
+    <SafeAreaView style={styles.page} edges={['top']}>
+      <FlatList
+        contentContainerStyle={styles.content}
+        data={items}
+        keyExtractor={(club) => club.slug}
+        renderItem={({ item }) => <ClubRow club={item} />}
+        onEndReached={() => {
+          if (clubs.hasNextPage && !clubs.isFetchingNextPage) void clubs.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl
+            refreshing={clubs.isRefetching && !clubs.isFetchingNextPage}
+            onRefresh={() => {
+              reload();
+              void clubs.refetch();
+            }}
+          />
+        }
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              {t('clubs.title')}
+            </Text>
+            <Text style={styles.heading} accessibilityRole="header">
+              {t('clubs.mine')}
+            </Text>
+            {mine.length > 0 ? (
+              mine.map((club) => (
+                <Link
+                  key={club.slug}
+                  href={{ pathname: '/kulupler/[slug]', params: { slug: club.slug } }}
+                  asChild
+                >
+                  <Pressable accessibilityRole="link" style={styles.row}>
+                    <Text style={styles.name}>{club.name}</Text>
+                    <Text style={styles.meta}>{t(`clubs.roles.${club.role}`)}</Text>
+                  </Pressable>
+                </Link>
+              ))
+            ) : (
+              <Text style={styles.body}>{t('clubs.noneMine')}</Text>
+            )}
+            <Text style={[styles.heading, styles.directory]} accessibilityRole="header">
+              {t('clubs.directory')}
+            </Text>
+            {clubs.data && clubs.isError ? <OfflineNote /> : null}
+          </View>
+        }
+        ListEmptyComponent={
+          clubs.data ? (
+            <EmptyState>{t('clubs.empty')}</EmptyState>
+          ) : clubs.isError ? (
+            <LoadError onRetry={() => void clubs.refetch()} />
+          ) : (
+            <Skeleton rows={2} />
+          )
+        }
+      />
+    </SafeAreaView>
+  );
+}
+
+function ClubRow({ club }: { club: ClubSummary }) {
+  const router = useRouter();
+  const place = [club.schoolName, club.city].filter(Boolean).join(', ');
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/kulupler/[slug]', params: { slug: club.slug } })}
+      style={[styles.row, styles.clubRow]}
+    >
+      {club.logoUrl ? (
+        <Image
+          source={{ uri: club.logoUrl }}
+          contentFit="cover"
+          cachePolicy="disk"
+          accessibilityIgnoresInvertColors
+          style={styles.logo}
+        />
+      ) : (
+        <View style={[styles.logo, styles.logoBlank]} />
+      )}
+      <View style={styles.rowText}>
+        <Text style={styles.name}>
+          {club.name}
+          {club.verified ? <Text style={styles.meta}> · {t('clubs.verified')}</Text> : null}
+        </Text>
+        <Text style={styles.meta}>
+          {place} · {t(`clubs.schoolType.${club.schoolType}`)} ·{' '}
+          {t('clubs.members', { count: club.memberCount })}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.titanyum },
+  content: { padding: spacing[3] },
+  header: { gap: spacing[1] },
+  title: { ...type('h2'), color: colors.payne, marginBottom: spacing[2] },
+  heading: {
+    ...type('h3'),
+    color: colors.payne,
+    paddingBottom: spacing[1],
+    borderBottomWidth: 1,
+    borderColor: lines.cetvel,
+  },
+  directory: { marginTop: spacing[4] },
+  row: {
+    minHeight: 56,
+    justifyContent: 'center',
+    paddingVertical: spacing[1],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: lines.input,
+  },
+  clubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    justifyContent: 'flex-start',
+  },
+  rowText: { flex: 1, gap: 2 },
+  logo: { width: 44, height: 44, borderRadius: 22 },
+  logoBlank: { backgroundColor: colors.gesso },
+  name: { ...type('title'), fontSize: 18, color: colors.payne },
+  meta: { ...type('small'), color: colors.grafit },
+  body: { ...type('body'), color: colors.payne },
+});

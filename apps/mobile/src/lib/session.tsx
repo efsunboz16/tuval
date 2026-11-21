@@ -13,6 +13,7 @@ import {
 import { api } from './api';
 import { authClient } from './auth';
 import { signOutOfGoogle } from './google';
+import { clearQueryCache } from './query';
 import { sessionStatus, type SessionStatus } from './session-state';
 
 /** The user id last seen with the welcome step done; lets the app open offline. */
@@ -63,6 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await authClient.signOut().catch(() => undefined);
     await signOutOfGoogle();
+    await clearQueryCache().catch(() => undefined);
     setMe(null);
     setRemembered(null);
     await SecureStore.deleteItemAsync(ONBOARDED_KEY).catch(() => undefined);

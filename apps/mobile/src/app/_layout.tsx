@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { QueryProvider } from '@/lib/query';
 import { SessionProvider, useSession } from '@/lib/session';
 import { HOME_OF } from '@/lib/session-state';
 import { colors } from '@/theme';
@@ -56,9 +57,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <SessionProvider>
-          <RootStack />
-        </SessionProvider>
+        <QueryProvider>
+          <SessionProvider>
+            <RootStack />
+          </SessionProvider>
+        </QueryProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

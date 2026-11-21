@@ -1,0 +1,88 @@
+import Feather from '@expo/vector-icons/Feather';
+import { Tabs } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { t } from '@/i18n';
+import { colors, lines, type } from '@/theme';
+
+type IconName = ComponentProps<typeof Feather>['name'];
+
+const icon =
+  (name: IconName) =>
+  ({ focused }: { focused: boolean }) => (
+    <View style={styles.iconBox}>
+      <View style={[styles.bar, focused && styles.barActive]} />
+      <Feather name={name} size={22} color={focused ? colors.payne : colors.grafit} />
+    </View>
+  );
+
+/**
+ * Five tabs (DESIGN.md §5.4): Akış · Keşfet · Ekle (centre, large, payne) · Kulüpler ·
+ * Profil. The active tab is payne with a kadmiyum bar (§6, Sekme).
+ */
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.payne,
+        tabBarInactiveTintColor: colors.grafit,
+        tabBarLabelStyle: type('small'),
+        tabBarStyle: {
+          backgroundColor: colors.titanyum,
+          borderTopColor: lines.cetvel,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 64,
+        },
+        sceneStyle: { backgroundColor: colors.titanyum },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: t('tabs.feed'), tabBarIcon: icon('home') }} />
+      <Tabs.Screen
+        name="kesfet"
+        options={{ title: t('tabs.explore'), tabBarIcon: icon('compass') }}
+      />
+      <Tabs.Screen
+        name="ekle"
+        options={{
+          title: t('tabs.add'),
+          tabBarButton: ({ onPress, accessibilityState }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('tabs.add')}
+              accessibilityState={accessibilityState ?? {}}
+              onPress={onPress}
+              style={styles.addSlot}
+            >
+              <View style={styles.add}>
+                <Feather name="plus" size={28} color={colors.titanyum} />
+              </View>
+            </Pressable>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="kulupler"
+        options={{ title: t('tabs.clubs'), tabBarIcon: icon('users') }}
+      />
+      <Tabs.Screen name="profil" options={{ title: t('tabs.profile'), tabBarIcon: icon('user') }} />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  iconBox: { alignItems: 'center', gap: 4 },
+  bar: { width: 24, height: 3, marginTop: -6 },
+  barActive: { backgroundColor: colors.kadmiyum },
+  addSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  add: {
+    width: 56,
+    height: 56,
+    marginTop: -12,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.payne,
+  },
+});

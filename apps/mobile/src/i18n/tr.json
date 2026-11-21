@@ -122,14 +122,6 @@
       "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
     }
   },
-  "home": {
-    "greeting": "Merhaba, {name}",
-    "lead": "Hesabın hazır. Akış, Keşfet ve eser ekleme ekranları sonraki adımlarda gelecek.",
-    "portfolio": "Portfolyon: /@{username}",
-    "offline": "Şu an çevrimdışısın; son oturumun açık tutuldu.",
-    "signOut": "Çıkış yap",
-    "signingOut": "Çıkış yapılıyor…"
-  },
   "connection": {
     "title": "Bağlanılamadı",
     "lead": "Hesap bilgilerin alınamadı.",
@@ -140,5 +132,145 @@
     "unreachable": "API'ye ulaşılamadı. Telefonla bilgisayar aynı Wi-Fi ağında mı, API çalışıyor mu?",
     "retry": "Yeniden dene",
     "signOut": "Çıkış yap"
+  },
+  "tabs": {
+    "feed": "Akış",
+    "explore": "Keşfet",
+    "add": "Ekle",
+    "clubs": "Kulüpler",
+    "profile": "Profil"
+  },
+  "common": {
+    "loadFailed": "Yüklenemedi. Bağlantını kontrol edip yeniden dene.",
+    "retry": "Yeniden dene",
+    "loadingMore": "Yükleniyor…",
+    "offlineCached": "Çevrimdışısın; son kaydedilen hâli gösteriliyor.",
+    "notFound": "Bu sayfa bulunamadı. Kaldırılmış ya da gizlenmiş olabilir.",
+    "back": "Geri"
+  },
+  "feed": {
+    "wallCaption": "Bugün duvarda {artists} sanatçıdan {works} eser var.",
+    "wallEmpty": "Duvar bugün boş. Herkese açık ilk eserler burada asılacak.",
+    "magazine": "Magazin",
+    "allPosts": "Tüm yazılar",
+    "clubPosts": "Kulüplerden",
+    "newArtists": "Yeni sanatçılar",
+    "explore": "Keşfet"
+  },
+  "explore": {
+    "title": "Keşfet",
+    "sort": {
+      "recent": "En yeni",
+      "popular": "En çok beğenilen",
+      "featured": "Seçki"
+    },
+    "medium": {
+      "label": "Teknik",
+      "all": "Tüm teknikler"
+    },
+    "tag": "Etiket: {tag}",
+    "removeTag": "Etiketi kaldır",
+    "empty": "Bu filtrelere uyan eser yok.",
+    "emptyGallery": "Galeride henüz eser yok. Herkese açık ilk eserler burada asılacak."
+  },
+  "add": {
+    "title": "Eser ekle",
+    "lead": "Eserini fotoğraflayıp dijitalleştirme ekranları bir sonraki adımda gelecek."
+  },
+  "clubs": {
+    "title": "Kulüpler",
+    "mine": "Kulüplerim",
+    "directory": "Tüm kulüpler",
+    "members": "{count} üye",
+    "verified": "Onaylı kulüp",
+    "empty": "Henüz kulüp yok.",
+    "noneMine": "Henüz bir kulübe üye değilsin. Kulüpler davet bağlantısıyla katılır.",
+    "soon": "Kulüp sayfası, paylaşımlar ve katılma bir sonraki adımlarda uygulamaya gelecek.",
+    "schoolType": {
+      "ortaokul": "Ortaokul",
+      "lise": "Lise",
+      "universite": "Üniversite",
+      "diger": "Diğer"
+    },
+    "roles": {
+      "owner": "Kurucu",
+      "admin": "Yönetici",
+      "editor": "Editör",
+      "member": "Üye"
+    }
+  },
+  "profile": {
+    "signOut": "Çıkış yap",
+    "signingOut": "Çıkış yapılıyor…",
+    "draftNote": "Portfolyon henüz herkese açık değil."
+  },
+  "portfolio": {
+    "artworks": "Eserler",
+    "featured": "Öne çıkan eser",
+    "about": "Hakkında",
+    "contact": "İletişim",
+    "empty": "Henüz eser yok.",
+    "emptyOwn": "Henüz eser yok. İlk eserini telefonundan ekle.",
+    "lineHang": "{count} eser, yatay kaydırılır"
+  },
+  "artwork": {
+    "description": "Açıklama",
+    "tags": "Etiketler",
+    "awards": "Ödüller",
+    "featured": "Seçki",
+    "zoom": "{title} eserini büyüt",
+    "closeZoom": "Kapat",
+    "zoomHint": "İki parmakla yakınlaştır, sürükleyerek gez, çift dokunarak sığdır.",
+    "artistPortfolio": "{name} portfolyosu"
+  },
+  "magazine": {
+    "title": "Magazin",
+    "empty": "Magazinde henüz yazı yok. Duyurular ve haberler burada yayımlanacak.",
+    "editorial": "{brand} editoryal",
+    "event": {
+      "label": "Etkinlik bilgisi",
+      "when": "Ne zaman",
+      "where": "Nerede"
+    },
+    "types": {
+      "news": "Haber",
+      "announcement": "Duyuru",
+      "event": "Etkinlik",
+      "competition": "Yarışma",
+      "results": "Sonuçlar"
+    }
+  },
+  "art": {
+    "medium": {
+      "yagli_boya": "Yağlı boya",
+      "akrilik": "Akrilik",
+      "suluboya": "Suluboya",
+      "guaj": "Guaj",
+      "karakalem": "Karakalem",
+      "kalem": "Kalem",
+      "murekkep": "Mürekkep",
+      "pastel": "Pastel",
+      "kolaj": "Kolaj",
+      "karisik": "Karışık teknik",
+      "dijital": "Dijital",
+      "diger": "Diğer teknik"
+    },
+    "surface": {
+      "tuval": "Tuval",
+      "kagit": "Kâğıt",
+      "karton": "Karton",
+      "ahsap": "Ahşap",
+      "diger": "Diğer yüzey"
+    },
+    "onSurface": "{surface} üzerine {medium}",
+    "dimensions": "{height} × {width} cm",
+    "dimensionsWithDepth": "{height} × {width} × {depth} cm",
+    "alt": "{title}, {artist}, {technique}",
+    "label": {
+      "artist": "Sanatçı",
+      "artwork": "Eser",
+      "technique": "Teknik",
+      "dimensions": "Ölçü"
+    }
   }
 }
