@@ -944,6 +944,30 @@
       "failed": "Kod açılamadı. Bağlantını kontrol edip yeniden dene."
     }
   },
+  "uploadFallback": {
+    "metaTitle": "Eser ekle",
+    "eyebrow": "Eser ekle",
+    "phone": {
+      "title": "Eserlerini {brand} uygulamasıyla ekliyorsun",
+      "lead": "Bu bağlantı, bilgisayarında açtığın “Eser ekle” penceresine bağlanır. Uygulamada aynı hesapla giriş yapmış olman gerekir.",
+      "openInApp": "Uygulamada aç",
+      "notInstalled": "Uygulama yüklü değilse önce indir."
+    },
+    "computer": {
+      "title": "Bu kodu telefonunla okut",
+      "lead": "Bu bağlantı telefon içindir. Bilgisayarındaki “Eser ekle” penceresinde gördüğün QR kodu telefonunun kamerasıyla okut; telefon {brand} uygulamasını açar.",
+      "panel": "Eserlerime git"
+    }
+  },
+  "appDownload": {
+    "title": "Uygulamayı indir",
+    "devNote": "Uygulama henüz mağazalarda değil. Şimdilik geliştirme sürümüyle deneniyor; mağaza bağlantıları ilk sürümle burada olacak."
+  },
+  "appPage": {
+    "title": "{brand} uygulaması",
+    "lead": "Eserlerini telefonundan ekliyorsun: uygulamayla fotoğrafla, düzelt, bilgilerini gir; eser portfolyonda belirir.",
+    "home": "Ana sayfaya dön"
+  },
   "portfolio": {
     "avatarAlt": "{name} profil fotoğrafı",
     "artworks": "Eserler",

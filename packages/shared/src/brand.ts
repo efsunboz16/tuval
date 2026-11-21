@@ -4,4 +4,6 @@
  */
 export const BRAND = {
   name: 'Tuval',
+  /** The app's own link scheme (`tuval://m/yukle/<token>`), next to its universal links. */
+  appScheme: 'tuval',
 } as const;

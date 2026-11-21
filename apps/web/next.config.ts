@@ -76,6 +76,8 @@ const nextConfig: NextConfig = {
       { source: '/onizleme/:path*', headers: securityHeaders('self') },
       // An invite link is a capability: it is not handed on in Referer (ROADMAP 6.3).
       { source: '/davet/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+      // So is the QR upload link's token (ROADMAP 7.3).
+      { source: '/m/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ]),
 };
 
