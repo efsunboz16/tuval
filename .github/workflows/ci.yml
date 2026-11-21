@@ -173,6 +173,10 @@ jobs:
           E2E_SERVER: prod
           DEV_PAGES: 'true'
           DEV_WEB_UPLOAD: 'true'
+          # Made-up app identities, so e2e/well-known.spec.ts checks the served files.
+          IOS_APP_IDS: ABCDE12345.app.tuval.e2e
+          ANDROID_APP_PACKAGE: app.tuval.e2e
+          ANDROID_CERT_FINGERPRINTS: 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF
 
       - name: Upload the report and traces
         if: failure()

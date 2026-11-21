@@ -674,6 +674,10 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_ASSET_BASE_URL=http://localhost:9000/tuval-public
 DEV_WEB_UPLOAD=false                     # yalnızca geliştirme: mobil hazır olana kadar web'den test yüklemesi
 DEV_PAGES=false                          # /tasarim gibi geliştirme sayfalarını prod derlemesinde de aç (yalnızca CI e2e; gerçek ortamda asla)
+# Universal Links / App Links (/.well-known, ROADMAP 7.4): boşken dosyalar 404; gerçek değerler Faz 8/10'da
+IOS_APP_IDS=                             # TEAMID.bundle.id, virgülle birden fazla (ör. ABCDE12345.app.tuval)
+ANDROID_APP_PACKAGE=                     # ör. app.tuval; parmak iziyle birlikte verilir
+ANDROID_CERT_FINGERPRINTS=               # imza sertifikasının SHA-256'sı (AA:BB:…), virgülle (Play App Signing + yükleme anahtarı)
 
 # --- mobile (app.config.ts → extra) ---
 EXPO_PUBLIC_API_URL=http://192.168.x.x:4000   # telefonun erişebileceği LAN IP
