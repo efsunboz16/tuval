@@ -17,6 +17,12 @@ export const ERROR_STATUS = {
   UPLOAD_NOT_FOUND: 404,
   /** The uploaded file is not an accepted image, or breaks the size limits. */
   UPLOAD_INVALID: 422,
+  /** The QR code belongs to another account (ARCHITECTURE.md §8.2). */
+  UPLOAD_SESSION_ACCOUNT_MISMATCH: 403,
+  /** The upload session ran out of time or was cancelled. */
+  UPLOAD_SESSION_EXPIRED: 410,
+  /** The QR code has been scanned already; a session is claimed once. */
+  UPLOAD_SESSION_CLAIMED: 409,
   /** Showing an artwork in the public gallery needs `publicConsent: true` with the change. */
   PUBLIC_CONSENT_REQUIRED: 400,
   /** A Featured block points at a work the portfolio cannot show (not the owner's, private, unfinished). */

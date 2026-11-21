@@ -1,5 +1,6 @@
 import { parseUploadKey, UPLOADS_PREFIX } from '../lib/storage-keys';
 import { failStaleDrafts, findProcessingIds } from '../modules/artworks/repository';
+import { expireUploadSessions } from '../modules/upload-sessions/repository';
 import type { JobHandler } from './context';
 
 /** An upload this old was abandoned: presigned PUTs live 10 minutes, completes follow at once. */
@@ -36,4 +37,16 @@ export const cleanupOrphanUploads: JobHandler<'cleanup.orphan-uploads'> = async 
     { deletedUploads: orphans.length, keptForProcessing: waiting.size, failedDrafts },
     'cleanup.orphan-uploads',
   );
+};
+
+/** Every five minutes. */
+export const EXPIRED_SESSIONS_CRON = '*/5 * * * *';
+
+/**
+ * `cleanup.expired-sessions` (ROADMAP 7.1): open QR sessions past their time become
+ * `expired` in one `UPDATE`. Reads already treat them as expired; this keeps the rows true.
+ */
+export const expireSessions: JobHandler<'cleanup.expired-sessions'> = async (deps) => {
+  const expired = await expireUploadSessions(deps.db, deps.now?.() ?? new Date());
+  if (expired > 0) deps.logger.info({ expired }, 'upload sessions expired');
 };

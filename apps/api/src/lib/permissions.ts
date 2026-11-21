@@ -85,7 +85,9 @@ export type PlatformAction =
   /** Review reports, hide content, suspend users (ROADMAP 6.9). */
   | 'platform.moderate'
   /** Report something one can see (ROADMAP 6.9); the service rules out one's own. */
-  | 'report.create';
+  | 'report.create'
+  /** Open, claim, complete or cancel one's own QR upload session (ROADMAP 7.1). */
+  | 'upload.session';
 export type Action =
   | ProfileAction
   | AccountAction
@@ -312,6 +314,7 @@ function canOnPlatform(actor: Actor, action: PlatformAction): boolean {
     case 'platform.moderate':
       return actor.platformRole === 'admin';
     case 'report.create':
+    case 'upload.session':
       return true;
   }
 }
@@ -391,7 +394,8 @@ function isPlatformAction(action: Action): action is PlatformAction {
     action === 'editorial.write' ||
     action === 'content.feature' ||
     action === 'platform.moderate' ||
-    action === 'report.create'
+    action === 'report.create' ||
+    action === 'upload.session'
   );
 }
 

@@ -16,3 +16,4 @@ export * from './post';
 export * from './profile';
 export * from './report';
 export * from './search';
+export * from './upload-session';

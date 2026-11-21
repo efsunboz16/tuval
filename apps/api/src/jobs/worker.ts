@@ -3,7 +3,12 @@ import type { PgBoss } from 'pg-boss';
 import { JOB_NAMES, JOB_RETRY, type JobName, type JobPayloads } from '../lib/jobs';
 import { deleteArtworkAssets, moveArtworkAssets } from './artwork-assets';
 import { processArtwork } from './artwork-process';
-import { cleanupOrphanUploads, ORPHAN_CLEANUP_CRON } from './cleanup';
+import {
+  cleanupOrphanUploads,
+  EXPIRED_SESSIONS_CRON,
+  expireSessions,
+  ORPHAN_CLEANUP_CRON,
+} from './cleanup';
 import { sweepCompetitionDeadlines } from './competition-deadlines';
 import type { Attempt, JobDeps, JobHandler, JobHandlers } from './context';
 import { publishScheduledPost, SCHEDULED_SWEEP_CRON, sweepScheduledPosts } from './post-publish';
@@ -16,6 +21,7 @@ export const JOB_HANDLERS: JobHandlers = {
   'post.publish': publishScheduledPost,
   'posts.sweep-scheduled': sweepScheduledPosts,
   'competitions.sweep-deadlines': sweepCompetitionDeadlines,
+  'cleanup.expired-sessions': expireSessions,
 };
 
 /** pg-boss counts retries from 0; the last attempt is the one no retry follows. */
@@ -57,5 +63,6 @@ export async function startWorker(boss: PgBoss, deps: JobDeps): Promise<void> {
   await boss.schedule('cleanup.orphan-uploads', ORPHAN_CLEANUP_CRON, {}, { tz: 'Europe/Istanbul' });
   await boss.schedule('posts.sweep-scheduled', SCHEDULED_SWEEP_CRON, {});
   await boss.schedule('competitions.sweep-deadlines', SCHEDULED_SWEEP_CRON, {});
+  await boss.schedule('cleanup.expired-sessions', EXPIRED_SESSIONS_CRON, {});
   deps.logger.info({ queues: JOB_NAMES }, 'worker started');
 }

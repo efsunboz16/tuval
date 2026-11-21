@@ -228,7 +228,8 @@ Kurallar:
 - **collections** (Backlog): seriler/sanal sergiler
 
 ### 5.5 Yükleme oturumları (QR köprüsü)
-- **upload_sessions**: `id`, `userId FK`, `tokenHash UQ` (SHA-256; düz token yalnızca QR'da), `status: 'pending'|'claimed'|'completed'|'expired'|'cancelled'`, `claimedAt?`, `completedAt?`, `expiresAt` (oluşturma + 10 dk; claim edilince + 30 dk), `artworkIds uuid[]`, `userAgent?`
+- **upload_sessions**: `id`, `userId FK` (cascade), `tokenHash UQ` (SHA-256 hex; düz token — 256 bit, base64url, 43 karakter — yalnızca QR'da), `status: 'pending'|'claimed'|'completed'|'expired'|'cancelled'`, `claimedAt?`, `completedAt?`, `expiresAt` (oluşturma + 10 dk; claim edilince + 30 dk), `artworkIds uuid[]` (taslak sırasıyla, en çok 50), `userAgent?` (≤ 300), `createdAt` · indeksler `(userId, status)`, açık oturumlar için `(expiresAt) where status in ('pending','claimed')` · `artworks.uploadSessionId` FK (`set null`). Migration `0015_upload_sessions` (7.1).
+  - Kurallar (`apps/api/src/modules/upload-sessions/`, yetki `upload.session`: aktif hesap): kullanıcı başına en çok 3 açık oturum — kişinin satırı kilitlenir, dördüncü açılınca en eskisi `cancelled` olur. Claim token hash'iyle satırı `FOR UPDATE` kilitler: başka hesap `UPLOAD_SESSION_ACCOUNT_MISMATCH`, süresi geçmiş/iptal `UPLOAD_SESSION_EXPIRED`, zaten claim edilmiş `UPLOAD_SESSION_CLAIMED` (eşzamanlılık testi gerçek bağlantılarla). `POST /artworks/drafts` `uploadSessionId` ile: oturum kişinin, `claimed` ve süresi geçmemiş olmalı (değilse 409/410); eser aynı transaction'da `artworkIds`'e eklenir. Okumada süresi geçmiş açık oturum `expired` görünür; `cleanup.expired-sessions` (5 dakikada bir) tek `UPDATE` ile yazar.
 
 ### 5.6 Kulüpler
 - **clubs**: `id`, `slug UQ` (ad + kısa ID, oluşturulunca sabit), `name`, `schoolName`, `schoolType: 'universite'|'lise'|'ortaokul'|'diger'`, `city?`, `cityKey?` (`normalize(city)`, dizinin şehir filtresi), `description?`, `logoKey?`, `coverKey?`, `visibility: 'public'|'private'`, `joinPolicy: 'invite_only'|'request'|'open'`, `status: 'pending'|'active'|'suspended'`, `verifiedAt?`, `createdBy FK`, `memberCount int`, `searchText`, `deletedAt?`
@@ -345,11 +346,11 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Yükleme oturumları (QR)**
 | Method | Yol | Kim | Açıklama |
 |---|---|---|---|
-| POST | `/upload-sessions` | web | `{ id, qrUrl, expiresAt }` · kullanıcı başına aynı anda en fazla 3 açık oturum |
+| POST | `/upload-sessions` | web | `{ id, qrUrl, expiresAt }` (`qrUrl = APP_URL/m/yukle/<token>`) · kullanıcı başına aynı anda en fazla 3 açık oturum, dördüncüsü en eskisini iptal eder · saatte 20 |
 | GET | `/upload-sessions/:id` | web | Durum + işlenen eserler (polling, 2 sn) |
-| POST | `/upload-sessions/claim` | mobil | `{ token }` → oturum sahibi ile mobil kullanıcı aynı olmalı, değilse `UPLOAD_SESSION_ACCOUNT_MISMATCH` |
-| POST | `/upload-sessions/:id/complete` | mobil | Yüklenen eser ID'leriyle kapat |
-| DELETE | `/upload-sessions/:id` | web | İptal |
+| POST | `/upload-sessions/claim` | mobil | `{ token }` → oturum sahibi ile mobil kullanıcı aynı olmalı, değilse `UPLOAD_SESSION_ACCOUNT_MISMATCH`; süresi geçmiş `UPLOAD_SESSION_EXPIRED`, ikinci claim `UPLOAD_SESSION_CLAIMED` · `{ id, status, expiresAt }` · saatte 30 |
+| POST | `/upload-sessions/:id/complete` | mobil | Yüklenen eser ID'leriyle kapat (oturumun eserlerinden olmalı) |
+| DELETE | `/upload-sessions/:id` | web | İptal (bitmiş oturumda değişiklik yapmaz) |
 
 **Kulüpler, davetler, üyeler**
 | Method | Yol | Açıklama |

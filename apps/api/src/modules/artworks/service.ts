@@ -62,6 +62,8 @@ import {
   type PortfolioCursor,
 } from './repository';
 import { clubSlugsOfArtwork } from '../club-artworks/repository';
+import { appendSessionArtwork } from '../upload-sessions/repository';
+import { assertSessionTakesWorks } from '../upload-sessions/service';
 import { listGalleryWorks, type GalleryCursor } from './public-works';
 
 // ---------------------------------------------------------------------------
@@ -249,9 +251,13 @@ export async function createArtworkDraft(
   // Artworks hang in a portfolio; make sure there is one.
   await ensureProfile(db, { userId: actor.userId, name: actor.name });
 
+  // From the phone for a QR session (ROADMAP 7.1): the session must be taking works.
+  const sessionId = input.uploadSessionId ?? null;
+  if (sessionId) await assertSessionTakesWorks(db, actor, sessionId, now);
+
   const tags = input.tags ?? [];
   const { file } = input;
-  const artwork = await insertArtwork(db, {
+  const values = {
     ownerId: actor.userId,
     title: input.title,
     slug: slugWithId(input.title),
@@ -273,7 +279,18 @@ export async function createArtworkDraft(
     // What the app said it would send; the pipeline compares it with what arrived.
     digitization: { declared: { ...file } },
     searchText: searchTextOf(input.title, tags),
-  });
+    uploadSessionId: sessionId,
+  } satisfies NewArtwork;
+  const artwork = sessionId
+    ? await db.transaction(async (tx) => {
+        const row = await insertArtwork(tx, values);
+        // The session ended (or filled up) since the check: the draft does not stand.
+        if (!(await appendSessionArtwork(tx, sessionId, actor.userId, row.id, now))) {
+          throw new AppError('UPLOAD_SESSION_EXPIRED', 'The upload session has ended');
+        }
+        return row;
+      })
+    : await insertArtwork(db, values);
 
   const key = uploadKey(actor.userId, 'artwork', artwork.id);
   const url = await storage.presignPut({

@@ -230,6 +230,12 @@ const ROWS: Row[] = [
     marks: '-------Y',
   },
   { label: 'report content', action: 'report.create', resource: PLATFORM, marks: '-YYYYYYY' },
+  {
+    label: 'upload through a QR session',
+    action: 'upload.session',
+    resource: PLATFORM,
+    marks: '-YYYYYYY',
+  },
 ];
 
 describe('the §6 matrix', () => {
