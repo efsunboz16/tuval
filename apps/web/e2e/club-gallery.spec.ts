@@ -1,32 +1,18 @@
 import path from 'node:path';
 
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 
 import { createAccount, uniqueSurname } from './accounts';
+import { makeLiveClub } from './platform-admin';
 
 // A club's gallery (ROADMAP 6.6): a member puts in their own work, a visitor sees it, the
 // artist hides the work and it leaves the gallery, then the artist takes it out. Works
-// are uploaded through the development page, so this needs a DEV_WEB_UPLOAD build; and a
-// club that goes live at once, as in CI.
+// are uploaded through the development page, so this needs a DEV_WEB_UPLOAD build. The
+// club is approved by a platform admin when new clubs wait (makeLiveClub).
 
 const IMAGE = path.join(import.meta.dirname, 'fixtures', 'avatar.png');
 
 test.skip(process.env.DEV_WEB_UPLOAD !== 'true', 'needs a build with DEV_WEB_UPLOAD=true');
-
-async function makeClub(page: Page, name: string) {
-  const res = await page.request.post('/api/v1/clubs', {
-    headers: { origin: new URL(page.url()).origin },
-    data: {
-      name,
-      schoolName: 'Işıklar Anadolu Lisesi',
-      schoolType: 'lise',
-      city: 'Eskişehir',
-      joinPolicy: 'open',
-    },
-  });
-  expect(res.status()).toBe(201);
-  return (await res.json()) as { slug: string; status: string };
-}
 
 async function visitor(browser: Browser) {
   const context = await browser.newContext();
@@ -40,8 +26,7 @@ test('a member puts a work in the club gallery; hidden or taken out, it leaves',
 }) => {
   test.setTimeout(150_000);
   await createAccount(page, request, `Ressam ${uniqueSurname('Su')}`, 'gallery-artist');
-  const club = await makeClub(page, `Suluboya Kulübü ${uniqueSurname('Atolye')}`);
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Suluboya Kulübü ${uniqueSurname('Atolye')}`);
   const galleryUrl = `/kulupler/${club.slug}?sekme=galeri`;
 
   // A work shown on the portfolio (not in the public gallery).
@@ -85,7 +70,9 @@ test('a member puts a work in the club gallery; hidden or taken out, it leaves',
   });
   expect(hidden.status()).toBe(200);
   const api = `/api/v1/clubs/${club.slug}/artworks`;
-  expect(((await (await outsider.page.request.get(api)).json()) as { items: [] }).items).toEqual([]);
+  expect(((await (await outsider.page.request.get(api)).json()) as { items: [] }).items).toEqual(
+    [],
+  );
 
   // Shown again, then taken out by the artist.
   await page.request.patch(`/api/v1/artworks/${work?.id}`, {

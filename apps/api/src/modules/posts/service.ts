@@ -177,6 +177,19 @@ export async function listClubPosts(
  * GET /posts/:slug, with the works it embeds that are in the public gallery now: an
  * embed never shows a work its artist has since hidden.
  */
+/** A post the actor may see, or NOT_FOUND. Reports use it (ROADMAP 6.9). */
+export async function viewablePost(
+  db: Db,
+  actor: Actor | null,
+  slug: string,
+): Promise<PostForViewing> {
+  const found = await findPostForViewing(db, slug);
+  if (!found || !can(actor, 'post.view', resourceOf(found, await isMemberOf(db, actor, found)))) {
+    throw new AppError('NOT_FOUND', 'Post not found');
+  }
+  return found;
+}
+
 export async function getPost(
   db: Db,
   storage: Storage,
@@ -184,10 +197,7 @@ export async function getPost(
   slug: string,
   now = new Date(),
 ): Promise<PostDetail> {
-  const found = await findPostForViewing(db, slug);
-  if (!found || !can(actor, 'post.view', resourceOf(found, await isMemberOf(db, actor, found)))) {
-    throw new AppError('NOT_FOUND', 'Post not found');
-  }
+  const found = await viewablePost(db, actor, slug);
   return {
     ...toSummary(found, now),
     contentHtml: found.post.contentHtml,

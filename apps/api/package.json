@@ -20,6 +20,7 @@
     "db:migrate": "tsx --env-file-if-exists=../../.env src/scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=../../.env src/seed/index.ts",
     "db:studio": "drizzle-kit studio",
+    "admin:role": "tsx --env-file-if-exists=../../.env src/scripts/admin-role.ts",
     "dev:art-fixtures": "tsx src/scripts/dev-art-fixtures.ts",
     "seed:assets": "tsx src/scripts/seed-assets.ts"
   },

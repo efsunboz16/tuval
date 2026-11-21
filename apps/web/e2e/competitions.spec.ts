@@ -1,34 +1,20 @@
 import path from 'node:path';
 
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 
 import { createAccount, uniqueSurname } from './accounts';
+import { makeLiveClub } from './platform-admin';
 
 // Competitions (ROADMAP 6.7): an admin fills in the wizard and publishes (its post reaches
 // the magazine); a member enters with a work of their own, withdraws and enters again;
 // after the deadline the jury places the entry and publishes the results, which put a
 // results post in the magazine and a badge on the work's page. Works are uploaded through
-// the development page (a DEV_WEB_UPLOAD build), and clubs must go live at once, as in CI.
+// the development page (a DEV_WEB_UPLOAD build); the club is made live by makeLiveClub.
 
 const IMAGE = path.join(import.meta.dirname, 'fixtures', 'avatar.png');
 const HOUR = 60 * 60 * 1000;
 
 test.skip(process.env.DEV_WEB_UPLOAD !== 'true', 'needs a build with DEV_WEB_UPLOAD=true');
-
-async function makeClub(page: Page, name: string) {
-  const res = await page.request.post('/api/v1/clubs', {
-    headers: { origin: new URL(page.url()).origin },
-    data: {
-      name,
-      schoolName: 'Işıklar Anadolu Lisesi',
-      schoolType: 'lise',
-      city: 'Eskişehir',
-      joinPolicy: 'open',
-    },
-  });
-  expect(res.status()).toBe(201);
-  return (await res.json()) as { slug: string; status: string };
-}
 
 /** "2026-06-09T18:30" in Istanbul (UTC+3), as the date fields take it. */
 const istanbulInput = (date: Date) =>
@@ -65,8 +51,7 @@ test('a competition is set up in the wizard, published, entered, judged and its 
 }) => {
   test.setTimeout(240_000);
   await createAccount(page, request, `Kurucu ${uniqueSurname('Can')}`, 'competition-owner');
-  const club = await makeClub(page, `Desen Kulübü ${uniqueSurname('Atolye')}`);
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Desen Kulübü ${uniqueSurname('Atolye')}`);
   const origin = new URL(page.url()).origin;
 
   // The wizard: a draft from its title, then each step.

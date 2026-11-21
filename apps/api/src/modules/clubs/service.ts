@@ -113,6 +113,7 @@ export function toClubDetail(
 ): ClubDetail {
   return {
     ...toClubSummary(club),
+    id: club.id,
     description: club.description,
     coverUrl: publicAssetUrl(club.coverKey),
     visibility: club.visibility,

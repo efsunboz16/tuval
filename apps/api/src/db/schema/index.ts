@@ -7,3 +7,4 @@ export * from './clubs';
 export * from './competitions';
 export * from './audit';
 export * from './notifications';
+export * from './reports';

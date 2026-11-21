@@ -14,12 +14,14 @@ import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
 import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
 import { createClubRoutes } from './modules/clubs/route';
+import { createAdminRoutes } from './modules/admin/route';
 import { createCompetitionRoutes } from './modules/competitions/route';
 import type { ClubSettings } from './modules/clubs/service';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
 import { createInviteRoutes } from './modules/invites/route';
 import { createNotificationRoutes } from './modules/notifications/route';
+import { createReportRoutes } from './modules/reports/route';
 import { buildHome, createHomeCache } from './modules/home/service';
 import { createPostRoutes } from './modules/posts/route';
 import { createSearchRoutes } from './modules/search/route';
@@ -120,6 +122,8 @@ export function createApp({
       createCompetitionRoutes({ db, getSession, storage, revalidator }),
     )
     .route('/api/v1/notifications', createNotificationRoutes({ db, getSession }))
+    .route('/api/v1/reports', createReportRoutes({ db, getSession }))
+    .route('/api/v1/admin', createAdminRoutes({ db, getSession, jobs, revalidator }))
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }

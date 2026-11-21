@@ -317,7 +317,9 @@
     "panel": "Panel",
     "signOut": "Çıkış yap",
     "notifications": "Bildirimler",
-    "notificationsUnread": "{count, plural, =0 {Bildirimler} other {Bildirimler, # okunmamış}}"
+    "notificationsUnread": "{count, plural, =0 {Bildirimler} other {Bildirimler, # okunmamış}}",
+    "admin": "Yönetim paneli",
+    "featured": "Seçki"
   },
   "panel": {
     "title": "Panel",
@@ -1713,6 +1715,215 @@
       "artworkFailed": "“{title}” işlenemedi. Eserlerim sayfasından tekrar dene.",
       "reportResolved": "Şikâyetin incelendi.",
       "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu."
+    }
+  },
+  "reports": {
+    "open": "Şikâyet et",
+    "title": {
+      "artwork": "Bu eseri şikâyet et",
+      "post": "Bu paylaşımı şikâyet et",
+      "user": "Bu kişiyi şikâyet et",
+      "club": "Bu kulübü şikâyet et"
+    },
+    "hint": "Şikâyetin platform yöneticilerine gider; kimliğin şikâyet edilen kişiye gösterilmez.",
+    "reason": "Neden",
+    "reasons": {
+      "telif": "Telif ihlali",
+      "uygunsuz": "Uygunsuz içerik",
+      "spam": "Spam ya da yanıltıcı",
+      "taciz": "Taciz ya da zorbalık",
+      "diger": "Başka bir sorun"
+    },
+    "pickReason": "Bir neden seç.",
+    "note": "Açıklama (isteğe bağlı)",
+    "send": "Gönder",
+    "sending": "Gönderiliyor…",
+    "sent": "Teşekkürler. Şikâyetin alındı; incelendiğinde bildirim alacaksın.",
+    "failed": "Şikâyet gönderilemedi. Biraz sonra yeniden dene.",
+    "close": "Kapat"
+  },
+  "admin": {
+    "title": "Yönetim",
+    "failed": "İşlem yapılamadı. Sayfayı yenileyip yeniden dene.",
+    "working": "Yapılıyor…",
+    "cancel": "Vazgeç",
+    "nav": {
+      "label": "Yönetim menüsü",
+      "overview": "Özet",
+      "reports": "Şikâyetler",
+      "clubs": "Kulüpler",
+      "users": "Kullanıcılar",
+      "featured": "Seçki",
+      "audit": "Kayıtlar",
+      "waiting": "{count} bekliyor"
+    },
+    "overview": {
+      "title": "Özet",
+      "intro": "Platformda seni bekleyenler.",
+      "openReports": "Açık şikâyet",
+      "pendingClubs": "Onay bekleyen kulüp"
+    },
+    "reports": {
+      "title": "Şikâyetler",
+      "intro": "Açık şikâyetler en eskiden başlar. İçeriği kaldırabilir, sahibini ya da kulübü askıya alabilir, sonra şikâyeti yanıtlarsın; şikâyet eden sonucu bildirim olarak alır.",
+      "tabs": "Şikâyet durumu",
+      "status": {
+        "open": "Açık",
+        "resolved": "Çözüldü",
+        "rejected": "Reddedildi"
+      },
+      "empty": {
+        "open": "Açık şikâyet yok.",
+        "resolved": "Çözülmüş şikâyet yok.",
+        "rejected": "Reddedilmiş şikâyet yok."
+      },
+      "reasons": {
+        "telif": "Telif ihlali",
+        "uygunsuz": "Uygunsuz içerik",
+        "spam": "Spam ya da yanıltıcı",
+        "taciz": "Taciz ya da zorbalık",
+        "diger": "Başka bir sorun"
+      },
+      "targets": {
+        "artwork": "Eser",
+        "post": "Paylaşım",
+        "user": "Kişi",
+        "club": "Kulüp"
+      },
+      "removed": "Kaldırıldı",
+      "ownerSuspended": "Sahibi askıda",
+      "clubSuspended": "Kulüp askıda",
+      "gone": "Artık yok",
+      "owner": "Sahibi:",
+      "clubOwner": "Kurucusu:",
+      "reporter": "Şikâyet eden",
+      "reporterGone": "Hesabı silinmiş",
+      "note": "Açıklama",
+      "answer": "Yanıt",
+      "steps": "Moderasyon adımları",
+      "remove": "İçeriği kaldır",
+      "removeConfirm": "Evet, kaldır",
+      "suspendOwner": "Sahibini askıya al",
+      "suspendUser": "Kişiyi askıya al",
+      "suspendClub": "Kulübü askıya al",
+      "suspendConfirm": "Evet, askıya al",
+      "resolution": "Yanıt notu (isteğe bağlı, yalnızca yöneticiler görür)",
+      "resolve": "Çözüldü",
+      "reject": "Reddet",
+      "working": "Yapılıyor…",
+      "first": "Başa dön",
+      "more": "Daha fazla"
+    },
+    "clubs": {
+      "title": "Kulüpler",
+      "intro": "Onay bekleyen kulüpler dizinde görünmez. Onayla, doğrulanmış rozeti ver ya da askıya al.",
+      "filters": "Kulüp filtresi",
+      "q": "Ad ya da okul",
+      "statusLabel": "Durum",
+      "all": "Hepsi",
+      "apply": "Filtrele",
+      "status": {
+        "pending": "Onay bekliyor",
+        "active": "Etkin",
+        "suspended": "Askıda"
+      },
+      "verified": "Doğrulanmış",
+      "members": "{count, plural, other {# üye}}",
+      "owner": "Kurucusu:",
+      "empty": "Bu filtreye uyan kulüp yok.",
+      "approve": "Onayla",
+      "verify": "Doğrula",
+      "unverify": "Doğrulamayı kaldır",
+      "suspend": "Askıya al",
+      "suspendConfirm": "Evet, askıya al",
+      "unsuspend": "Askıyı kaldır",
+      "working": "Yapılıyor…",
+      "first": "Başa dön",
+      "more": "Daha fazla"
+    },
+    "users": {
+      "title": "Kullanıcılar",
+      "intro": "Askıdaki hesap yalnızca okuyabilir; eserleri ve portfolyosu herkese açık sayfalardan düşer. Platform yöneticileri buradan askıya alınamaz.",
+      "filters": "Kullanıcı filtresi",
+      "q": "Ad ya da kullanıcı adı",
+      "statusLabel": "Durum",
+      "all": "Hepsi",
+      "apply": "Filtrele",
+      "status": {
+        "active": "Etkin",
+        "suspended": "Askıda",
+        "pending_deletion": "Silinmeyi bekliyor"
+      },
+      "roles": {
+        "user": "Kullanıcı",
+        "editor": "Platform editörü",
+        "admin": "Platform yöneticisi"
+      },
+      "joined": "{date} tarihinde katıldı",
+      "empty": "Bu filtreye uyan kullanıcı yok.",
+      "suspend": "Askıya al",
+      "suspendConfirm": "Evet, askıya al",
+      "unsuspend": "Askıyı kaldır",
+      "working": "Yapılıyor…",
+      "first": "Başa dön",
+      "more": "Daha fazla"
+    },
+    "featured": {
+      "title": "Seçki",
+      "intro": "Seçkideki eserler ana sayfanın duvarında öne çıkar, en son seçilen paylaşım manşete çıkar. Eser ve paylaşımlar kendi sayfalarındaki “Seçkiye al” ile eklenir.",
+      "artworks": "Eserler",
+      "posts": "Paylaşımlar",
+      "noArtworks": "Seçkide eser yok.",
+      "noPosts": "Seçkide paylaşım yok.",
+      "since": "{date} tarihinden beri"
+    },
+    "feature": {
+      "add": "Seçkiye al",
+      "remove": "Seçkiden çıkar",
+      "failed": "Seçki güncellenemedi."
+    },
+    "audit": {
+      "title": "Kayıtlar",
+      "intro": "Kim, neyi, ne zaman yaptı. Kayıtlar değiştirilemez.",
+      "tabs": "Kayıt türü",
+      "all": "Hepsi",
+      "types": {
+        "club": "Kulüpler",
+        "user": "Kişiler",
+        "artwork": "Eserler",
+        "post": "Paylaşımlar",
+        "report": "Şikâyetler"
+      },
+      "empty": "Kayıt yok.",
+      "system": "Sistem",
+      "gone": "artık yok",
+      "first": "En yenilere dön",
+      "more": "Daha eski kayıtlar",
+      "actions": {
+        "club_member_joined": "kulübe katıldı",
+        "club_member_role_changed": "bir üyenin rolünü değiştirdi",
+        "club_member_removed": "bir üyeyi çıkardı",
+        "club_member_banned": "bir üyeyi banladı",
+        "club_member_unbanned": "bir banı kaldırdı",
+        "club_join_request_approved": "bir katılma isteğini onayladı",
+        "club_join_request_rejected": "bir katılma isteğini reddetti",
+        "club_approved": "kulübü onayladı",
+        "club_verified": "kulübü doğruladı",
+        "club_unverified": "kulübün doğrulamasını kaldırdı",
+        "club_suspended": "kulübü askıya aldı",
+        "club_unsuspended": "kulübün askısını kaldırdı",
+        "user_suspended": "hesabı askıya aldı",
+        "user_unsuspended": "hesabın askısını kaldırdı",
+        "user_role_changed": "platform rolünü değiştirdi",
+        "artwork_removed": "eseri kaldırdı",
+        "post_removed": "paylaşımı kaldırdı",
+        "artwork_featured": "eseri seçkiye aldı",
+        "artwork_unfeatured": "eseri seçkiden çıkardı",
+        "post_featured": "paylaşımı seçkiye aldı",
+        "post_unfeatured": "paylaşımı seçkiden çıkardı",
+        "report_resolved": "bir şikâyeti çözdü",
+        "report_rejected": "bir şikâyeti reddetti"
+      }
     }
   }
 }

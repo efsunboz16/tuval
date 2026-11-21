@@ -573,9 +573,22 @@ async function detailOf(
     publishedAt: iso(artwork.publishedAt),
     isOwner: actor?.userId === artwork.ownerId,
     awards: await awardsOf(db, artwork.id),
+    featured: artwork.featuredAt !== null,
     ogImageUrl: publicAssetUrl(og?.storageKey ?? null),
     noindex: found.ownerMinor || !found.ownerPublic || artwork.visibility === 'private',
   };
+}
+
+/** A work the actor may see (as its page shows it), or NOT_FOUND. Reports use it (6.9). */
+export async function viewableArtwork(
+  db: Db,
+  actor: Actor | null,
+  id: string,
+): Promise<ArtworkForViewing> {
+  const found = await findArtworkForViewing(db, id);
+  const resource = found && resourceOf(found.artwork, found.ownerPublic);
+  if (!found || !resource || !can(actor, 'artwork.view', resource)) throw notFound();
+  return found;
 }
 
 /** GET /artworks/:id */

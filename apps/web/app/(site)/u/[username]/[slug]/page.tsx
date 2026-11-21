@@ -7,11 +7,14 @@ import { ArtworkImage } from '@/components/art/artwork-image';
 import { Lightbox } from '@/components/art/lightbox';
 import { LineHang } from '@/components/art/line-hang';
 import { WallLabel } from '@/components/art/wall-label';
+import { FeatureToggle } from '@/components/admin/feature-toggle';
 import { LikeButton } from '@/components/artwork/like-button';
+import { ReportButton } from '@/components/reports/report-button';
 import { ShareButton } from '@/components/share-button';
 import { artworkTransitionName, SharedElement } from '@/components/shell/shared-element';
 import { WallSurface } from '@/components/shell/wall-surface';
 import { Badge } from '@/components/ui/badge';
+import { canFeature } from '@/lib/admin';
 import { loadArtwork } from '@/lib/artwork';
 import { getArtworkText } from '@/lib/artwork-text';
 import { competitionPath } from '@/lib/competition-paths';
@@ -134,6 +137,16 @@ export default async function ArtworkPage(props: Params) {
               signInHref={session ? null : signInPathFor(path)}
             />
             <ShareButton title={`${artwork.title}, ${artist}`} />
+            {canFeature(session) ? (
+              <FeatureToggle type="artwork" id={artwork.id} featured={artwork.featured} />
+            ) : null}
+            {artwork.isOwner ? null : (
+              <ReportButton
+                targetType="artwork"
+                targetRef={artwork.id}
+                signInHref={session ? null : signInPathFor(path)}
+              />
+            )}
           </div>
         </div>
 

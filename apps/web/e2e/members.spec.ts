@@ -1,26 +1,11 @@
-import { expect, test, type Browser, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type APIRequestContext } from '@playwright/test';
 
 import { createAccount, uniqueSurname } from './accounts';
+import { makeLiveClub } from './platform-admin';
 
 // Joining by request and running a club's members (ROADMAP 6.4). A club waiting for
-// approval (CLUB_REQUIRES_APPROVAL, on in local development) is seen by its members
-// only, so these need clubs that go live at once, as in CI.
-
-/** Makes a club through the API as the signed-in page; returns its slug and status. */
-async function makeClub(page: Page, name: string, joinPolicy: 'open' | 'request') {
-  const res = await page.request.post('/api/v1/clubs', {
-    headers: { origin: new URL(page.url()).origin },
-    data: {
-      name,
-      schoolName: 'Işıklar Anadolu Lisesi',
-      schoolType: 'lise',
-      city: 'Eskişehir',
-      joinPolicy,
-    },
-  });
-  expect(res.status()).toBe(201);
-  return (await res.json()) as { slug: string; status: string };
-}
+// approval (CLUB_REQUIRES_APPROVAL) is seen by its members only, so these clubs are
+// approved by a platform admin first (makeLiveClub).
 
 /** A second person in a browser of their own. */
 async function someoneElse(browser: Browser, request: APIRequestContext, name: string) {
@@ -37,8 +22,7 @@ test('someone asks to join, is let in, given a role, banned, and let back', asyn
 }) => {
   test.slow();
   await createAccount(page, request, `Yönetici ${uniqueSurname('Su')}`, 'member-owner');
-  const club = await makeClub(page, `Desen Kulübü ${uniqueSurname('Atolye')}`, 'request');
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Desen Kulübü ${uniqueSurname('Atolye')}`, 'request');
   const clubUrl = `/kulupler/${club.slug}`;
 
   const guestName = `Ece ${uniqueSurname('Tan')}`;
@@ -105,8 +89,7 @@ test('someone asks to join, is let in, given a role, banned, and let back', asyn
 
 test('an open club is joined with one press and left again', async ({ page, browser, request }) => {
   await createAccount(page, request, `Kurucu ${uniqueSurname('Can')}`, 'member-open');
-  const club = await makeClub(page, `Açık Atölye ${uniqueSurname('Kulup')}`, 'open');
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Açık Atölye ${uniqueSurname('Kulup')}`, 'open');
   const clubUrl = `/kulupler/${club.slug}`;
 
   // A visitor is asked to sign in first.

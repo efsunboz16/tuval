@@ -229,6 +229,7 @@ const ROWS: Row[] = [
     resource: PLATFORM,
     marks: '-------Y',
   },
+  { label: 'report content', action: 'report.create', resource: PLATFORM, marks: '-YYYYYYY' },
 ];
 
 describe('the §6 matrix', () => {

@@ -83,7 +83,9 @@ export type PlatformAction =
   /** Choose works and posts for the "seçki" (featured). */
   | 'content.feature'
   /** Review reports, hide content, suspend users (ROADMAP 6.9). */
-  | 'platform.moderate';
+  | 'platform.moderate'
+  /** Report something one can see (ROADMAP 6.9); the service rules out one's own. */
+  | 'report.create';
 export type Action =
   | ProfileAction
   | AccountAction
@@ -309,6 +311,8 @@ function canOnPlatform(actor: Actor, action: PlatformAction): boolean {
       return actor.platformRole === 'editor' || actor.platformRole === 'admin';
     case 'platform.moderate':
       return actor.platformRole === 'admin';
+    case 'report.create':
+      return true;
   }
 }
 
@@ -386,7 +390,8 @@ function isPlatformAction(action: Action): action is PlatformAction {
     action === 'club.create' ||
     action === 'editorial.write' ||
     action === 'content.feature' ||
-    action === 'platform.moderate'
+    action === 'platform.moderate' ||
+    action === 'report.create'
   );
 }
 

@@ -1,26 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { createAccount, uniqueSurname } from './accounts';
+import { makeLiveClub } from './platform-admin';
 
 // Writing a club's posts (ROADMAP 6.5): a draft written and saved as it is typed,
 // previewed, put out, made members-only, and a scheduled post put out by the worker. A
-// club waiting for approval keeps its posts from readers, so these need clubs that go
-// live at once, as in CI.
-
-async function makeClub(page: Page, name: string) {
-  const res = await page.request.post('/api/v1/clubs', {
-    headers: { origin: new URL(page.url()).origin },
-    data: {
-      name,
-      schoolName: 'Işıklar Anadolu Lisesi',
-      schoolType: 'lise',
-      city: 'Eskişehir',
-      joinPolicy: 'open',
-    },
-  });
-  expect(res.status()).toBe(201);
-  return (await res.json()) as { slug: string; status: string };
-}
+// club waiting for approval keeps its posts from readers, so these clubs are approved by
+// a platform admin first (makeLiveClub).
 
 /** The post's address for readers, from the editor's own endpoint. */
 async function readerPath(page: Page, postId: string) {
@@ -44,8 +30,7 @@ test('a post is written, saved as it is typed, previewed, put out and made membe
 }) => {
   test.slow();
   await createAccount(page, request, `Yazar ${uniqueSurname('Su')}`, 'post-writer');
-  const club = await makeClub(page, `Baskı Kulübü ${uniqueSurname('Atolye')}`);
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Baskı Kulübü ${uniqueSurname('Atolye')}`);
 
   // From the club page into its posts, and a new draft.
   await page.goto(`/kulupler/${club.slug}`);
@@ -118,8 +103,7 @@ test('a scheduled post goes out by itself when its time comes', async ({
 }) => {
   test.slow();
   await createAccount(page, request, `Yazar ${uniqueSurname('Gök')}`, 'post-scheduler');
-  const club = await makeClub(page, `Afiş Kulübü ${uniqueSurname('Atolye')}`);
-  test.skip(club.status === 'pending', 'new clubs wait for approval in this environment');
+  const club = await makeLiveClub(page, `Afiş Kulübü ${uniqueSurname('Atolye')}`);
   const origin = new URL(page.url()).origin;
 
   const created = await page.request.post(`/api/v1/clubs/${club.slug}/posts`, {

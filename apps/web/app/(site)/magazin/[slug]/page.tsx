@@ -4,15 +4,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { FeatureToggle } from '@/components/admin/feature-toggle';
 import { PostBody } from '@/components/magazine/post-body';
 import { PostByline } from '@/components/magazine/post-byline';
+import { ReportButton } from '@/components/reports/report-button';
 import { ShareButton } from '@/components/share-button';
 import { SmoothScroll } from '@/components/shell/smooth-scroll';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { canFeature } from '@/lib/admin';
 import { competitionPath } from '@/lib/competition-paths';
 import { loadPost } from '@/lib/magazine';
-import { MAGAZINE_PATH, postPath } from '@/lib/paths';
+import { MAGAZINE_PATH, postPath, signInPathFor } from '@/lib/paths';
+import { getSession } from '@/lib/session';
 import { postJsonLd, serializeJsonLd } from '@/lib/structured-data';
 
 type Props = PageProps<'/magazin/[slug]'>;
@@ -77,6 +81,8 @@ export default async function PostPage(props: Props) {
   const t = await getTranslations('postPage');
   const tType = await getTranslations('post.type');
   const format = await getFormatter();
+  const session = await getSession();
+  const own = session !== null && post.author?.username === session.profile.username;
 
   return (
     <>
@@ -109,6 +115,9 @@ export default async function PostPage(props: Props) {
                 </Button>
               ) : null}
               <ShareButton title={post.title} />
+              {canFeature(session) && post.visibility === 'public' ? (
+                <FeatureToggle type="post" id={post.id} featured={post.featured} />
+              ) : null}
             </div>
           </div>
         </header>
@@ -164,6 +173,15 @@ export default async function PostPage(props: Props) {
         <div className="px-(--page-margin)">
           <PostBody contentHtml={post.contentHtml} artworks={post.artworks} />
         </div>
+        {own ? null : (
+          <div className="mx-auto flex w-full max-w-[46rem] justify-end px-(--page-margin) md:px-0">
+            <ReportButton
+              targetType="post"
+              targetRef={post.slug}
+              signInHref={session ? null : signInPathFor(postPath(post.slug))}
+            />
+          </div>
+        )}
       </article>
     </>
   );

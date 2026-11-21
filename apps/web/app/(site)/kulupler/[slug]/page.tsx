@@ -10,6 +10,7 @@ import { ClubHeader } from '@/components/clubs/club-header';
 import { ClubPosts } from '@/components/clubs/club-posts';
 import { ClubTabPagination } from '@/components/clubs/tab-pagination';
 import { CompetitionGrid } from '@/components/competitions/competition-grid';
+import { ReportButton } from '@/components/reports/report-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { clubPath } from '@/lib/club-paths';
@@ -26,6 +27,8 @@ import {
   parseClubTab,
   type ClubTab,
 } from '@/lib/clubs';
+import { signInPathFor } from '@/lib/paths';
+import { getSession } from '@/lib/session';
 
 export async function generateMetadata({
   params,
@@ -69,6 +72,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<'/kul
   const tab = parseClubTab(query);
   const t = await getTranslations('clubs');
   const format = await getFormatter();
+  const session = await getSession();
 
   const about = [
     { name: t('page.school'), value: `${club.schoolName} · ${t(`schoolType.${club.schoolType}`)}` },
@@ -126,6 +130,15 @@ export default async function ClubPage({ params, searchParams }: PageProps<'/kul
           canAddArtworks={club.viewer.role !== null && club.status !== 'suspended'}
         />
       </section>
+      {club.viewer.role === 'owner' ? null : (
+        <div className="flex justify-end">
+          <ReportButton
+            targetType="club"
+            targetRef={club.slug}
+            signInHref={session ? null : signInPathFor(clubPath(club.slug))}
+          />
+        </div>
+      )}
     </div>
   );
 }

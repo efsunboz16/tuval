@@ -224,3 +224,16 @@ export function notifyDeadlineSoon(
     );
   });
 }
+
+/** `report.resolved`: the reporter hears their report was looked at, and how it ended. */
+export function notifyReportResolved(
+  db: Db,
+  logger: Logger,
+  reporterId: string | null,
+  outcome: 'resolved' | 'rejected',
+) {
+  if (!reporterId) return Promise.resolve();
+  return safely(logger, 'report.resolved', () =>
+    single(db, reporterId, 'report.resolved', { outcome }),
+  );
+}

@@ -253,11 +253,13 @@ Kurallar:
 ### 5.8 Sistem
 - **notifications**: `id`, `userId` (cascade), `type` (`club.post_published`, `club.join_requested`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`, `createdAt` · indeksler `(userId, createdAt desc, id desc)`, `(userId) where readAt is null`. Migration `0013_notifications` (6.8; `competitions.reminderSentAt` de).
   - Payload satırın gösterdiğini yazıldığı anki hâliyle taşır (ad, başlık, adres; `notificationPayloadSchemas`, `packages/shared/src/schemas/notification.ts`); liste ek sorgu yapmaz, hedef sonradan silinmişse bağlantı 404'e düşer.
-  - Kim alır: `club.post_published` paylaşım **ilk kez** yayınlanınca (şimdi, zamanlanmış iş ya da yarışma duyurusu) kulübün aktif üyeleri, yazar hariç, kulüp `active` iken · `club.join_requested` kulübün admin/owner'ları · `competition.deadline_soon` son tarihe 24 saat kala bir kez (`reminderSentAt`, dakikalık `competitions.sweep-deadlines` içinde tek `UPDATE … RETURNING`): katılımcılar (`entered: true`) ve `club_members` yarışmada katılmamış, katılabilecek üyeler (jüri ve `adminsCanEnter` kapalıysa yöneticiler hariç) · `competition.results` tüm katılımcılar, kazananlara kendi en iyi ödülü · `invite.accepted` daveti oluşturan · `artwork.processed`/`failed` sahibi · `report.resolved` 6.9'da.
+  - Kim alır: `club.post_published` paylaşım **ilk kez** yayınlanınca (şimdi, zamanlanmış iş ya da yarışma duyurusu) kulübün aktif üyeleri, yazar hariç, kulüp `active` iken · `club.join_requested` kulübün admin/owner'ları · `competition.deadline_soon` son tarihe 24 saat kala bir kez (`reminderSentAt`, dakikalık `competitions.sweep-deadlines` içinde tek `UPDATE … RETURNING`): katılımcılar (`entered: true`) ve `club_members` yarışmada katılmamış, katılabilecek üyeler (jüri ve `adminsCanEnter` kapalıysa yöneticiler hariç) · `competition.results` tüm katılımcılar, kazananlara kendi en iyi ödülü · `invite.accepted` daveti oluşturan · `artwork.processed`/`failed` sahibi · `report.resolved` şikâyeti eden, şikâyet yanıtlanınca (`outcome: resolved|rejected`, 6.9).
   - Toplu yazım tek `INSERT … SELECT` (en çok 5000 alıcı); bildirim yazımı değişiklikten sonra yapılır, hata yalnızca log'a düşer ve değişikliği bozmaz. Uygulama: `apps/api/src/modules/notifications/` (`notify.ts` üreticiler).
   - Web (6.8): header'da zil (oturum açıkken; okunmamış sayısı `/me`'den, en çok "99+"; anlık yoklama yok, sayı sayfa yüklenince güncellenir) → `/panel/bildirimler`: türe göre ikon + cümle (`tr.json` `notifications.line.*`, payload'dan) + göreli zaman, `?devam=` ile eski sayfalar. Okunmamışlar o ziyarette vurgulu kalır, sayfa açılınca hepsi okundu işaretlenir ve zil anında sıfırlanır (`tuval:notifications-read` olayı).
 - **push_tokens** (Faz 8.8): `id`, `userId`, `token UQ` (Expo push token), `platform: 'android'|'ios'`, `lastSeenAt`, `disabledAt?`
-- **reports**: `id`, `reporterId`, `targetType: 'artwork'|'post'|'user'|'club'`, `targetId`, `reason: 'telif'|'uygunsuz'|'spam'|'taciz'|'diger'`, `note?`, `status: 'open'|'resolved'|'rejected'`, `resolvedBy?`, `resolution?`
+- **reports**: `id`, `reporterId?` (`set null`), `targetType: 'artwork'|'post'|'user'|'club'`, `targetId`, `reason: 'telif'|'uygunsuz'|'spam'|'taciz'|'diger'`, `note?` (≤ 1000), `status: 'open'|'resolved'|'rejected'`, `resolvedBy?`, `resolution?` (≤ 500, yalnızca yöneticiler görür), `resolvedAt?`, `createdAt` · `UQ(reporterId, targetType, targetId) where status='open'` (aynı kişi aynı hedefe tekrar şikâyet edince açık olanı döner) · indeks `(status, createdAt)`. Migration `0014_reports` (6.9).
+  - Şikâyet (`POST /reports`, `report.create`: aktif hesap): hedef sayfasının bildiği adla gelir (eser id, paylaşım ve kulüp slug, kişi kullanıcı adı); kişinin göremediği hedef 404, kendi içeriği `REPORT_OWN_TARGET`. Web'de eser, paylaşım, portfolyo ve kulüp sayfasında "Şikâyet et" (neden + not diyaloğu; oturumsuzsa girişe gider).
+  - Moderasyon (`/admin`, `apps/api/src/modules/admin/`): içerik kaldırma = soft delete (`deletedAt`; eserin dosyaları `artwork.delete-assets` işiyle gider, yarışmadaki eser de kaldırılır), kullanıcı askısı `user.status` (`active ↔ suspended`; platform admini ve kendisi `ADMIN_TARGET_PROTECTED`), kulüp `approve` (pending→active), `verify`/`unverify` (`verifiedAt`), `suspend`/`unsuspend`; beklenen durumda değilse `CLUB_STATUS_CONFLICT`. Seçki: `featuredAt`/`featuredBy` (yalnızca `ready` + `public` eser, `published` + `public` paylaşım). Her adım aynı transaction'da audit log'a: `artwork.{removed,featured,unfeatured}`, `post.{removed,featured,unfeatured}`, `club.{approved,verified,unverified,suspended,unsuspended}`, `user.{suspended,unsuspended,role_changed}`, `report.{resolved,rejected}`.
 - **consents**: `id`, `userId`, `type: 'terms'|'privacy'|'kvkk_explicit'|'guardian'|'marketing'`, `version`, `acceptedAt`
 - **audit_logs**: `id`, `actorId?` (`set null`), `action` (`club.member.joined`, `club.member.role_changed`, `artwork.featured`...), `targetType`, `targetId`, `meta jsonb`, `createdAt`. Değişiklikle aynı transaction'da yazılır, güncellenmez; indeks `(targetType, targetId, createdAt)`. Tablo `0008_club_invites` ile geldi (6.3).
 
@@ -301,7 +303,7 @@ Kurallar:
 
 \* Yönetici kendi kulübünün yarışmasına katılabilir mi: yarışma ayarı (`adminsCanEnter`, default false). Jüri olan katılamaz.
 
-Uygulama: `apps/api/src/lib/permissions.ts` içinde `can(actor, action, resource)` saf fonksiyon + `assertCan`. Matrisin her hücresi bir testtir (`permissions-matrix.test.ts`, 8 sütun × satır; uçları sonraki görevlerde gelen eylemler de şimdiden tanımlı). Askıya alınmış kullanıcı ve `suspended` kulüp her yazma eyleminde reddedilir; askıdaki kulübü üyeleri görür ve ondan ayrılabilir. Kulüp görme: `active` + `public` herkese; private/pending/suspended yalnızca aktif üyelere ve platform adminine; silinmiş kulüp herkese 404. Banlı üye dışarıdan biri sayılır. Görülemeyen kulüpte her eylem 404, görülüp yetkisi olmayanda 403.
+Uygulama: `apps/api/src/lib/permissions.ts` içinde `can(actor, action, resource)` saf fonksiyon + `assertCan`. Matrisin her hücresi bir testtir (`permissions-matrix.test.ts`, 8 sütun × satır; uçları sonraki görevlerde gelen eylemler de şimdiden tanımlı). Askıya alınmış kullanıcı ve `suspended` kulüp her yazma eyleminde reddedilir; askıdaki kulübü üyeleri görür ve ondan ayrılabilir. Kulüp görme: `active` + `public` herkese; private/pending/suspended yalnızca aktif üyelere ve platform adminine; silinmiş kulüp herkese 404. Banlı üye dışarıdan biri sayılır. Görülemeyen kulüpte her eylem 404, görülüp yetkisi olmayanda 403. Platform paneli (6.9): `/admin/*` uçları `platform.moderate` / `club.moderate` (platform admini), seçki `content.feature` (platform editörü ve admini); web'de `/admin` yalnızca bu rollere açılır (editör yalnızca "Seçki"yi görür), diğerlerine 404.
 
 ---
 
@@ -411,8 +413,14 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüp: dizin kuralı (`active` + `public`) |
 | GET | `/notifications` | Kendi bildirimlerin, en yeni önce: `?cursor=&limit=` (≤ 50; imleç son görülen id, UUIDv7 zamana göre sıralı) + `unreadCount` |
 | POST | `/notifications/read` | `{ ids }` ya da `{ all: true }` → kalan `unreadCount` (başkasının id'si yok sayılır; dakikada 60) |
-| POST | `/reports` | Şikâyet |
-| * | `/admin/*` | Şikâyetler, kulüp onayı/doğrulama/askı, seçki, kullanıcı askısı |
+| POST | `/reports` | Şikâyet: `{ targetType, ref, reason, note? }` (saatte 10; tekrarı açık şikâyeti döner) |
+| GET | `/admin/summary` | Açık şikâyet ve onay bekleyen kulüp sayısı |
+| GET / PATCH | `/admin/reports` · `/admin/reports/:id` | Şikâyetler (`?status=`; açıklar en eskiden, hedefin bugünkü hâliyle) / yanıtla `{ decision: 'resolved'\|'rejected', resolution? }` |
+| DELETE | `/admin/artworks/:id` · `/admin/posts/:id` | İçeriği kaldır (soft delete) |
+| PUT / DELETE | `/admin/{artworks,posts}/:id/feature` · GET `/admin/featured` | Seçkiye al / çıkar / seçkidekiler (platform editörü de) |
+| GET / POST | `/admin/clubs` · `/admin/clubs/:id/{approve,verify,unverify,suspend,unsuspend}` | Kulüpler (`?status=&q=`; bekleyenler en eskiden) / durum adımları |
+| GET / POST | `/admin/users` · `/admin/users/:id/{suspend,unsuspend}` | Hesaplar (ad/kullanıcı adı ile, e-posta yok) / askı |
+| GET | `/admin/audit-logs` | Audit log (`?targetType=`, en yeni önce) |
 | GET | `/health` | Sağlık kontrolü (DB ping dahil) |
 
 ---
@@ -588,7 +596,7 @@ apps/mobile/app/
 - `trustedOrigins`: web origin'i, `tuval://`, geliştirmede `exp://`.
 - Cookie: `httpOnly`, `secure` (prod), `sameSite=lax`. Web'den API'ye aynı origin üzerinden gidildiği için üçüncü taraf cookie sorunu yoktur. Özel domain alınınca alternatif: `api.<domain>` + `crossSubDomainCookies`.
 - RSC'de oturum: sunucu tarafında gelen cookie'yi API'ye ileterek `GET /api/auth/get-session`. `proxy.ts` yalnızca cookie varlığına bakan iyimser yönlendirme yapar; asıl kontrol sayfa/layout ve API'dedir.
-- Platform rolleri `user.platformRole` ek alanında; rol değişikliği yalnızca admin ucu + audit log.
+- Platform rolleri `user.platformRole` ek alanında; rol değişikliği API'de yok, yalnızca operatör CLI'ı `pnpm --filter @tuval/api admin:role <e-posta> <user|editor|admin>` + audit log (`user.role_changed`, aktörsüz). İlk admin böyle atanır; e2e testleri de bunu kullanır.
 
 ---
 

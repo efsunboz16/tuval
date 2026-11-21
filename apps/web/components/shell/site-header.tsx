@@ -13,6 +13,7 @@ import { QuickSearch } from '@/components/search/quick-search';
 import { MAIN_NAV } from './nav-items';
 import { NavLink } from './nav-link';
 import { UserMenu } from './user-menu';
+import { adminHomeFor } from '@/lib/admin';
 
 /**
  * Site header (DESIGN.md §5.3): logo, the main sections, search and the account.
@@ -59,6 +60,7 @@ export async function SiteHeader() {
               username={session.profile.username}
               initials={initialsOf(session.profile.firstName, session.profile.lastName)}
               avatarUrl={session.profile.avatarUrl}
+              adminHref={adminHomeFor(session)}
             />
           ) : (
             <div aria-label={tHeader('accountNav')} role="group" className="hidden gap-2 lg:flex">

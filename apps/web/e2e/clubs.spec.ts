@@ -5,8 +5,9 @@ import { expect, test } from '@playwright/test';
 import { createAccount, uniqueSurname } from './accounts';
 
 // Club pages (ROADMAP 6.2): the directory, making a club, its page and its settings.
-// With CLUB_REQUIRES_APPROVAL on (the development default) a new club waits for approval
-// and stays out of the directory; CI turns it off. Both are checked as they come.
+// With CLUB_REQUIRES_APPROVAL on (the default, CI too) a new club waits for approval and
+// stays out of the directory (approval: admin.spec, phase6.spec). Both are checked as
+// they come.
 
 const LOGO = path.join(import.meta.dirname, 'fixtures', 'avatar.png');
 

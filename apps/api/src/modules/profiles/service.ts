@@ -397,11 +397,7 @@ export async function completeOnboarding(
  * A profile as the public sees it. Responds NOT_FOUND both when the username does not
  * exist and when the viewer may not see it, so hidden profiles cannot be probed.
  */
-export async function getPublicProfile(
-  db: Db,
-  actor: Actor | null,
-  username: string,
-): Promise<PublicProfile> {
+export async function viewableProfile(db: Db, actor: Actor | null, username: string) {
   const found = await findProfileForViewing(db, username);
   const resource = found && {
     type: 'profile' as const,
@@ -413,7 +409,15 @@ export async function getPublicProfile(
   if (!found || !resource || !can(actor, 'profile.view', resource)) {
     throw new AppError('NOT_FOUND', 'Profile not found');
   }
+  return found;
+}
 
+export async function getPublicProfile(
+  db: Db,
+  actor: Actor | null,
+  username: string,
+): Promise<PublicProfile> {
+  const found = await viewableProfile(db, actor, username);
   const { profile } = found;
   // Protective defaults for self-declared minors (ARCHITECTURE.md §11).
   const guarded = profile.isMinor;

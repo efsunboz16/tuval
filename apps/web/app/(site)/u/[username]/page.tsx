@@ -3,10 +3,12 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { PortfolioView } from '@/components/portfolio/portfolio-view';
+import { ReportButton } from '@/components/reports/report-button';
 import { WallSurface } from '@/components/shell/wall-surface';
 import { getArtworkText } from '@/lib/artwork-text';
-import { artworkPath, portfolioPath } from '@/lib/paths';
+import { artworkPath, portfolioPath, signInPathFor } from '@/lib/paths';
 import { loadPortfolioArtworks, loadProfile } from '@/lib/portfolio';
+import { getSession } from '@/lib/session';
 import { portfolioJsonLd, serializeJsonLd } from '@/lib/structured-data';
 
 // Reached as /@username (see proxy.ts). The portfolio (ROADMAP 4.6): stored blocks rendered
@@ -57,6 +59,8 @@ export default async function PortfolioPage({ params }: PageProps<'/u/[username]
 
   const artworks = await loadPortfolioArtworks(profile.username);
   const text = await getArtworkText();
+  const session = await getSession();
+  const path = portfolioPath(profile.username);
   const context = {
     profile,
     artworks,
@@ -77,6 +81,15 @@ export default async function PortfolioPage({ params }: PageProps<'/u/[username]
         />
       )}
       <PortfolioView blocks={profile.portfolio.content} context={context} />
+      {session?.profile.username === profile.username ? null : (
+        <div className="mx-auto flex w-full max-w-page justify-end px-(--page-margin) pb-8">
+          <ReportButton
+            targetType="user"
+            targetRef={profile.username}
+            signInHref={session ? null : signInPathFor(path)}
+          />
+        </div>
+      )}
     </WallSurface>
   );
 }

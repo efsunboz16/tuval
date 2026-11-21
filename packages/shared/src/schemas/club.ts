@@ -75,6 +75,7 @@ export type ClubSummary = z.infer<typeof clubSummarySchema>;
 
 /** GET /clubs/:slug */
 export const clubDetailSchema = clubSummarySchema.extend({
+  id: z.uuid(),
   description: z.string().nullable(),
   coverUrl: z.url().nullable(),
   visibility: z.enum(CLUB_VISIBILITIES),

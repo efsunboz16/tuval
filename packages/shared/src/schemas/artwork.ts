@@ -273,6 +273,8 @@ export const artworkDetailSchema = artworkSummarySchema.extend({
   noindex: z.boolean(),
   /** Placings in competitions whose results are out, best first. */
   awards: z.array(artworkAwardSchema),
+  /** In the platform's "seçki" (ROADMAP 6.9). */
+  featured: z.boolean(),
 });
 export type ArtworkDetail = z.infer<typeof artworkDetailSchema>;
 

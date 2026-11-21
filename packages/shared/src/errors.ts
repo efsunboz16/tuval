@@ -71,6 +71,14 @@ export const ERROR_STATUS = {
   COMPETITION_NOT_JUDGING: 409,
   /** A work entered in a running competition cannot be deleted; withdraw it first. */
   ARTWORK_IN_COMPETITION: 409,
+  /** One's own work, post, club or account cannot be reported. */
+  REPORT_OWN_TARGET: 400,
+  /** The report has been answered already. */
+  REPORT_CLOSED: 409,
+  /** A platform admin's own account, or another admin's, is not suspended from the panel. */
+  ADMIN_TARGET_PROTECTED: 403,
+  /** The club is not in the state this step starts from (approve a pending one, suspend an active one…). */
+  CLUB_STATUS_CONFLICT: 409,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

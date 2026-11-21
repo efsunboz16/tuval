@@ -22,9 +22,11 @@ interface UserMenuProps {
   username: string;
   initials: string;
   avatarUrl: string | null;
+  /** The platform panel's entry for platform admins (/admin) and editors (/admin/secki). */
+  adminHref: string | null;
 }
 
-export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps) {
+export function UserMenu({ name, username, initials, avatarUrl, adminHref }: UserMenuProps) {
   const t = useTranslations('header');
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -59,6 +61,11 @@ export function UserMenu({ name, username, initials, avatarUrl }: UserMenuProps)
         <DropdownMenuItem asChild>
           <Link href="/panel">{t('panel')}</Link>
         </DropdownMenuItem>
+        {adminHref ? (
+          <DropdownMenuItem asChild>
+            <Link href={adminHref}>{t('admin')}</Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} onSelect={() => void signOut()}>
           {t('signOut')}
