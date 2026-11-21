@@ -127,6 +127,8 @@ async function actorOf(db: Db, username: string): Promise<Actor | null> {
     emailVerified: row.emailVerified,
     platformRole: row.platformRole,
     status: row.status,
+    // Seed artists are onboarded when they are made (seed/artists.ts).
+    onboarded: profile.onboardedAt !== null,
   };
 }
 

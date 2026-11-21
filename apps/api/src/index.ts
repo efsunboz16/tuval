@@ -55,7 +55,7 @@ const app = createApp({
   appUrl: env.APP_URL,
   pingDb: () => pingDb(pool),
   authHandler: auth.handler,
-  getSession: createSessionReader(auth),
+  getSession: createSessionReader(auth, db),
   db,
   storage,
   jobs,

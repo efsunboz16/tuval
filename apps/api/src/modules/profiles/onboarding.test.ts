@@ -26,7 +26,7 @@ describe('POST /api/v1/me/onboarding', () => {
       name,
       ...(signup === 'email' ? { consents: EMAIL_CONSENTS } : {}),
     });
-    return testActor({ userId: row.id, name, email });
+    return testActor({ userId: row.id, name, email, onboarded: false });
   }
 
   function onboard(actor: Actor, body: unknown) {

@@ -3,6 +3,7 @@ import { BRAND, signupConsentsSchema, type PlatformRole, type UserStatus } from 
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { eq } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
 import * as schema from '../db/schema';
@@ -148,13 +149,22 @@ export function createAuth(config: AuthConfig) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-/** Adapts Better Auth's session lookup to the Actor the rest of the API works with. */
-export function createSessionReader(auth: Auth): GetSession {
+/**
+ * Adapts Better Auth's session lookup to the Actor the rest of the API works with, adding
+ * whether the welcome step is done. A missing profile (the sign-up hook failed; GET /me
+ * makes it) reads as not done.
+ */
+export function createSessionReader(auth: Auth, db: Db): GetSession {
   return async (headers) => {
     const session = await auth.api.getSession({ headers });
     if (!session) return null;
 
     const { user } = session;
+    const [profile] = await db
+      .select({ onboardedAt: schema.profiles.onboardedAt })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, user.id))
+      .limit(1);
     const actor: Actor = {
       userId: user.id,
       name: user.name,
@@ -162,6 +172,7 @@ export function createSessionReader(auth: Auth): GetSession {
       emailVerified: user.emailVerified,
       platformRole: user.platformRole as PlatformRole,
       status: user.status as UserStatus,
+      onboarded: Boolean(profile?.onboardedAt),
     };
     return actor;
   };

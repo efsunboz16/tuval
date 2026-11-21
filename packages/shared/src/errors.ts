@@ -13,6 +13,8 @@ export const ERROR_STATUS = {
   USERNAME_CHANGE_TOO_SOON: 409,
   /** Terms and privacy notice (and guardian consent for minors) are not on record. */
   CONSENTS_REQUIRED: 400,
+  /** The welcome step (ARCHITECTURE.md §8.1) comes before anything else the account does. */
+  ONBOARDING_REQUIRED: 403,
   /** The presigned upload was never made, or has already been used. */
   UPLOAD_NOT_FOUND: 404,
   /** The uploaded file is not an accepted image, or breaks the size limits. */

@@ -40,7 +40,8 @@ test('sign up, verify by email, then sign in', async ({ page, request, browser }
   await fresh.getByLabel('E-posta').fill(email);
   await fresh.getByLabel('Şifre').fill(PASSWORD);
   await fresh.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(fresh).toHaveURL('/');
+  // Signed in, with the welcome step still ahead: the site waits until it is done.
+  await expect(fresh).toHaveURL('/hosgeldin');
   const cookies = await context.cookies();
   expect(cookies.some((cookie) => cookie.name.includes('session_token') && cookie.httpOnly)).toBe(
     true,
@@ -133,7 +134,8 @@ test('password reset: request a link, set a new password, sign in with it', asyn
   await page.getByLabel('E-posta').fill(email);
   await page.getByLabel('Şifre').fill('yepyeni-sifre-2');
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL('/');
+  // Signed in; the account never did the welcome step, so that comes first.
+  await expect(page).toHaveURL('/hosgeldin');
 });
 
 test('password reset answers the same way for an unknown address', async ({ page }) => {

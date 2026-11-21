@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { WelcomeForm } from '@/components/welcome/welcome-form';
+import { WelcomeSignOut } from '@/components/welcome/welcome-sign-out';
 import { initialsOf } from '@/lib/initials';
 import { AFTER_SIGN_IN_PATH, NEXT_PARAM, safeNextPath, WELCOME_PATH, withNext } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
@@ -14,7 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Welcome step (ARCHITECTURE.md §8.1): confirm the username, add a title, photo and
- * wall colour; Google sign-ups also give their consents here. Shown once per account.
+ * wall colour; Google sign-ups also give their consents here. Shown once per account, and
+ * every other page leads back here until it is done (proxy.ts).
  */
 export default async function WelcomePage({ searchParams }: PageProps<'/hosgeldin'>) {
   const t = await getTranslations('welcome');
@@ -41,6 +43,7 @@ export default async function WelcomePage({ searchParams }: PageProps<'/hosgeldi
         consentsPending={me.consentsPending}
         next={next}
       />
+      <WelcomeSignOut />
     </>
   );
 }

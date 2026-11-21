@@ -37,6 +37,7 @@ export function testActor(overrides: Partial<Actor> = {}): Actor {
     emailVerified: true,
     platformRole: 'user',
     status: 'active',
+    onboarded: true,
     ...overrides,
   };
 }

@@ -1,16 +1,30 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { isProtectedPath, signInPathFor } from './lib/paths';
+import { onboardingPending, opensBeforeOnboarding } from './lib/onboarding-gate';
+import { isProtectedPath, signInPathFor, WELCOME_PATH, withNext } from './lib/paths';
 
 /**
- * Runs before routing. Two jobs:
+ * Runs before routing, on every page request, client-side navigations included. Jobs:
  * 1. Portfolios live at /@username, served by the /u/[username] route.
  * 2. Optimistic gate for protected routes: no session cookie, straight to sign-in.
  *    This only looks at whether a cookie exists. The real check is requireSession()
  *    in the layout and the API's own authorisation.
+ * 3. The welcome step first (ARCHITECTURE.md §8.1): a signed-in account that has not
+ *    finished it is sent back to it from any page. Layouts cannot do this, as they do not
+ *    run again on a client-side navigation. The API refuses such accounts on its own
+ *    (ONBOARDING_REQUIRED); this keeps the site from looking open to them.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const sessionCookie = request.cookies
+    .getAll()
+    .find((cookie) => cookie.name.endsWith('session_token'));
+
+  if (sessionCookie && !opensBeforeOnboarding(pathname)) {
+    if (await onboardingPending(sessionCookie.value, request.headers.get('cookie') ?? '')) {
+      return NextResponse.redirect(new URL(withNext(WELCOME_PATH, pathname + search), request.url));
+    }
+  }
 
   if (pathname.startsWith('/@')) {
     const url = request.nextUrl.clone();
@@ -18,13 +32,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (isProtectedPath(pathname)) {
-    const hasSessionCookie = request.cookies
-      .getAll()
-      .some((cookie) => cookie.name.endsWith('session_token'));
-    if (!hasSessionCookie) {
-      return NextResponse.redirect(new URL(signInPathFor(pathname + search), request.url));
-    }
+  if (isProtectedPath(pathname) && !sessionCookie) {
+    return NextResponse.redirect(new URL(signInPathFor(pathname + search), request.url));
   }
 
   return NextResponse.next();

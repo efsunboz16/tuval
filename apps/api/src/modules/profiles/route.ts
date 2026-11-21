@@ -24,7 +24,7 @@ import type { Db } from '../../db/client';
 import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import { createRouter } from '../../lib/router';
-import { requireSession, type GetSession } from '../../lib/session';
+import { onboardingOnly, requireSession, type GetSession } from '../../lib/session';
 import type { Revalidator } from '../../lib/revalidate';
 import type { Storage } from '../../lib/storage';
 import { getArtworkBySlug, listProfileArtworks } from '../artworks/service';
@@ -189,10 +189,32 @@ export interface MeRouteDeps extends ProfileRouteDeps {
   revalidator: Revalidator;
 }
 
+/**
+ * What an account may do before the welcome step is done (ARCHITECTURE.md §8.1): read
+ * itself, finish the step (username, photo, consents) or ask for its deletion.
+ */
+const BEFORE_ONBOARDING = new Set([
+  'GET /',
+  'GET /username-available',
+  'PATCH /username',
+  'POST /onboarding',
+  'POST /media/upload-url',
+  'POST /media/complete',
+  'POST /delete',
+  'POST /delete/cancel',
+]);
+const ME_PREFIX = '/api/v1/me';
+
 export function createMeRoutes({ db, getSession, storage, revalidator }: MeRouteDeps) {
   const router = createRouter();
 
-  router.use(requireSession(getSession));
+  router.use(requireSession(getSession, { beforeOnboarding: true }));
+  router.use(
+    onboardingOnly((method, path) => {
+      const rest = path.startsWith(ME_PREFIX) ? path.slice(ME_PREFIX.length) : path;
+      return BEFORE_ONBOARDING.has(`${method} ${rest.replace(/\/$/, '') || '/'}`);
+    }),
+  );
 
   const byUser = (c: { get: (key: 'actor') => { userId: string } }) => c.get('actor').userId;
   const writeLimit = rateLimit({ limit: 30, windowMs: MINUTE, key: byUser });

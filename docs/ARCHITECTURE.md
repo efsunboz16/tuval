@@ -438,6 +438,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 4. Google avatarı `profile.image` URL'si olarak kalmaz: `profile.import-avatar` işi görseli indirip kendi depolamamıza alır (kırık link olmaz).
 5. Yönlendirme: `/hosgeldin` → kullanıcı adını onayla, unvan yaz, avatar, duvar rengi seç → `/@kullaniciadi`. Portfolyo boşken boş durum: "İlk eserini telefonundan ekle" + QR.
    - Giriş noktaları: e-posta doğrulandı sayfasındaki "Devam et" ve Google'ın `newUserCallbackURL`'si. `onboardedAt` boşken `/panel` `/hosgeldin`'e, doluyken `/hosgeldin` `/panel`'e yönlendirir.
+   - Adım atlanamaz: `onboardedAt` boşken web'de her sayfa (`proxy.ts`; istemci tarafı geçişler dahil) `/hosgeldin?sonra=<sayfa>`'ya döner; açık kalanlar `/hosgeldin`, `/kullanim-sartlari`, `/kvkk` ve giriş/kayıt sayfaları. Tek çıkış "Çıkış yap". API de bu hesabı her oturumlu uçta `ONBOARDING_REQUIRED` (403) ile reddeder; açık olanlar yalnızca adımı bitirenler (`GET /me`, kullanıcı adı, avatar, `POST /me/onboarding`) ve hesap silme. Ziyaretçi gibi okumak serbesttir.
    - Avatar şimdilik `complete` isteği içinde senkron işlenir (küçük dosya). pg-boss gelince (4.3) iş kuyruğuna taşınabilir.
 
 ### 8.2 QR ile yükleme köprüsü

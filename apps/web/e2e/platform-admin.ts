@@ -48,6 +48,14 @@ export function platformAdminApi(baseURL: string): Promise<APIRequestContext> {
     const link = await linkFromEmail(mail, email, 'E-posta adresini doğrula');
     await mail.dispose();
     await context.get(link);
+    // The welcome step comes before anything else the account does.
+    const me = (await (await context.get('/api/v1/me')).json()) as {
+      profile: { username: string };
+    };
+    const onboarded = await context.post('/api/v1/me/onboarding', {
+      data: { username: me.profile.username, wall: 'gesso' },
+    });
+    expect(onboarded.ok(), await onboarded.text()).toBe(true);
     grantPlatformRole(email, 'admin');
     return context;
   })();

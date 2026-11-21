@@ -68,7 +68,8 @@ test('the panel waits until the welcome step is done', async ({ page, request })
   await signUpVerified(page, request, 'Deniz Kaya', 'welcome');
 
   await page.goto('/panel');
-  await expect(page).toHaveURL('/hosgeldin');
+  // With the page asked for, to go on to once the step is done.
+  await expect(page).toHaveURL('/hosgeldin?sonra=%2Fpanel');
 });
 
 test('a taken username is reported live, with a free suggestion to use instead', async ({
@@ -113,4 +114,50 @@ test('the welcome form explains invalid input instead of sending it', async ({ p
   await expect(
     page.getByText('Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP bir fotoğraf seç.'),
   ).toBeVisible();
+});
+
+// Leaving the welcome step half-done (a Google sign-up has not even accepted the terms yet)
+// does not open the site: every page leads back to it, the API refuses the account, and
+// the only other way is to sign out.
+test('the welcome step cannot be skipped by going to another page', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await signUpVerified(page, request, `Ece ${uniqueSurname('Gül')}`, 'welcome');
+
+  for (const path of ['/', '/kesfet', '/kulupler', '/panel/eserler']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(
+      path === '/' ? '/hosgeldin' : `/hosgeldin?sonra=${encodeURIComponent(path)}`,
+    );
+    await expect(page.getByRole('heading', { name: 'Hoş geldin, Ece' })).toBeVisible();
+  }
+  // The documents it asks consent for stay readable.
+  await page.goto('/kvkk');
+  await expect(page).toHaveURL('/kvkk');
+
+  // The API is closed to the account too, but for the step itself.
+  const origin = new URL(page.url()).origin;
+  const refused = await page.request.post('/api/v1/upload-sessions', { headers: { origin } });
+  expect(refused.status()).toBe(403);
+  expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+    'ONBOARDING_REQUIRED',
+  );
+
+  // Finishing it goes on to the page that was asked for, and the site is open.
+  await page.goto('/kesfet');
+  await expect(page.getByRole('button', { name: 'Portfolyoma git' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Portfolyoma git' }).click();
+  await expect(page).toHaveURL('/kesfet', { timeout: 15_000 });
+  await page.goto('/kulupler');
+  await expect(page).toHaveURL('/kulupler');
+});
+
+test('someone who does not want to go on signs out from the welcome step', async ({
+  page,
+  request,
+}) => {
+  await signUpVerified(page, request, `Can ${uniqueSurname('Öz')}`, 'welcome');
+  await page.goto('/hosgeldin');
+  await page.getByRole('button', { name: 'Çıkış yap' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Giriş yap' })).toBeVisible();
 });

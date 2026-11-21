@@ -614,6 +614,8 @@
     "pageTitle": "Hoş geldin",
     "title": "Hoş geldin, {name}",
     "intro": "Portfolyon hazır. Birkaç bilgiyle onu kendine göre ayarla; hepsini sonra da değiştirebilirsin.",
+    "notNow": "Şimdi devam etmek istemiyor musun?",
+    "signOut": "Çıkış yap",
     "username": {
       "label": "Kullanıcı adı",
       "hint": "Portfolyonun adresi: /@{username}",
