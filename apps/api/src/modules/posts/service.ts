@@ -17,6 +17,7 @@ import { can, type PostResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
 import { listPublicWorksByIds } from '../artworks/public-works';
+import { findCompetitionById } from '../competitions/repository';
 import { toSummaries } from '../artworks/service';
 import { findMembership } from '../clubs/repository';
 import { visibleClub } from '../clubs/service';
@@ -195,6 +196,9 @@ export async function getPost(
       storage,
       await listPublicWorksByIds(db, postArtworkIds(found.post.content)),
     ),
+    competitionSlug: found.post.competitionId
+      ? ((await findCompetitionById(db, found.post.competitionId))?.slug ?? null)
+      : null,
   };
 }
 

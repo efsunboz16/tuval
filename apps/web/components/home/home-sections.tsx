@@ -2,15 +2,17 @@ import type { Home } from '@tuval/shared';
 import { getTranslations } from 'next-intl/server';
 
 import { LineHang } from '@/components/art/line-hang';
+import { CompetitionGrid } from '@/components/competitions/competition-grid';
+import { COMPETITIONS_PATH } from '@/lib/competition-paths';
 import { artworkPath } from '@/lib/paths';
 
 import { PostHeadline, PostRows } from './post-list';
 import { SectionHeading } from './section-heading';
 
 /**
- * The paper half of the home page (DESIGN.md §5.3): the magazine, club posts and new
- * artists. A section with nothing to show is left out, heading and all. Open
- * competitions join between the magazine and club posts with ROADMAP 6.7.
+ * The paper half of the home page (DESIGN.md §5.3): the magazine, open competitions (the
+ * nearest deadline first, ROADMAP 6.7), club posts and new artists. A section with
+ * nothing to show is left out, heading and all.
  */
 export async function HomeSections({ home }: { home: Home }) {
   const t = await getTranslations('home');
@@ -32,6 +34,20 @@ export async function HomeSections({ home }: { home: Home }) {
             <PostHeadline post={home.headline} />
             {home.magazine.length > 0 ? <PostRows posts={home.magazine} /> : null}
           </div>
+        </section>
+      ) : null}
+
+      {home.openCompetitions.length > 0 ? (
+        <section
+          aria-labelledby="home-competitions"
+          className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)] gap-8 px-(--page-margin)"
+        >
+          <SectionHeading
+            id="home-competitions"
+            title={t('competitions.title')}
+            more={{ href: COMPETITIONS_PATH, label: t('competitions.all') }}
+          />
+          <CompetitionGrid competitions={home.openCompetitions} />
         </section>
       ) : null}
 

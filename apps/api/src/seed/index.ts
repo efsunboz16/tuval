@@ -8,6 +8,7 @@ import { seedArtworks, seedFeaturedArtworks } from './artworks';
 import { downloadSeedAssets } from './assets';
 import { SEED_CATALOG, validateCatalog } from './catalog';
 import { seedClubs } from './clubs';
+import { seedCompetitions } from './competitions';
 import { seedPosts } from './posts';
 
 const { logger, pool, db, storage } = createRuntime();
@@ -34,8 +35,8 @@ if (problems.length > 0) {
 
 /**
  * Seeders run in order. Each must be idempotent: running twice changes nothing.
- * Competitions (6.7) are written from SEED_CATALOG by a seeder added with their tables;
- * clubs (6.2) come before posts, so club posts find their clubs.
+ * Clubs (6.2) come before posts, so club posts find their clubs; competitions (6.7) come
+ * last and link the posts that present them.
  */
 const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
   {
@@ -118,6 +119,22 @@ const seeders: { name: string; run: (db: Db) => Promise<void> }[] = [
       logger.info(
         { noAuthor: result.noAuthor, noCover: result.noCover, noClub: result.noClub },
         `posts: ${result.created.length} created, ${result.existing.length} already there`,
+      );
+    },
+  },
+  {
+    // Club competitions with their entries; one open, one with results.
+    name: 'competitions',
+    run: async (db) => {
+      const result = await seedCompetitions(db, {
+        competitions: SEED_CATALOG.competitions,
+        posts: SEED_CATALOG.posts,
+        storage,
+        logger,
+      });
+      logger.info(
+        { noClub: result.noClub, missingEntries: result.missingEntries, noCover: result.noCover },
+        `competitions: ${result.created.length} created, ${result.existing.length} already there`,
       );
     },
   },

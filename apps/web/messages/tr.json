@@ -23,6 +23,10 @@
     },
     "newArtists": {
       "title": "Yeni sanatçılar"
+    },
+    "competitions": {
+      "title": "Açık yarışmalar",
+      "all": "Tüm yarışmalar"
     }
   },
   "explore": {
@@ -91,7 +95,8 @@
       "when": "Ne zaman",
       "where": "Nerede"
     },
-    "openWork": "Esere git"
+    "openWork": "Esere git",
+    "competition": "Yarışmaya git"
   },
   "search": {
     "title": "Ara",
@@ -991,10 +996,10 @@
       "previous": "Önceki",
       "next": "Sonraki",
       "pageOf": "Sayfa {page} / {count}",
-      "competitionsSoon": "Kulübün yarışmaları yakında burada listelenecek.",
       "membersHidden": "Üye listesini yalnızca kulübün üyeleri görür.",
       "membersMore": "İlk {count} üye gösteriliyor.",
-      "galleryPagination": "Galeri sayfaları"
+      "galleryPagination": "Galeri sayfaları",
+      "competitionsEmpty": "Kulübün henüz yayınlanmış yarışması yok."
     },
     "form": {
       "name": "Kulübün adı",
@@ -1053,7 +1058,8 @@
         "invites": "Davetler",
         "members": "Üyeler",
         "pending": "{count} bekleyen istek",
-        "posts": "Paylaşımlar"
+        "posts": "Paylaşımlar",
+        "competitions": "Yarışmalar"
       },
       "settings": {
         "title": "Ayarlar",
@@ -1378,6 +1384,169 @@
         "tooMany": "Bu galeriye ekleyebileceğin eser sınırına ulaştın ya da çok hızlı denedin. Biraz sonra tekrar dene.",
         "generic": "Bir şey ters gitti. Tekrar dene."
       }
+    },
+    "manageCompetitions": {
+      "title": "Yarışmalar",
+      "intro": "Yarışmayı taslak olarak başlat, adım adım doldur ve yayınla. Yayınlanınca magazine bir duyuru düşer.",
+      "create": "Yeni yarışma",
+      "form": {
+        "title": "Yarışmanın adı",
+        "titleRequired": "Bir ad yaz.",
+        "start": "Taslağı başlat",
+        "starting": "Başlatılıyor…"
+      },
+      "errors": {
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Taslak başlatılamadı. Tekrar dene."
+      },
+      "list": {
+        "title": "Kulübün yarışmaları",
+        "empty": "Henüz yarışma yok.",
+        "edit": "Düzenle",
+        "editName": "{title} yarışmasını düzenle",
+        "jury": "Jüri",
+        "juryName": "{title} jürisi",
+        "deadline": "Son başvuru {date}",
+        "noDeadline": "Tarih seçilmedi",
+        "entries": "{count, plural, other {# katılım}}"
+      }
+    },
+    "competitionWizard": {
+      "back": "Yarışmalara dön",
+      "stepsLabel": "Adımlar",
+      "steps": {
+        "bilgi": "Bilgi",
+        "kurallar": "Kurallar ve tarihler",
+        "kosullar": "Katılım koşulları",
+        "onizleme": "Önizleme ve yayın"
+      },
+      "fields": {
+        "title": "Yarışmanın adı",
+        "description": "Açıklama",
+        "descriptionHint": "Paragrafları boş bir satırla ayır.",
+        "prizes": "Ödül",
+        "prizesHint": "İsteğe bağlı. Örneğin: Dönem sonu sergisinde tek kişilik duvar.",
+        "rules": "Kurallar",
+        "rulesHint": "Her satıra bir kural yaz. En çok 20 kural.",
+        "startsAt": "Başvuruların açılışı",
+        "deadline": "Son başvuru",
+        "resultsAt": "Sonuç tarihi (isteğe bağlı)",
+        "timezone": "Saatler İstanbul saatiyle.",
+        "eligibility": "Kimler katılabilir?",
+        "eligibilityOptions": {
+          "club_members": "Yalnızca kulüp üyeleri",
+          "all_users": "Tüm kullanıcılar (kulüp herkese açıksa)"
+        },
+        "media": "Kabul edilen teknikler",
+        "anyMedium": "Her teknik kabul edilir",
+        "perUser": "Kişi başı en çok eser",
+        "entriesVisibility": "Katılımları kimler görebilir?",
+        "visibilityOptions": {
+          "after_deadline": "Herkes, son başvurudan sonra",
+          "always": "Herkes, başvurular açılınca",
+          "admins_only": "Yalnızca kulüp yöneticileri"
+        },
+        "adminsCanEnter": "Kulüp yöneticileri de katılabilsin",
+        "judges": "Jüri",
+        "judgesHint": "Kulübün yöneticileri arasından seç. Jüri üyeleri yarışmaya katılamaz."
+      },
+      "save": "Kaydet ve devam et",
+      "saveOnly": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kaydedildi",
+      "previous": "Geri",
+      "lockedNote": "Yarışma yayında: katılım koşulları ve jüri değişmez, son başvuru yalnızca ileri alınabilir.",
+      "finishedNote": "Bu yarışma bitti; artık değiştirilemez.",
+      "preview": {
+        "title": "Önizleme",
+        "intro": "Yarışma sayfası böyle görünecek.",
+        "missing": "Yayınlamadan önce doldur: {fields}.",
+        "fieldNames": {
+          "title": "ad",
+          "description": "açıklama",
+          "startsAt": "açılış tarihi",
+          "submissionDeadline": "son başvuru"
+        }
+      },
+      "publish": "Yayınla",
+      "publishing": "Yayınlanıyor…",
+      "published": "Yayınlandı",
+      "view": "Yarışma sayfasını aç",
+      "cancel": "Yarışmayı iptal et",
+      "cancelConfirm": "Yarışma iptal edilsin mi? Duyurusu magazinden kalkar; bu işlem geri alınmaz.",
+      "cancelling": "İptal ediliyor…",
+      "delete": "Taslağı sil",
+      "deleteConfirm": "Taslak silinsin mi?",
+      "deleting": "Siliniyor…",
+      "cover": {
+        "label": "Kapak",
+        "choose": "Kapak seç",
+        "change": "Kapağı değiştir",
+        "remove": "Kapağı kaldır",
+        "uploading": "Yükleniyor…",
+        "hint": "JPEG, PNG ya da WebP, en çok 10 MB. 16:10 oranında kırpılır.",
+        "previewAlt": "Yarışma kapağı",
+        "errors": {
+          "wrongType": "Bu dosya türü kabul edilmiyor. JPEG, PNG ya da WebP seç.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Görsel okunamadı. Başka bir dosya dene.",
+          "tooMany": "Çok sık yükleme yaptın; biraz sonra tekrar dene.",
+          "failed": "Kapak yüklenemedi. Tekrar dene."
+        }
+      },
+      "errors": {
+        "COMPETITION_DATES_INVALID": "Tarihler sırasız: son başvuru açılıştan, sonuç tarihi son başvurudan sonra olmalı; hepsi bir yıl içinde.",
+        "COMPETITION_LOCKED": "Bu alan yarışma yayınlandıktan sonra değişmez.",
+        "COMPETITION_INCOMPLETE": "Yayınlamadan önce eksikleri doldur.",
+        "CONFLICT": "Bu yarışmayı başka biri kaydetti. Sayfayı yenile.",
+        "VALIDATION_ERROR": "Bazı alanlar geçersiz; kontrol et.",
+        "generic": "Kaydedilemedi. Tekrar dene."
+      },
+      "keep": "Vazgeç"
+    },
+    "jury": {
+      "title": "Jüri: {title}",
+      "intro": "Katılımları büyük görüntüle, kısa listeye al, sıra ve ödül ver; hazır olunca sonuçları yayınla.",
+      "back": "Yarışmaya dön",
+      "notYet": "Jüri değerlendirmesi son başvurudan sonra başlar ({date}).",
+      "done": "Sonuçlar yayınlandı.",
+      "count": "{count, plural, =0 {Katılım yok} other {# katılım}}",
+      "shortlistCount": "{count, plural, =0 {Kısa liste boş} other {Kısa listede #}}",
+      "filter": {
+        "label": "Göster",
+        "all": "Tümü",
+        "shortlist": "Kısa liste"
+      },
+      "view": "Büyük görüntüle",
+      "viewName": "{title} eserini büyük görüntüle",
+      "shortlist": "Kısa listeye al",
+      "unshortlist": "Kısa listeden çıkar",
+      "shortlisted": "Kısa listede",
+      "disqualify": "Diskalifiye et",
+      "requalify": "Diskalifiyeyi kaldır",
+      "disqualified": "Diskalifiye",
+      "rank": "Sıra",
+      "award": "Ödül",
+      "awardPlaceholder": "Birincilik",
+      "place": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "statement": "Sanatçının açıklaması",
+      "previousEntry": "Önceki katılım",
+      "nextEntry": "Sonraki katılım",
+      "position": "{index} / {total}",
+      "publish": "Sonuçları yayınla",
+      "publishing": "Yayınlanıyor…",
+      "publishHint": "Sıra ve ödül verilen katılımlar kazanan olarak yayınlanır; magazine bir sonuç yazısı düşer.",
+      "noWinners": "Önce en az bir katılıma sıra ve ödül ver.",
+      "confirm": "Sonuçlar yayınlansın mı? Bu işlem geri alınmaz.",
+      "winners": "{count, plural, other {# kazanan}}",
+      "empty": "Bu yarışmaya katılım olmadı.",
+      "errors": {
+        "generic": "Kaydedilemedi. Tekrar dene.",
+        "rankAward": "Sıra ve ödülü birlikte ver.",
+        "duplicateRank": "İki katılım aynı sırayı alamaz."
+      },
+      "keep": "Vazgeç"
     }
   },
   "invite": {
@@ -1405,6 +1574,120 @@
       "banned": "Bu kulübe katılamazsın.",
       "tooMany": "Çok sık denedin. Bir dakika sonra yeniden dene.",
       "generic": "Kulübe katılınamadı. Yeniden dene."
+    }
+  },
+  "competitions": {
+    "title": "Yarışmalar",
+    "metaDescription": "Okul kulüplerinin açtığı sanat yarışmaları: açık başvurular, yaklaşanlar ve sonuçlar.",
+    "sections": {
+      "open": "Açık",
+      "upcoming": "Yaklaşan",
+      "past": "Sonuçlananlar"
+    },
+    "empty": {
+      "open": "Şu an başvurusu açık yarışma yok.",
+      "upcoming": "Yakında açılacak yarışma yok.",
+      "past": "Henüz sonuçlanan yarışma yok."
+    },
+    "phase": {
+      "draft": "Taslak",
+      "upcoming": "Yakında",
+      "open": "Başvuru açık",
+      "judging": "Jüride",
+      "results": "Sonuçlandı",
+      "cancelled": "İptal edildi"
+    },
+    "card": {
+      "deadline": "Son başvuru",
+      "startsAt": "Açılış",
+      "resultsOut": "Sonuçlar açıklandı",
+      "judging": "Jüri değerlendiriyor",
+      "cancelled": "İptal edildi",
+      "near": "Son günler"
+    },
+    "pagination": {
+      "label": "Sayfalar",
+      "previous": "Önceki",
+      "next": "Sonraki"
+    },
+    "award": "{competition}: {award}",
+    "page": {
+      "back": "Yarışmalar",
+      "organizer": "Düzenleyen",
+      "deadline": "Son başvuru",
+      "startsAt": "Başvuruların açılışı",
+      "resultsAt": "Sonuç tarihi",
+      "remaining": "Kalan süre",
+      "days": "{count, plural, other {# gün}}",
+      "hours": "{count, plural, other {# saat}}",
+      "minutes": "{count, plural, other {# dakika}}",
+      "about": "Yarışma hakkında",
+      "rules": "Kurallar",
+      "prizes": "Ödül",
+      "conditions": "Katılım koşulları",
+      "eligibility": {
+        "club_members": "Yalnızca kulüp üyeleri",
+        "all_users": "Tüm kullanıcılar"
+      },
+      "media": "Teknikler",
+      "anyMedium": "Her teknik",
+      "judges": "Jüri",
+      "entryCount": "{count, plural, =0 {Henüz katılım yok} other {# katılım}}",
+      "announcement": "Duyuruyu magazinde oku",
+      "resultsPost": "Sonuç yazısını oku",
+      "entries": "Katılımlar",
+      "entriesHidden": {
+        "after_deadline": "Katılımlar son başvuru tarihinden sonra görünür.",
+        "admins_only": "Katılımları yalnızca kulüp yöneticileri görür.",
+        "always": "Katılımlar başvurular açılınca görünür."
+      },
+      "entriesEmpty": "Henüz katılım yok.",
+      "winners": "Sonuçlar",
+      "yourEntries": "Katılımların",
+      "manage": "Yarışmayı yönet",
+      "jury": "Jüri ekranı",
+      "blocked": {
+        "sign_in": "Katılmak için giriş yap.",
+        "not_eligible": "Bu yarışmaya yalnızca kulüp üyeleri katılabilir.",
+        "judge": "Jüri üyeleri yarışmaya katılamaz.",
+        "admin": "Kulüp yöneticileri bu yarışmaya katılamaz.",
+        "limit": "Bu yarışmaya gönderebileceğin kadar eser gönderdin."
+      },
+      "signIn": "Giriş yap",
+      "upcomingNote": "Başvurular {date} tarihinde açılıyor.",
+      "closedNote": "Başvurular kapandı; jüri değerlendiriyor.",
+      "cancelledNote": "Bu yarışma iptal edildi.",
+      "disqualified": "Diskalifiye",
+      "metaDescription": "{club} kulübünün yarışması. Son başvuru: {date}.",
+      "who": "Kimler katılabilir",
+      "perUserLabel": "Kişi başı en çok eser"
+    },
+    "enter": {
+      "button": "Yarışmaya katıl",
+      "title": "Yarışmaya katıl",
+      "hint": "Kendi eserlerinden birini seç; istersen birkaç cümleyle anlat.",
+      "noCandidates": "Katılabilecek eserin yok. Yarışmanın kabul ettiği teknikte, gizli olmayan bir eser ekle.",
+      "pickName": "{title} eserini seç",
+      "entered": "Katıldı",
+      "statement": "Açıklama (isteğe bağlı)",
+      "statementHint": "Eserini birkaç cümleyle anlat. En çok 1000 karakter.",
+      "submit": "Gönder",
+      "sending": "Gönderiliyor…",
+      "done": "Katılımın alındı",
+      "errors": {
+        "pick": "Önce bir eser seç.",
+        "limit": "Bu yarışmaya gönderebileceğin kadar eser gönderdin.",
+        "closed": "Başvurular kapandı.",
+        "notEligible": "Bu eser bu yarışmaya katılamaz.",
+        "generic": "Katılım gönderilemedi. Tekrar dene."
+      }
+    },
+    "withdraw": {
+      "button": "Geri çek",
+      "name": "{title} katılımını geri çek",
+      "busy": "Geri çekiliyor…",
+      "done": "Katılımın geri çekildi",
+      "error": "Katılım geri çekilemedi. Tekrar dene."
     }
   }
 }

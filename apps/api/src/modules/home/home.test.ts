@@ -263,6 +263,7 @@ describe('createHomeCache', () => {
     headline: null,
     magazine: [],
     clubPosts: [],
+    openCompetitions: [],
     newArtists: [],
   });
 

@@ -83,6 +83,8 @@ export const postDetailSchema = postSummarySchema.extend({
    * (`splitPostHtml`); a placeholder with no work here is left out.
    */
   artworks: z.array(artworkSummarySchema),
+  /** `competition` and `results` posts: the competition they present (ROADMAP 6.7). */
+  competitionSlug: z.string().nullable(),
 });
 export type PostDetail = z.infer<typeof postDetailSchema>;
 

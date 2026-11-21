@@ -19,11 +19,14 @@ export function ClubLogo({
   logoUrl,
   alt = '',
   className,
+  small = false,
 }: {
   name: string;
   logoUrl: string | null;
   alt?: string;
   className?: string;
+  /** A mark of 24–32 px beside a line of text: the initials shrink to fit. */
+  small?: boolean;
 }) {
   return (
     <span
@@ -37,7 +40,13 @@ export function ClubLogo({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt={alt} width={512} height={512} className="size-full object-cover" />
       ) : (
-        <span aria-hidden className="type-title text-muted-foreground">
+        <span
+          aria-hidden
+          className={cn(
+            small ? 'text-[0.625rem] leading-none font-semibold' : 'type-title',
+            'text-muted-foreground',
+          )}
+        >
           {clubInitials(name)}
         </span>
       )}

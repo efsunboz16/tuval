@@ -1,4 +1,5 @@
 import {
+  type ArtworkAward,
   ARTWORK_IMAGE_FORMATS,
   ARTWORK_MAX_BYTES,
   ARTWORK_UPLOAD_TYPES,
@@ -34,6 +35,7 @@ import { assertCan, can, type ArtworkResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
 import { uploadKey } from '../../lib/storage-keys';
+import { isInRunningCompetition, listAwardsOfArtwork } from '../competitions/repository';
 import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
 import { findProfileByUserId, findProfileForViewing } from '../profiles/repository';
 import { ensureProfile } from '../profiles/service';
@@ -459,6 +461,10 @@ export async function deleteArtwork(
 ): Promise<void> {
   const artwork = await findOwned(db, actor, id);
   assertCan(actor, 'artwork.delete', resourceOf(artwork));
+  // A work in a running competition stays until it is withdrawn (ARCHITECTURE.md §8.6).
+  if (await isInRunningCompetition(db, artwork.id)) {
+    throw new AppError('ARTWORK_IN_COMPETITION', 'Withdraw the work from the competition first');
+  }
   await updateArtworkById(db, artwork.id, { deletedAt: now });
   await jobs.send('artwork.delete-assets', { artworkId: artwork.id });
   if (artwork.status === 'ready') {
@@ -520,6 +526,14 @@ export async function getOwnArtwork(
   return ownView(db, storage, await findOwned(db, actor, id));
 }
 
+/** The work's placings in competitions whose results are out (ROADMAP 6.7), best first. */
+async function awardsOf(db: Db, artworkId: string): Promise<ArtworkAward[]> {
+  const rows = await listAwardsOfArtwork(db, artworkId);
+  return rows.flatMap(({ award, rank, competitionSlug, competitionTitle }) =>
+    award !== null && rank !== null ? [{ competitionSlug, competitionTitle, award, rank }] : [],
+  );
+}
+
 /** The detail page's data, for anyone allowed to see the work once it is ready. */
 async function detailOf(
   db: Db,
@@ -558,6 +572,7 @@ async function detailOf(
     likedByMe: actor ? await hasLiked(db, actor.userId, artwork.id) : false,
     publishedAt: iso(artwork.publishedAt),
     isOwner: actor?.userId === artwork.ownerId,
+    awards: await awardsOf(db, artwork.id),
     ogImageUrl: publicAssetUrl(og?.storageKey ?? null),
     noindex: found.ownerMinor || !found.ownerPublic || artwork.visibility === 'private',
   };

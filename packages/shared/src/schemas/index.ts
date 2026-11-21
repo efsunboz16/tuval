@@ -5,6 +5,7 @@ export * from './auth';
 export * from './club';
 export * from './club-artwork';
 export * from './common';
+export * from './competition';
 export * from './home';
 export * from './invite';
 export * from './join-request';

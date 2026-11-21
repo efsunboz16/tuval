@@ -8,9 +8,12 @@ import { ProfileCard } from '@/components/art/profile-card';
 import { ClubGallery } from '@/components/clubs/club-gallery';
 import { ClubHeader } from '@/components/clubs/club-header';
 import { ClubPosts } from '@/components/clubs/club-posts';
+import { ClubTabPagination } from '@/components/clubs/tab-pagination';
+import { CompetitionGrid } from '@/components/competitions/competition-grid';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { clubPath } from '@/lib/club-paths';
+import { loadClubCompetitions } from '@/lib/competitions';
 import {
   CLUB_TABS,
   clubTabHref,
@@ -150,8 +153,23 @@ async function ClubTabContent({
       ]);
       return <ClubGallery slug={slug} page={artworks} candidates={candidates} />;
     }
-    case 'yarismalar':
-      return <EmptyState>{t('page.competitionsSoon')}</EmptyState>;
+    case 'yarismalar': {
+      const competitions = await loadClubCompetitions(slug, page);
+      if (competitions.items.length === 0) {
+        return <EmptyState>{t('page.competitionsEmpty')}</EmptyState>;
+      }
+      return (
+        <div className="grid grid-cols-[minmax(0,1fr)] py-6">
+          <CompetitionGrid competitions={competitions.items} />
+          <ClubTabPagination
+            slug={slug}
+            tab="yarismalar"
+            page={competitions.page}
+            pageCount={competitions.pageCount}
+          />
+        </div>
+      );
+    }
     case 'uyeler': {
       const members = await loadClubMembers(slug);
       if (!members) return <EmptyState>{t('page.membersHidden')}</EmptyState>;

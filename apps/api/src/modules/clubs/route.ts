@@ -10,6 +10,11 @@ import {
   clubMembersPageSchema,
   clubMembersQuerySchema,
   clubPostsPageSchema,
+  clubCompetitionsQuerySchema,
+  competitionsPageSchema,
+  createCompetitionSchema,
+  managedCompetitionSchema,
+  managedCompetitionsSchema,
   clubPostsQuerySchema,
   clubsPageSchema,
   clubInviteSchema,
@@ -46,6 +51,11 @@ import {
   listClubArtworks,
   removeClubArtwork,
 } from '../club-artworks/service';
+import {
+  createCompetition,
+  listClubCompetitions,
+  listManagedCompetitions,
+} from '../competitions/service';
 import { createClubInvite, listClubInvites, revokeClubInvite } from '../invites/service';
 import {
   joinClub,
@@ -344,6 +354,45 @@ const removeMemberRoute = createRoute({
   responses: { 204: { description: 'Done' }, 404: notFound, ...errorResponses },
 });
 
+const competitionsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/competitions',
+  tags: ['Clubs'],
+  summary: 'The club page’s competitions tab: published ones, the latest start first',
+  request: { params: slugParam, query: clubCompetitionsQuerySchema },
+  responses: {
+    200: json(competitionsPageSchema, 'A page of competitions'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const manageCompetitionsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/competitions/manage',
+  tags: ['Clubs'],
+  summary: 'Every competition of the club, drafts too (admins and owner)',
+  request: { params: slugParam },
+  responses: {
+    200: json(managedCompetitionsSchema, 'Competitions'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const createCompetitionRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/competitions',
+  tags: ['Clubs'],
+  summary: 'Start a competition draft with its title (admins and owner)',
+  request: { params: slugParam, ...body(createCompetitionSchema) },
+  responses: {
+    201: json(managedCompetitionSchema, 'The new draft'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
 export interface ClubRouteDeps {
   db: Db;
   storage: Storage;
@@ -378,6 +427,7 @@ export function createClubRoutes({
   router.post('/:slug/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/join-requests', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
   router.post('/:slug/posts', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
+  router.post('/:slug/competitions', rateLimit({ limit: 20, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
 
   /** The signed-in viewer on routes open to visitors. */
@@ -475,6 +525,26 @@ export function createClubRoutes({
           c.req.valid('param').slug,
           c.req.valid('json'),
         ),
+        201,
+      ),
+    )
+    .openapi(competitionsRoute, async (c) =>
+      c.json(
+        await listClubCompetitions(
+          db,
+          await viewer(c),
+          c.req.valid('param').slug,
+          c.req.valid('query'),
+        ),
+        200,
+      ),
+    )
+    .openapi(manageCompetitionsRoute, async (c) =>
+      c.json(await listManagedCompetitions(db, await viewer(c), c.req.valid('param').slug), 200),
+    )
+    .openapi(createCompetitionRoute, async (c) =>
+      c.json(
+        await createCompetition(db, c.get('actor'), c.req.valid('param').slug, c.req.valid('json')),
         201,
       ),
     )

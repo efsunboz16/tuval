@@ -242,12 +242,13 @@ Kurallar:
 ### 5.7 Magazin ve yarışmalar
 - **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
   - Okuma kuralı (`post.view`, Faz 5.1): yalnızca `published` + `publishedAt ≤ şimdi` + silinmemiş; editoryal (`clubId = null`) yalnızca `public`; kulüp paylaşımı kulüp `active` ise, `members` ayrıca aktif üye veya platform admini. Görülemeyen paylaşım 404. Taslak/zamanlanmış önizleme yönetim ekranlarından (6.5).
-  - `clubId` FK'sı `0007_clubs` ile geldi (6.1); `competitionId` FK'sı 6.7'de. Kulüp paylaşımı magazine ve ana sayfaya yalnızca kulüp listelenirken (`active` + `public` + silinmemiş) düşer; private kulübün paylaşımları `public` olsa da yalnızca üyelere ve platform adminine görünür. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
+  - `clubId` FK'sı `0007_clubs` ile geldi (6.1); `competitionId` FK'sı `0012_competitions` ile (6.7). Kulüp paylaşımı magazine ve ana sayfaya yalnızca kulüp listelenirken (`active` + `public` + silinmemiş) düşer; private kulübün paylaşımları `public` olsa da yalnızca üyelere ve platform adminine görünür. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
   - Kapak `POST_COVER_SIZE` (1600×1000, kırpılır; kapak, eser değil).
   - Eser gömme (5.5): Tiptap düğümü `{ type: 'artwork', attrs: { id } }`, `contentHtml`'de boş yer tutucu `<figure data-artwork="{id}"></figure>` (`packages/shared/src/post/embeds.ts`). `GET /posts/:slug` gömülen eserlerden **şu an public galeride olanları** `artworks` alanında döner; okuyucu yer tutucuyu eser + künyeyle değiştirir, gizlenmiş/silinmiş eser sessizce düşer. Yazı başına en fazla 24 eser.
-- **competitions**: `id`, `clubId FK`, `title`, `slug UQ`, `coverKey?`, `description jsonb`, `rules jsonb`, `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?`, `maxEntriesPerUser int` (default 1), `startsAt`, `submissionDeadline`, `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir; jüri katılamaz), `createdBy`
-  - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz.
-- **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"), `submittedAt` · `UQ(competitionId, artworkId)`
+- **competitions**: `id`, `clubId FK`, `title`, `slug UQ` (yayınlanana kadar başlığı izler), `coverKey?` (`competitions/{id}/{sha8}.webp`, `POST_COVER_SIZE`), `description jsonb` (düz metin paragrafları, ≤ 4000), `rules jsonb` (≤ 20 × 300), `prizes?`, `eligibility: 'club_members'|'all_users'`, `allowedMedia text[]?` (null = her teknik), `maxEntriesPerUser int` (default 1, ≤ 5), `startsAt?`, `submissionDeadline?` (taslakta boş olabilir, yayın ister), `resultsAt?`, `status: 'draft'|'published'|'judging'|'results_published'|'cancelled'`, `entriesVisibility: 'after_deadline'|'always'|'admins_only'`, `adminsCanEnter boolean` (default false), `judges uuid[]` (kulüp admin/owner'larından seçilir, ≤ 5; jüri katılamaz), `createdBy?`, `publishedAt?`, `deletedAt?` (yalnızca taslak silinir) · indeksler `(status, submissionDeadline)`, `(clubId, createdAt desc)`
+  - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz: `competitionPhase()` (`packages/shared/src/schemas/competition.ts`) → `draft | upcoming | open | judging | results | cancelled`; `judging` durumu dakikalık taramayla yazılır ama okuma ona güvenmez.
+- **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `shortlistedAt?` (jürinin kısa listesi), `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"; ≤ 60), `submittedAt` · `UQ(competitionId, artworkId)` · indeksler `(competitionId, status)`, `(userId)`, `(artworkId)`. Geri çekmek satırı `withdrawn` yapar; aynı eserle yeniden katılım satırı yeniden açar.
+  - Uygulama: `apps/api/src/modules/competitions/` (Faz 6.7), migration `0012_competitions` (`posts.competitionId` FK'sı da, `set null`).
 
 ### 5.8 Sistem
 - **notifications**: `id`, `userId`, `type` (`club.post_published`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`
@@ -260,7 +261,7 @@ Kurallar:
 - `artworks (status, visibility, publishedAt desc) where deletedAt is null` — genel galeri
 - `artworks (ownerId, position)` — portfolyo sırası
 - `posts (status, visibility, publishedAt desc)`, `posts (clubId, publishedAt desc)`; `posts (publishAt) where status = 'scheduled'` (zamanlanmış yayın taraması, 6.5)
-- `competitions (status, submissionDeadline)`
+- `competitions (status, submissionDeadline) where deletedAt is null`, `competitions (clubId, createdAt desc)`
 - `pg_trgm` GIN: `profiles.searchText` (`0006_search`), `artworks.searchText` (`0004`), `clubs.searchText` (`0007_clubs`)
 - `clubs (status, visibility, cityKey) where deletedAt is null` — kulüp dizini; `club_members (userId)` — kişinin kulüpleri (`/me`)
 - `artworks USING GIN (tags)`
@@ -383,20 +384,25 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 **Yarışmalar**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/competitions` | `?state=open|upcoming|past&clubId=` |
-| GET | `/competitions/:slug` | Detay |
-| POST | `/clubs/:slug/competitions` | Taslak |
-| PATCH | `/competitions/:id` | Düzenle (yayından sonra tarih/kurallar sınırlı değişir) |
-| POST | `/competitions/:id/publish` | Yayınla → otomatik `competition` paylaşımı |
-| POST | `/competitions/:id/entries` | `{ artworkId, statement }` |
+| GET | `/competitions` | `?state=open|upcoming|past&page=` (24'lük; yalnızca listelenen kulüpler; açık: en yakın son tarih önce, yaklaşan: en yakın açılış, geçmiş: en yeni son tarih) |
+| GET | `/competitions/:slug` | Detay: açıklama, kurallar, koşullar, jüri, katılım sayısı, duyuru/sonuç paylaşımının adresi, sonuçlananda kazananlar; `viewer`: `canEnter`, `blockedBy` (`sign_in`/`not_eligible`/`judge`/`admin`/`limit`), `manages`, kendi katılımları. Kulübü göremeyene ve taslağı yönetmeyene 404 |
+| GET | `/clubs/:slug/competitions` · `/clubs/:slug/competitions/manage` | Kulüp sayfası sekmesi (`?page=`, yayınlananlar) / yönetim listesi (taslaklar dahil, admin/owner) |
+| POST | `/clubs/:slug/competitions` | `{ title }` ile taslak (admin/owner; saatte 20) |
+| GET | `/competitions/:id/manage` | Sihirbaz ve jüri için (her durumda, `updatedAt` sürüm) |
+| PATCH / DELETE | `/competitions/:id` | Sihirbaz adımı (`expectedUpdatedAt` zorunlu, yoksa `CONFLICT`); yayından sonra koşullar, jüri ve açılmış başvurunun başlangıcı sabit, son tarih yalnızca ileri (`COMPETITION_LOCKED`); tarih sırası ve 1 yıl sınırı `COMPETITION_DATES_INVALID` / yalnızca taslak silinir |
+| POST | `/competitions/:id/publish` · `/cancel` | Yayınla (eksikse `COMPETITION_INCOMPLETE`) → aynı transaction'da otomatik `competition` paylaşımı / iptal (paylaşımları `archived`) |
+| POST | `/competitions/:id/media/upload-url` · `/media/complete` | Kapak (paylaşım kapağıyla aynı akış; duyuru paylaşımı aynı dosyayı gösterir) |
+| GET | `/competitions/:id/candidates` | Katılabilecek kendi eserlerim, `entered` bayrağıyla |
+| POST | `/competitions/:id/entries` | `{ artworkId, statement? }` (kendi, `ready`, `private` olmayan, izinli teknikte eser; `COMPETITION_ARTWORK_NOT_ELIGIBLE`, `COMPETITION_ENTRY_LIMIT`, `COMPETITION_CLOSED`); yarışma satırı kilitli; saatte 30 |
 | DELETE | `/competitions/:id/entries/:entryId` | Geri çek (son tarihe kadar) |
-| GET | `/competitions/:id/entries` | `entriesVisibility`'ye göre |
-| POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + bildirim |
+| PATCH | `/competitions/:id/entries/:entryId` | Jüri: `{ shortlisted?, disqualified?, rank?, award? }` (son tarihten sonra, sonuçtan önce; değilse `COMPETITION_NOT_JUDGING`) |
+| GET | `/competitions/:id/entries` | `?page=` (48'lik) `entriesVisibility`'ye göre (`always`: açılıştan, `after_deadline`: son tarihten sonra, `admins_only`: yalnızca yöneticiler; görünmüyorsa 403); jüri diskalifiyeleri ve kısa listeyi de görür |
+| POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + eserlerde rozet + bildirim (6.8'e kadar log) |
 
 **Diğer**
 | Method | Yol | Açıklama |
 |---|---|---|
-| GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, kulüp paylaşımları, yeni sanatçılar; açık yarışmalar 6.7'de) — 60 sn önbellek (§8.7) |
+| GET | `/home` | Ana sayfa toplu verisi (duvar + sayıları, manşet, magazin, açık yarışmalar, kulüp paylaşımları, yeni sanatçılar) — 60 sn önbellek (§8.7) |
 | GET | `/search?q=` | Arama özeti: her türden ilk sonuçlar + toplam (sekme sayıları, hızlı arama) |
 | GET | `/search/artists` · `/search/artworks` · `/search/clubs` | `?q=&cursor=&limit=` türün sayfalı sonuçları (5.6; tipli istemci için tür yolda). Sorgu `normalize` ile katlanır (≥ 2 karakter), `ILIKE` + `word_similarity` sırası; sanatçı: portfolyo yayında + aktif + **reşit değil**; eser: public galeri kuralı; kulüp: dizin kuralı (`active` + `public`) |
 | GET | `/notifications` · POST `/notifications/read` | Bildirimler |
@@ -508,6 +514,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - Son tarihten 24 saat önce katılımcılara ve (eligibility = club_members ise) katılmamış üyelere hatırlatma bildirimi.
 - Jüri ekranı: katılımları büyük görüntüleme, kısa liste işaretleme, sıra/ödül atama. Sonuç yayınlanınca `results` paylaşımı + kazanan eserlerde rozet + bildirim.
 - Halk oylaması Backlog'da (`judgingMode`).
+- **Uygulama (6.7):** Sihirbaz (`/kulupler/[slug]/yonetim/yarismalar/[id]?adim=bilgi|kurallar|kosullar|onizleme`) her adımı ayrı `PATCH` ile kaydeder; önizleme kayıtlı hâli gösterir, eksik varsa "Yayınla" kapalı. Yayın, duyuru paylaşımını (açıklama paragrafları + kurallar listesi, kapak aynı dosya) aynı transaction'da yazar; yarışma düzenlendikçe duyuru başlık/metin/kapakta onu izler. Son tarihte `competitions.sweep-deadlines` (her dakika) tek `UPDATE` ile `judging` yazar. Jüri ekranı (`…/[id]/juri`) kulübün admin/owner'larına açıktır (`judges` alanı gösterilir ve katılımı engeller): büyük görüntüleme diyaloğu (ok tuşlarıyla gezinme), kısa liste, diskalifiye, sıra + ödül (her biri ayrı kayıt), "Sonuçları yayınla" sıralı katılımları gönderir. Sonuç paylaşımı her kazanan için "**Ödül** — Ad Soyad, *Eser*" paragrafı ve eser gömmesinden oluşur (sabit metin yok; tür rozeti "Sonuçlar" der). Rozet: `GET /artworks/:id` → `awards` (sonuçlanmış yarışmalardaki sıralar), eser sayfasında künyenin altında. Katılımı süren eser silinemez (`ARTWORK_IN_COMPETITION`); gizlenen ya da sanatçısı askıya alınan eser listelerden düşer, satırı kalır. Katılım eşzamanlılık testi gerçek bağlantılarla (kişi başı 1'lik yarışmaya aynı anda iki katılım → biri `COMPETITION_ENTRY_LIMIT`).
 
 ### 8.7 Ana sayfa ve magazin sıralaması (v1: basit ve açıklanabilir)
 - **Duvar (hero):** son 30 günde `featuredAt` olan public eserlerden en fazla 8 + son public eserlerden 16; sanatçı başına en fazla 2; günlük tohumlu karıştırma (her gün farklı, gün içinde sabit).
@@ -515,10 +522,10 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
 - **Magazin listesi:** `pinnedUntil > now` olanlar önce, sonra `publishedAt desc`.
 - **Açık yarışmalar:** `submissionDeadline asc` (en yakın son tarih önce).
 - **Yeni sanatçılar:** son 14 günde ilk public eserini yayınlayan profiller.
-- **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. "Kulüplerden" (6.1): listelenen kulüplerin en yeni 3 public paylaşımı, manşette ve listede görünenler hariç. Açık yarışmalar alanı 6.7'de eklenir.
+- **Uygulama (Faz 5.2, `apps/api/src/modules/home/`):** seçim saf fonksiyon (`selection.ts`): önce seçki (en yeni seçim önce, en çok 8), sonra son eserler (en çok 16), sanatçı başına toplam 2; boşalan seçki yeri son eserlere verilmez. Karıştırma tohumu İstanbul saatiyle gün (`YYYY-MM-DD`, mulberry32). Aday: `ready` + `public` + silinmemiş + portfolyo yayında + hesap aktif. Yeni sanatçı = şu an public eserlerinin en eskisi son 14 günde; en çok 8 sanatçı, en yeni 2 eseri. Manşet = en son seçilen paylaşım, yoksa en yeni; liste manşet hariç 4 (sabitli önce). Yanıt herkese aynı: süreç içi tek kayıt, 60 sn veya gün değişince yenilenir, eşzamanlı istekler tek derlemeyi paylaşır, hatalı derleme tutulmaz; `Cache-Control: public, max-age=60`. "Kulüplerden" (6.1): listelenen kulüplerin en yeni 3 public paylaşımı, manşette ve listede görünenler hariç. Açık yarışmalar (6.7): listelenen kulüplerin başvurusu açık en çok 3 yarışması, en yakın son tarih önce.
 
 ### 8.8 Önbellek ve tazeleme
-- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler (`packages/shared/src/cache-tags.ts`) `artwork:{id}`, `profile:{username}`, `club:{slug}`, `home`, `gallery`, `posts`, `search`, `clubs`. Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5), arama (`apps/web/lib/search.ts`, `SEARCH_TAG`, 60 sn; Faz 5.6). `artwork:` ve `profile:` gönderilir ama henüz kullanılmaz: portfolyo ve eser sayfaları sahibine göre değiştiği için (çerez iletilir) önbelleksiz render edilir.
+- Veri önbelleği etiketli `fetch`: `next: { revalidate, tags }` ile istek başına render edilen sayfalarda API yanıtı paylaşılır; etiketler (`packages/shared/src/cache-tags.ts`) `artwork:{id}`, `profile:{username}`, `club:{slug}`, `home`, `gallery`, `posts`, `search`, `clubs`, `competitions` (6.7: `/yarismalar`, `apps/web/lib/competitions.ts`, 60 sn; yarışma sayfası izleyene göre değiştiği için önbelleksiz). Uygulananlar: ana sayfa (`apps/web/lib/home.ts`, `HOME_TAG`, 60 sn; Faz 5.3), Keşfet (`apps/web/lib/gallery.ts`, `GALLERY_TAG`, 60 sn; Faz 5.4), magazin (`apps/web/lib/magazine.ts`, `POSTS_TAG`, 60 sn; Faz 5.5), arama (`apps/web/lib/search.ts`, `SEARCH_TAG`, 60 sn; Faz 5.6). `artwork:` ve `profile:` gönderilir ama henüz kullanılmaz: portfolyo ve eser sayfaları sahibine göre değiştiği için (çerez iletilir) önbelleksiz render edilir.
 - **Cache Components (`cacheComponents`) kapalı (5.3 kararı).** Açıkken statik kabuk önce gönderildiği için istek anındaki `notFound()` 404 yerine `200 + noindex` döner (bilinmeyen/gizli portfolyo ve eserler) ve önceki sayfa `<Activity>` ile DOM'da gizli kalır (`:root:has([data-page-wall])` duvar renkleri sızar). Yeniden açılacaksa önce bu iki konu çözülmeli (404 için `proxy.ts` kontrolü).
 - **Tazeleme (Faz 5.7).** Servisler bir içerik olayı bildirir (`apps/api/src/lib/revalidate.ts`, `Revalidator`); olay etikete çevrilir, aynı turdaki etiketler birleştirilip web'in `POST /internal/revalidate` ucuna `Authorization: Bearer REVALIDATE_SECRET` ile gönderilir (3 sn zaman aşımı; hata yalnızca `warn` log'u, isteği bozmaz; `WEB_REVALIDATE_URL`/`REVALIDATE_SECRET` boşsa gönderilmez ve sayfalar 60 sn'de kendiliğinden yenilenir). Uç `/api` altında değil, çünkü `/api/*` API'ye yönlendirilir; anahtar tanımlı değilse 404, yanlışsa 401, bilinmeyen etiket 400. Web `revalidateTag(tag, { expire: 0 })` kullanır: gizlenen bir eser bir ziyaret daha görünmesin diye eski veri sunulmaz.
 
@@ -529,6 +536,7 @@ draft ──publish──► published ──(submissionDeadline geçti)──�
   | `artist` | ad/unvan, avatar/kapak, kullanıcı adı (eski + yeni), karşılama adımı, silme isteği/iptali | `profile:{u…}`, `home`, `gallery`, `search`, `posts` |
   | `club` | oluşturma (listeleniyorsa), ayarlar, silme, sahiplik devri, ayrılma; kulüp galerisine ekleme/çıkarma ve galerideki bir eserin değişmesi (yalnızca `club:{slug}`) | `club:{slug}`; kulüp önce ya da sonra listeleniyorsa + `clubs`, `search`, `posts`, `home` |
   | `post` | yayınlama (şimdi ya da zamanlanmış iş), yayındayken kayıt/kapak/sabitleme, geri alma, silme (taslaklar olay üretmez) | `club:{slug}`; önce ya da sonra magazindeyse (yayında + `public` + kulüp listeleniyor) + `posts`, `home` |
+  | `competition` | yayınlama, yayındayken düzenleme/kapak, son tarihin geçmesi (tarama), iptal, sonuçlar | `club:{slug}`; kulüp listeleniyorsa + `competitions`, `home` (sonuçlarda kazanan eserler için ayrıca `artwork` olayı) |
 
   Beğeniler etiket tetiklemez (sık; "beğenilen" sırası 60 sn'de tazelenir). `home` etiketi API'nin kendi süreç içi ana sayfa önbelleğini de boşaltır; worker ayrı süreçteyse (`WORKER_INLINE=false`) o önbellek 60 sn'de kendiliğinden yenilenir. Seed web'i bilgilendirmez.
 

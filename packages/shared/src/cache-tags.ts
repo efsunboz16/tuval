@@ -13,6 +13,8 @@ export const CACHE_TAG = {
   search: 'search',
   /** The club directory (ROADMAP 6.1). */
   clubs: 'clubs',
+  /** /yarismalar and competition pages (ROADMAP 6.7). */
+  competitions: 'competitions',
 } as const;
 
 export const artworkCacheTag = (id: string) => `artwork:${id}`;

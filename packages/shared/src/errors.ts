@@ -55,6 +55,22 @@ export const ERROR_STATUS = {
   POST_SCHEDULE_INVALID: 400,
   /** The post's content is not one the editor makes (unknown nodes, unsafe links, too long). */
   POST_CONTENT_INVALID: 400,
+  /** A competition goes out with its dates and what entrants need (ROADMAP 6.7). */
+  COMPETITION_INCOMPLETE: 400,
+  /** Entries open before the deadline, results come after it, all within a year. */
+  COMPETITION_DATES_INVALID: 400,
+  /** Published: entry conditions are fixed and the deadline only moves later; finished: nothing changes. */
+  COMPETITION_LOCKED: 409,
+  /** Entries are taken (and withdrawn) only while the competition is open. */
+  COMPETITION_CLOSED: 409,
+  /** The person has as many entries as the competition allows. */
+  COMPETITION_ENTRY_LIMIT: 409,
+  /** Only one's own finished, shown work, in an allowed technique, not entered already. */
+  COMPETITION_ARTWORK_NOT_ELIGIBLE: 400,
+  /** Judging and results wait for the deadline; finished competitions are not judged again. */
+  COMPETITION_NOT_JUDGING: 409,
+  /** A work entered in a running competition cannot be deleted; withdraw it first. */
+  ARTWORK_IN_COMPETITION: 409,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

@@ -50,8 +50,16 @@ describe('tagsFor', () => {
       'posts',
       'home',
     ]);
-    expect(tagsFor({ type: 'post', clubSlug: null, inMagazine: true })).toEqual([
-      'posts',
+    expect(tagsFor({ type: 'post', clubSlug: null, inMagazine: true })).toEqual(['posts', 'home']);
+  });
+
+  it('maps a competition to its club’s page, and to the lists while the club is listed', () => {
+    expect(tagsFor({ type: 'competition', clubSlug: 'resim-k3f9', listed: false })).toEqual([
+      'club:resim-k3f9',
+    ]);
+    expect(tagsFor({ type: 'competition', clubSlug: 'resim-k3f9', listed: true })).toEqual([
+      'club:resim-k3f9',
+      'competitions',
       'home',
     ]);
   });

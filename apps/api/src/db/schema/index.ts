@@ -4,4 +4,5 @@ export * from './profiles';
 export * from './artworks';
 export * from './posts';
 export * from './clubs';
+export * from './competitions';
 export * from './audit';

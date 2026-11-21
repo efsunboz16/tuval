@@ -12,14 +12,15 @@ import {
   clubPostsManagePath,
   clubSettingsPath,
 } from '@/lib/club-paths';
+import { clubCompetitionsManagePath } from '@/lib/competition-paths';
 import { canManageClub, canWriteClubPosts, loadClub, loadJoinRequests } from '@/lib/clubs';
 import { WELCOME_PATH } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
 
 /**
  * A club's management (DESIGN.md §5.3): its sections beside the content, plain, no
- * decoration: "Paylaşımlar" (6.5), "Üyeler" (6.4, with the waiting requests counted),
- * "Davetler" (6.3) and "Ayarlar"; competitions (6.7) join them. Editors see the posts
+ * decoration: "Paylaşımlar" (6.5), "Yarışmalar" (6.7), "Üyeler" (6.4, with the waiting
+ * requests counted), "Davetler" (6.3) and "Ayarlar". Editors see the posts
  * only; admins and the owner everything. Anyone else gets a 404 here, and the API
  * refuses their writes regardless.
  */
@@ -41,6 +42,11 @@ export default async function ClubManageLayout({
   const sections = admin
     ? [
         posts,
+        {
+          href: clubCompetitionsManagePath(club.slug),
+          label: t('manage.nav.competitions'),
+          count: 0,
+        },
         { href: clubMembersManagePath(club.slug), label: t('manage.nav.members'), count: pending },
         { href: clubInvitesPath(club.slug), label: t('manage.nav.invites'), count: 0 },
         { href: clubSettingsPath(club.slug), label: t('manage.nav.settings'), count: 0 },
@@ -49,7 +55,8 @@ export default async function ClubManageLayout({
 
   return (
     <div className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)] content-start gap-8 px-(--page-margin) py-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-10">
-      <div className="grid content-start gap-4">
+      {/* minmax(0,1fr): the section menu scrolls sideways on phones instead of widening the page. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-4">
         <Link
           href={clubPath(club.slug)}
           className="inline-flex items-center gap-2 type-label-info text-muted-foreground hover:text-foreground"

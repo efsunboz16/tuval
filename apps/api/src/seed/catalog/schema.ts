@@ -1,5 +1,6 @@
 import {
   CLUB_ROLES,
+  COMPETITION_STATUSES,
   HANGINGS,
   LABEL_STYLES,
   MEDIUMS,
@@ -130,14 +131,6 @@ export const seedPostSchema = z.object({
 });
 export type SeedPost = z.infer<typeof seedPostSchema>;
 export type SeedPostBlock = SeedPost['body'][number];
-
-export const COMPETITION_STATUSES = [
-  'draft',
-  'published',
-  'judging',
-  'results_published',
-  'cancelled',
-] as const;
 
 export const seedCompetitionSchema = z.object({
   key: z.string().regex(/^[a-z0-9-]+$/),

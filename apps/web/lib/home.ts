@@ -18,5 +18,9 @@ export async function loadHome(): Promise<Home> {
     init: { next: { revalidate: HOME_REVALIDATE_SECONDS, tags: [HOME_TAG] } },
   });
   if (!res.ok) throw new Error(`GET /home failed with ${res.status}`);
-  return res.json();
+  // A response cached before open competitions existed (ROADMAP 6.7) lacks the field for
+  // up to a minute after a deploy; the page shows the section once the cache renews.
+  const home: Omit<Home, 'openCompetitions'> & Partial<Pick<Home, 'openCompetitions'>> =
+    await res.json();
+  return { ...home, openCompetitions: home.openCompetitions ?? [] };
 }

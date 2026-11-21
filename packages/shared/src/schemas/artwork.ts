@@ -249,6 +249,15 @@ export const artworkDraftTicketSchema = z.object({
 export type ArtworkDraftTicket = z.infer<typeof artworkDraftTicketSchema>;
 
 /** GET /artworks/:id for visitors: the summary plus the detail page fields. */
+/** A placing in a competition, as a badge on the work's page (ROADMAP 6.7). */
+export const artworkAwardSchema = z.object({
+  competitionSlug: z.string(),
+  competitionTitle: z.string(),
+  award: z.string(),
+  rank: z.number().int(),
+});
+export type ArtworkAward = z.infer<typeof artworkAwardSchema>;
+
 export const artworkDetailSchema = artworkSummarySchema.extend({
   description: z.string().nullable(),
   tags: z.array(z.string()),
@@ -262,6 +271,8 @@ export const artworkDetailSchema = artworkSummarySchema.extend({
   ogImageUrl: z.url().nullable(),
   /** Ask search engines not to index the page: the artist is a minor or not published. */
   noindex: z.boolean(),
+  /** Placings in competitions whose results are out, best first. */
+  awards: z.array(artworkAwardSchema),
 });
 export type ArtworkDetail = z.infer<typeof artworkDetailSchema>;
 

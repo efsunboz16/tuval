@@ -4,6 +4,7 @@ import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-cor
 
 import { user } from './auth';
 import { clubs } from './clubs';
+import { competitions } from './competitions';
 import { createdAt, id, updatedAt } from './columns';
 
 /** Tiptap's JSON document, as the editor saves it (ROADMAP 6.5). */
@@ -39,8 +40,8 @@ export const posts = pgTable(
     eventStartsAt: timestamp({ withTimezone: true }),
     eventEndsAt: timestamp({ withTimezone: true }),
     eventLocation: text(),
-    /** The competition a `competition` or `results` post presents; its foreign key arrives in ROADMAP 6.7. */
-    competitionId: uuid(),
+    /** The competition a `competition` or `results` post presents (ROADMAP 6.7). */
+    competitionId: uuid().references(() => competitions.id, { onDelete: 'set null' }),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

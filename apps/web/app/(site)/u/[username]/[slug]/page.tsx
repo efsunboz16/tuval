@@ -14,6 +14,7 @@ import { WallSurface } from '@/components/shell/wall-surface';
 import { Badge } from '@/components/ui/badge';
 import { loadArtwork } from '@/lib/artwork';
 import { getArtworkText } from '@/lib/artwork-text';
+import { competitionPath } from '@/lib/competition-paths';
 import { tagHref } from '@/lib/explore';
 import { artworkPath, portfolioPath, signInPathFor } from '@/lib/paths';
 import { loadPortfolioArtworks } from '@/lib/portfolio';
@@ -83,6 +84,7 @@ export default async function ArtworkPage(props: Params) {
     permanentRedirect(path);
   }
 
+  const tCompetitions = await getTranslations('competitions');
   const t = await getTranslations('artworkPage');
   const text = await getArtworkText();
   const session = await getSession();
@@ -149,7 +151,25 @@ export default async function ArtworkPage(props: Params) {
 
           <div className="grid content-start gap-8 lg:sticky lg:top-24">
             <h1 className="sr-only">{`${artwork.title}, ${artist}`}</h1>
-            <WallLabel artwork={artwork} variant="kunye" linkArtist />
+            <WallLabel
+              artwork={artwork}
+              variant="kunye"
+              linkArtist
+              badges={
+                artwork.awards.length > 0
+                  ? artwork.awards.map((award) => (
+                      <Badge key={award.competitionSlug} variant="strong" asChild>
+                        <Link href={competitionPath(award.competitionSlug)}>
+                          {tCompetitions('award', {
+                            competition: award.competitionTitle,
+                            award: award.award,
+                          })}
+                        </Link>
+                      </Badge>
+                    ))
+                  : undefined
+              }
+            />
             {artwork.description ? (
               <section className="grid gap-2">
                 <h2 className="type-label text-muted-foreground">{t('description')}</h2>

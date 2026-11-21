@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 /**
  * Every storage key the platform writes, in one place (ARCHITECTURE.md §8.3).
  *
- * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover|post-cover|post-image}/{uuid}
+ * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover|post-cover|post-image|competition-cover}/{uuid}
  *            single-use, deleted after complete
  *          originals/{userId}/{artworkId}/{sha8}.jpg
  *          raw/{artworkId}/frame-{n}.jpg
@@ -12,6 +12,7 @@ import { createHash, randomUUID } from 'node:crypto';
  *          covers/{userId}/{sha8}.webp
  *          clubs/{clubId}/{logo|cover}-{sha8}.webp
  *          posts/{postId}/{sha8}.webp
+ *          competitions/{competitionId}/{sha8}.webp
  *
  * Everything that is served is content-addressed (sha8), so it can be cached forever.
  */
@@ -24,6 +25,7 @@ export const UPLOAD_PURPOSES = [
   'club-cover',
   'post-cover',
   'post-image',
+  'competition-cover',
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -127,4 +129,9 @@ export function postImagePrefix(postId: string): string {
 
 export function postImageKey(postId: string, contentHash: string): string {
   return `posts/${id(postId)}/${hash(contentHash)}.webp`;
+}
+
+/** A competition's cover; its announcement post shows the same file. */
+export function competitionCoverKey(competitionId: string, contentHash: string): string {
+  return `competitions/${id(competitionId)}/${hash(contentHash)}.webp`;
 }

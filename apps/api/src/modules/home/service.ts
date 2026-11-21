@@ -1,9 +1,10 @@
-import type { Home, NewArtist } from '@tuval/shared';
+import { HOME_OPEN_COMPETITIONS, type Home, type NewArtist } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
 import type { Storage } from '../../lib/storage';
 import type { PublicWork } from '../artworks/public-works';
 import { toSummaries } from '../artworks/service';
+import { listOpenCompetitions } from '../competitions/service';
 import { getMagazineFront } from '../posts/service';
 import { listFeaturedWorks, listNewArtists, listRecentWorks } from './repository';
 import {
@@ -49,6 +50,7 @@ export async function buildHome(db: Db, storage: Storage, now: Date): Promise<Ho
     perArtist: WALL_PER_ARTIST_MAX,
   });
   const front = await getMagazineFront(db, now);
+  const openCompetitions = await listOpenCompetitions(db, HOME_OPEN_COMPETITIONS, now);
 
   const candidate = (work: PublicWork) => ({
     ...work,
@@ -80,6 +82,7 @@ export async function buildHome(db: Db, storage: Storage, now: Date): Promise<Ho
     headline: front.headline,
     magazine: front.magazine,
     clubPosts: front.clubPosts,
+    openCompetitions,
     newArtists,
   };
 }

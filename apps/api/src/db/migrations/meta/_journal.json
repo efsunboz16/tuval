@@ -85,6 +85,13 @@
       "when": 1795204178794,
       "tag": "0011_club_artworks",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795207174124,
+      "tag": "0012_competitions",
+      "breakpoints": true
     }
   ]
 }

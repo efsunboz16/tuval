@@ -14,6 +14,7 @@ import { requireTrustedOrigin, type GetSession } from './lib/session';
 import type { Storage } from './lib/storage';
 import { createArtworkRoutes, createMeArtworkRoutes } from './modules/artworks/route';
 import { createClubRoutes } from './modules/clubs/route';
+import { createCompetitionRoutes } from './modules/competitions/route';
 import type { ClubSettings } from './modules/clubs/service';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
@@ -113,6 +114,10 @@ export function createApp({
     )
     .route('/api/v1/invites', createInviteRoutes({ db, getSession, revalidator }))
     .route('/api/v1/posts', createPostRoutes({ db, getSession, storage, jobs, revalidator }))
+    .route(
+      '/api/v1/competitions',
+      createCompetitionRoutes({ db, getSession, storage, revalidator }),
+    )
     .route('/api/v1/home', createHomeRoutes({ db, storage, cache: home }))
     .route('/api/v1/search', createSearchRoutes({ db, storage }));
 }

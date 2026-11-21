@@ -65,8 +65,13 @@ async function postFor(db: Db, actor: Actor | null, postId: string, action: Club
 }
 
 /** For the editor's own calls (uploads): the post, its club and its writer. */
-export function postForWriting(db: Db, actor: Actor | null, postId: string) {
-  return postFor(db, actor, postId, 'club.post.draft');
+export async function postForWriting(db: Db, actor: Actor | null, postId: string) {
+  const found = await postFor(db, actor, postId, 'club.post.draft');
+  // `competition` and `results` posts take their cover from their competition (ROADMAP 6.7).
+  if (found.post.type === 'competition' || found.post.type === 'results') {
+    throw new AppError('FORBIDDEN', 'This post is written by its competition');
+  }
+  return found;
 }
 
 /** In the magazine: out, public, from a listed club. */
@@ -87,7 +92,8 @@ function notifyIfOut(revalidator: Revalidator, before: Post, after: Post, club: 
 /** Only this post's own uploads may be shown in its text. */
 function ownImage(postId: string) {
   const prefix = publicAssetUrl(postImagePrefix(postId)) ?? '';
-  return (src: string) => src.startsWith(prefix) && /^[0-9a-f]{8}\.webp$/.test(src.slice(prefix.length));
+  return (src: string) =>
+    src.startsWith(prefix) && /^[0-9a-f]{8}\.webp$/.test(src.slice(prefix.length));
 }
 
 function toManagedSummary({ post, author }: PostForViewing, now: Date): ManagedPostSummary {
@@ -100,8 +106,7 @@ function toManagedSummary({ post, author }: PostForViewing, now: Date): ManagedP
     visibility: post.visibility,
     publishAt: post.status === 'scheduled' ? (post.publishAt?.toISOString() ?? null) : null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
-    pinnedUntil:
-      post.pinnedUntil && post.pinnedUntil > now ? post.pinnedUntil.toISOString() : null,
+    pinnedUntil: post.pinnedUntil && post.pinnedUntil > now ? post.pinnedUntil.toISOString() : null,
     updatedAt: post.updatedAt.toISOString(),
     author,
   };

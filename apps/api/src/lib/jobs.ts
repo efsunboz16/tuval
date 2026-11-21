@@ -17,6 +17,8 @@ export interface JobPayloads {
   'post.publish': { postId: string };
   /** Every minute: scheduled posts whose time has passed, in case a `post.publish` was lost. */
   'posts.sweep-scheduled': Record<string, never>;
+  /** Every minute: published competitions past their deadline go to judging (ROADMAP 6.7). */
+  'competitions.sweep-deadlines': Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -28,6 +30,7 @@ export const JOB_NAMES = [
   'cleanup.orphan-uploads',
   'post.publish',
   'posts.sweep-scheduled',
+  'competitions.sweep-deadlines',
 ] as const satisfies readonly JobName[];
 
 /**

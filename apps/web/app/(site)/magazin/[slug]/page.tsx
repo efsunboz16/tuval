@@ -9,6 +9,8 @@ import { PostByline } from '@/components/magazine/post-byline';
 import { ShareButton } from '@/components/share-button';
 import { SmoothScroll } from '@/components/shell/smooth-scroll';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { competitionPath } from '@/lib/competition-paths';
 import { loadPost } from '@/lib/magazine';
 import { MAGAZINE_PATH, postPath } from '@/lib/paths';
 import { postJsonLd, serializeJsonLd } from '@/lib/structured-data';
@@ -100,7 +102,14 @@ export default async function PostPage(props: Props) {
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-4 border-y border-cetvel py-4">
             <PostByline post={post} />
-            <ShareButton title={post.title} />
+            <div className="flex flex-wrap items-center gap-2">
+              {post.competitionSlug ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={competitionPath(post.competitionSlug)}>{t('competition')}</Link>
+                </Button>
+              ) : null}
+              <ShareButton title={post.title} />
+            </div>
           </div>
         </header>
 

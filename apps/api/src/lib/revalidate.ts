@@ -37,7 +37,13 @@ export type ContentEvent =
    * is in the magazine before or after the change (public, from a listed club or the
    * platform), so the magazine and the home page change too. Drafts make no event.
    */
-  | { type: 'post'; clubSlug: string | null; inMagazine: boolean };
+  | { type: 'post'; clubSlug: string | null; inMagazine: boolean }
+  /**
+   * A competition went out, changed, closed, was cancelled or got its results (ROADMAP
+   * 6.7). `listed`: its club is in the directory, so /yarismalar and the home page's open
+   * competitions change too.
+   */
+  | { type: 'competition'; clubSlug: string; listed: boolean };
 
 /** Where public works and artists' names appear. */
 const PUBLIC_LISTS = [CACHE_TAG.home, CACHE_TAG.gallery, CACHE_TAG.search, CACHE_TAG.posts];
@@ -66,6 +72,11 @@ export function tagsFor(event: ContentEvent): string[] {
       return [
         ...(event.clubSlug ? [clubCacheTag(event.clubSlug)] : []),
         ...(event.inMagazine ? [CACHE_TAG.posts, CACHE_TAG.home] : []),
+      ];
+    case 'competition':
+      return [
+        clubCacheTag(event.clubSlug),
+        ...(event.listed ? [CACHE_TAG.competitions, CACHE_TAG.home] : []),
       ];
   }
 }
