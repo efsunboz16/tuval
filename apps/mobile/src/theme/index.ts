@@ -8,6 +8,10 @@ import type { TextStyle } from 'react-native';
 export const colors = tokens.colors;
 export const spacing = tokens.spacing;
 export const radius = tokens.radius;
+/** Field boundary (3:1 on light surfaces) and the full-strength rule. */
+export const lines = { input: tokens.lines.light.input, cetvel: tokens.lines.light.cetvel };
+/** Thumb-friendly control height (DESIGN.md §5.4: touch targets ≥ 44 pt). */
+export const CONTROL_HEIGHT = 48;
 
 type RoleName = keyof typeof tokens.type;
 

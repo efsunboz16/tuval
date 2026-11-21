@@ -1,22 +1,35 @@
 import type { AppType } from '@tuval/api';
-import Constants from 'expo-constants';
 import { hc } from 'hono/client';
 
-/**
- * Where the API is. EXPO_PUBLIC_API_URL wins (set it in apps/mobile/.env). Without it, a
- * development build asks the computer that serves the bundle: the dev server's LAN
- * address (`hostUri`, such as 192.168.1.20:8081) with the API's port, so a phone on the
- * same Wi-Fi finds it with no setup.
- */
-export function apiBaseUrl(): string {
-  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (configured) return configured.replace(/\/$/, '');
-  const host = Constants.expoConfig?.hostUri?.split(':')[0];
-  return `http://${host ?? 'localhost'}:4000`;
-}
+import { authClient } from './auth';
+import { apiBaseUrl } from './config';
+
+export { apiBaseUrl } from './config';
 
 /**
  * Typed API client (CLAUDE.md, mobile rules): paths, inputs and responses come from the
- * API's route types, the same client the web uses.
+ * API's route types, the same client the web uses. Each request carries the session
+ * cookie from the secure store; `credentials: 'omit'` keeps the platform's own cookie jar
+ * out of it, so the stored cookie is the only one sent.
  */
-export const api = hc<AppType>(apiBaseUrl()).api.v1;
+export const api = hc<AppType>(apiBaseUrl(), {
+  headers: async (): Promise<Record<string, string>> => {
+    const cookie = await authClient.getCookie();
+    return cookie ? { cookie } : {};
+  },
+  init: { credentials: 'omit' },
+}).api.v1;
+
+/** The error code of a failed API response, or null when the body is not our error format. */
+export async function errorCodeOf(res: { json(): Promise<unknown> }): Promise<string | null> {
+  try {
+    const body = await res.json();
+    if (typeof body === 'object' && body !== null && 'error' in body) {
+      const { error } = body as { error: { code?: unknown } };
+      return typeof error.code === 'string' ? error.code : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -7,40 +7,51 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "build:android:dev": "eas build --profile development --platform android",
-    "doctor": "expo-doctor",
+    "doctor": "npx expo-doctor@latest",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node scripts/typed-routes.mjs && tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@better-auth/expo": "^1.7.25",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
     "@expo-google-fonts/newsreader": "^0.4.1",
     "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
+    "@hookform/resolvers": "^7.0.6",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@tuval/shared": "workspace:*",
     "@tuval/tokens": "workspace:*",
+    "better-auth": "^1.7.25",
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.21",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
+    "expo-network": "~58.0.5",
     "expo-router": "~58.0.32",
+    "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
     "hono": "^4.13.18",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-hook-form": "^7.92.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tuval/api": "workspace:*",
     "@tuval/config": "workspace:*",
     "@types/react": "~19.3.0",
     "eslint": "^10.15.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
   }
 }

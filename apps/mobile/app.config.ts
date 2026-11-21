@@ -20,6 +20,13 @@ const ANDROID_PACKAGE = process.env.ANDROID_APP_PACKAGE?.trim() || 'app.tuval.de
 /** The EAS project and the Expo account that owns it (`eas init`, README). */
 const EAS_PROJECT = { id: '312a83b9-bbfa-4102-8e31-ddf390e65ed9', owner: 'devrim16' };
 
+/**
+ * Google's iOS URL scheme (the iOS client id reversed). Android needs no plugin options:
+ * the package name and signing key are registered with Google instead (README). The
+ * plugin is added only once there is an iOS client, because it refuses to run without one.
+ */
+const GOOGLE_IOS_URL_SCHEME = process.env.GOOGLE_IOS_URL_SCHEME?.trim();
+
 /** One family per token family (FONT_FAMILIES.*.mobile), each face picked by weight. */
 const family = (
   fontFamily: string,
@@ -99,6 +106,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-system-ui',
+    'expo-secure-store',
+    'expo-web-browser',
+    ...(GOOGLE_IOS_URL_SCHEME
+      ? [
+          [
+            '@react-native-google-signin/google-signin',
+            { iosUrlScheme: GOOGLE_IOS_URL_SCHEME },
+          ] as [string, { iosUrlScheme: string }],
+        ]
+      : []),
   ],
   owner: EAS_PROJECT.owner,
   extra: { eas: { projectId: EAS_PROJECT.id } },

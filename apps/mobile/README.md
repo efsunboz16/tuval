@@ -38,6 +38,22 @@ Komutları `pnpm --filter` ile çalıştır. Doğrudan `npx expo …` çalışt�
 
 Uygulama API'yi geliştirme sunucusunun LAN adresinden bulur (`<bilgisayarın IP'si>:4000`). Başka bir adres gerekiyorsa `apps/mobile/.env` içine `EXPO_PUBLIC_API_URL=http://192.168.x.x:4000` yaz.
 
+### 4. Giriş ve Google
+
+Uygulama açılınca kayıtlı oturumu güvenli depodan (`expo-secure-store`) okur; oturum yoksa karşılama ekranı açılır. Giriş yapan biri hoş geldin adımını bitirmeden başka ekrana geçemez (API de izin vermez).
+
+**E-posta ile kayıt (geliştirmede):** doğrulama e-postası Mailpit'e düşer (`http://localhost:8025`). Bağlantıyı bilgisayarda aç; hesap doğrulanır, tarayıcının ardından açmaya çalıştığı `tuval://` adresi bilgisayarda bir şey yapmaz. Sonra telefonda **Giriş yap**. Üretimde bağlantı telefonda açılır ve uygulamanın giriş ekranına döner.
+
+**Google ile giriş** native hesap seçiciyle çalışır: telefon Google'dan bir ID token alır, API onu doğrular. Tarayıcı yönlendirmesi olmadığı için LAN'daki development build'de de çalışır. Bir kerelik kurulum:
+
+1. `apps/mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web istemci kimliği>` yaz (kökteki `.env`'deki `GOOGLE_CLIENT_ID_WEB` ile aynı; gizli değil).
+2. Uygulamanın imza anahtarının SHA-1 parmak izini al: expo.dev → proje → **Credentials** → Android → `app.tuval.dev` → Keystore satırındaki **SHA-1**. Ya da `npx eas-cli@latest credentials -p android`.
+3. Google Cloud Console → web istemcisinin olduğu projede → **APIs & Services → Credentials → Create credentials → OAuth client ID** → tür **Android** → paket adı `app.tuval.dev`, SHA-1 yukarıdaki. Kaydet. Bu istemcinin kimliği uygulamaya yazılmaz; Google, paket adı ve imzayla eşleştirir.
+4. İstersen bu Android istemci kimliğini kökteki `.env`'de `GOOGLE_CLIENT_ID_ANDROID`'e yaz (API ileride doğrudan Android'e verilen token'ları da kabul eder).
+5. Metro'yu yeniden başlat (`.env` değişince gerekir).
+
+Android istemcisi yoksa ya da SHA-1 tutmuyorsa Google butonu "ayarlanmamış" der; e-posta/şifre ondan bağımsız çalışır.
+
 ### Sorun giderme
 
 - **"API'ye ulaşılamadı":** Bilgisayarda `curl http://<IP>:4000/api/v1/health` çalışıyor mu? Windows Güvenlik Duvarı'nda Node.js'e gelen bağlantı izni var mı? Okul veya kurum ağları cihazların birbirini görmesini engelleyebilir; o zaman telefonun hotspot'una bağlan.
@@ -50,4 +66,4 @@ Uygulama API'yi geliştirme sunucusunun LAN adresinden bulur (`<bilgisayarın IP
 | `pnpm --filter @tuval/mobile start`              | Metro geliştirme sunucusu (development build için)           |
 | `pnpm --filter @tuval/mobile build:android:dev`  | EAS'ta Android development build (APK)                       |
 | `pnpm --filter @tuval/mobile doctor`             | Expo bağımlılık ve yapılandırma kontrolü                     |
-| `pnpm --filter @tuval/mobile typecheck` / `lint` | Kökteki `pnpm typecheck` / `pnpm lint` de bunları çalıştırır |
+| `pnpm --filter @tuval/mobile typecheck` / `lint` / `test` | Kökteki `pnpm typecheck` / `lint` / `test` de bunları çalıştırır; typecheck önce rota tiplerini üretir |

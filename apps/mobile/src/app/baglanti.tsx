@@ -1,20 +1,19 @@
-import { BRAND } from '@tuval/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
+import { Screen } from '@/components/screen';
 import { t, type MessageKey } from '@/i18n';
 import { api, apiBaseUrl } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { colors, radius, spacing, type } from '@/theme';
 
 type Health = 'checking' | 'ok' | 'dbDown' | 'unreachable';
 
-/** Asks the API's /health, as the scaffold's acceptance (ROADMAP 8.1) wants. */
 async function checkHealth(): Promise<Health> {
   try {
     const res = await api.health.$get();
-    if (res.status === 200) return 'ok';
-    return 'dbDown';
+    return res.status === 200 ? 'ok' : 'dbDown';
   } catch {
     return 'unreachable';
   }
@@ -27,25 +26,51 @@ const MESSAGE: Record<Health, MessageKey> = {
   unreachable: 'connection.unreachable',
 };
 
-/** Placeholder home until the tabs (ROADMAP 8.3): the brand and whether the API answers. */
+const DOT: Record<Health, string> = {
+  checking: colors.gesso,
+  ok: colors.krom,
+  dbDown: colors.okr,
+  unreachable: colors.alizarin,
+};
+
+/**
+ * Signed in, but the account could not be read (offline or the API is down) and this
+ * phone has not seen the welcome step done: say so, show the API's state, retry.
+ */
 export default function ConnectionScreen() {
+  const { reload, signOut } = useSession();
   const [health, setHealth] = useState<Health>('checking');
 
   const check = useCallback(() => {
     setHealth('checking');
     void checkHealth().then(setHealth);
   }, []);
-
   useEffect(check, [check]);
 
   return (
-    <SafeAreaView style={styles.page}>
+    <Screen
+      footer={
+        <>
+          <Button
+            disabled={health === 'checking'}
+            onPress={() => {
+              check();
+              reload();
+            }}
+          >
+            {t('connection.retry')}
+          </Button>
+          <Button variant="outline" onPress={() => void signOut()}>
+            {t('connection.signOut')}
+          </Button>
+        </>
+      }
+    >
       <View style={styles.body}>
-        <Text style={styles.brand} accessibilityRole="header">
-          {BRAND.name}
+        <Text style={styles.title} accessibilityRole="header">
+          {t('connection.title')}
         </Text>
         <Text style={styles.lead}>{t('connection.lead')}</Text>
-
         <View style={styles.card}>
           <Text style={styles.meta}>{t('connection.apiLabel')}</Text>
           <Text style={styles.address} selectable>
@@ -60,39 +85,13 @@ export default function ConnectionScreen() {
           </View>
         </View>
       </View>
-
-      {/* The action sits in the thumb zone (DESIGN.md §5.4). */}
-      <Pressable
-        accessibilityRole="button"
-        disabled={health === 'checking'}
-        onPress={check}
-        style={({ pressed }) => [
-          styles.button,
-          (pressed || health === 'checking') && styles.buttonDim,
-        ]}
-      >
-        <Text style={styles.buttonText}>{t('connection.retry')}</Text>
-      </Pressable>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-const DOT: Record<Health, string> = {
-  checking: colors.gesso,
-  ok: colors.krom,
-  dbDown: colors.okr,
-  unreachable: colors.alizarin,
-};
-
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: colors.titanyum,
-    paddingHorizontal: spacing[3],
-    paddingBottom: spacing[3],
-  },
-  body: { flex: 1, justifyContent: 'center', gap: spacing[4] },
-  brand: { ...type('display'), color: colors.payne },
+  body: { flex: 1, justifyContent: 'center', gap: spacing[3] },
+  title: { ...type('h2'), color: colors.payne },
   lead: { ...type('body'), color: colors.payne },
   card: {
     gap: spacing[1],
@@ -105,13 +104,4 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], marginTop: spacing[1] },
   dot: { width: 10, height: 10, borderRadius: 5 },
   status: { ...type('body'), color: colors.payne, flexShrink: 1 },
-  button: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.control,
-    backgroundColor: colors.payne,
-  },
-  buttonDim: { opacity: 0.7 },
-  buttonText: { ...type('label'), color: colors.titanyum },
 });

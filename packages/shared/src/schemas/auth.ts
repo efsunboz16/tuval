@@ -95,3 +95,42 @@ export const AUTH_FIELD_ERRORS = [
   'guardianRequired',
 ] as const;
 export type AuthFieldError = (typeof AUTH_FIELD_ERRORS)[number];
+
+// --- Server errors ----------------------------------------------------------
+// Web and app show the same message for the same Better Auth error.
+
+export const AUTH_ERROR_KEYS = [
+  'invalidCredentials',
+  'emailNotVerified',
+  'emailInUse',
+  'consentsRequired',
+  'invalidToken',
+  'tooManyRequests',
+  'generic',
+] as const;
+export type AuthErrorKey = (typeof AUTH_ERROR_KEYS)[number];
+
+/** Maps a Better Auth error to a message key. Unknown errors get the generic message. */
+export function authErrorKey(
+  error: { code?: string | undefined; status?: number } | null,
+): AuthErrorKey {
+  if (error?.status === 429) return 'tooManyRequests';
+  switch (error?.code) {
+    case 'INVALID_EMAIL_OR_PASSWORD':
+    case 'INVALID_EMAIL':
+    case 'INVALID_PASSWORD':
+      return 'invalidCredentials';
+    case 'EMAIL_NOT_VERIFIED':
+      return 'emailNotVerified';
+    case 'USER_ALREADY_EXISTS':
+    case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
+      return 'emailInUse';
+    case 'CONSENTS_REQUIRED':
+      return 'consentsRequired';
+    case 'INVALID_TOKEN':
+    case 'TOKEN_EXPIRED':
+      return 'invalidToken';
+    default:
+      return 'generic';
+  }
+}

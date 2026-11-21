@@ -1,12 +1,144 @@
 {
+  "landing": {
+    "lead": "Eserlerini fotoğrafla, dijitalleştir, kendi portfolyonda sergile.",
+    "google": "Google ile devam et",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur"
+  },
+  "auth": {
+    "or": "ya da",
+    "fields": {
+      "name": "Ad soyad",
+      "email": "E-posta",
+      "password": "Şifre",
+      "passwordHint": "En az {min} karakter."
+    },
+    "signIn": {
+      "title": "Giriş yap",
+      "submit": "Giriş yap",
+      "submitting": "Giriş yapılıyor…",
+      "forgot": "Şifremi unuttum",
+      "noAccount": "Hesabın yok mu?",
+      "createAccount": "Hesap oluştur",
+      "verified": "E-posta adresin doğrulandı. Şimdi giriş yapabilirsin.",
+      "resend": "Yeni doğrulama bağlantısı iste"
+    },
+    "signUp": {
+      "title": "Hesap oluştur",
+      "submit": "Hesap oluştur",
+      "submitting": "Hesap oluşturuluyor…",
+      "haveAccount": "Zaten hesabın var mı?",
+      "signIn": "Giriş yap",
+      "consentsLegend": "Onaylar",
+      "acceptTerms": "<link>Kullanım şartlarını</link> kabul ediyorum.",
+      "acceptPrivacy": "<link>KVKK aydınlatma metnini</link> okudum.",
+      "isMinor": "18 yaşından küçüğüm.",
+      "guardianConsent": "Velimin bu hesabı açmama izni var."
+    },
+    "verify": {
+      "title": "E-posta adresini doğrula",
+      "checkInbox": "{email} adresine bir doğrulama bağlantısı gönderdik. Gelen kutundaki bağlantıya tıkla; bağlantı 1 saat geçerli. Doğruladıktan sonra giriş yap.",
+      "checkInboxNoEmail": "Sana bir doğrulama bağlantısı gönderdik. Gelen kutundaki bağlantıya tıkla; bağlantı 1 saat geçerli. Doğruladıktan sonra giriş yap.",
+      "resendSubmit": "Yeni bağlantı gönder",
+      "resendSubmitting": "Gönderiliyor…",
+      "resent": "Yeni bağlantı gönderildi. Gelen kutunu kontrol et.",
+      "toSignIn": "Giriş yap"
+    },
+    "google": {
+      "notConfigured": "Google ile giriş bu sürümde ayarlanmamış. E-posta ve şifreyle devam et.",
+      "noPlayServices": "Google ile giriş için Google Play Hizmetleri gerekiyor. Güncelleyip yeniden dene.",
+      "failed": "Google ile giriş tamamlanamadı. Yeniden dene."
+    },
+    "errors": {
+      "field": {
+        "required": "Bu alanı doldur.",
+        "invalidEmail": "Geçerli bir e-posta adresi yaz. Örnek: ad@ornek.com",
+        "passwordTooShort": "Şifre en az 8 karakter olmalı.",
+        "passwordTooLong": "Şifre en fazla 128 karakter olabilir.",
+        "nameTooShort": "Adını ve soyadını yaz.",
+        "nameTooLong": "Ad soyad en fazla 120 karakter olabilir.",
+        "mustAccept": "Devam etmek için bu kutuyu işaretle.",
+        "guardianRequired": "18 yaşından küçüksen velinin izni gerekiyor. İzin varsa bu kutuyu işaretle."
+      },
+      "server": {
+        "invalidCredentials": "E-posta ya da şifre yanlış. Bilgilerini kontrol edip yeniden dene.",
+        "emailNotVerified": "Bu e-posta adresi doğrulanmamış. Gelen kutundaki bağlantıya tıkla ya da yeni bağlantı iste.",
+        "emailInUse": "Bu e-posta adresiyle açılmış bir hesap var. Giriş yap ya da şifreni sıfırla.",
+        "consentsRequired": "Hesap açmak için kullanım şartlarını ve KVKK aydınlatma metnini onayla.",
+        "invalidToken": "Bu bağlantı geçersiz ya da süresi dolmuş.",
+        "tooManyRequests": "Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.",
+        "generic": "İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene."
+      }
+    }
+  },
+  "welcome": {
+    "title": "Hoş geldin, {name}",
+    "intro": "Portfolyon hazır. Birkaç bilgiyle onu kendine göre ayarla; hepsini sonra da değiştirebilirsin.",
+    "notNow": "Şimdi devam etmek istemiyor musun?",
+    "signOut": "Çıkış yap",
+    "username": {
+      "label": "Kullanıcı adı",
+      "hint": "Portfolyonun adresi: /@{username}",
+      "checking": "Kontrol ediliyor…",
+      "available": "Bu kullanıcı adı kullanılabilir.",
+      "taken": "Bu kullanıcı adı alınmış.",
+      "reserved": "Bu kullanıcı adı kullanılamaz.",
+      "suggestion": "Boşta olan bir ad: {suggestion}",
+      "useSuggestion": "Bunu kullan",
+      "checkFailed": "Kullanıcı adı kontrol edilemedi. Kaydederken yeniden denenecek.",
+      "changeNote": "Kullanıcı adını değiştirirsen bir sonraki değişiklik için 30 gün beklemen gerekir."
+    },
+    "titleField": {
+      "label": "Unvan",
+      "hint": "Örnek: Resim öğrencisi, İllüstratör. İstersen boş bırak."
+    },
+    "wall": {
+      "legend": "Duvar rengi",
+      "hint": "Eserlerin bu duvarda sergilenir.",
+      "names": {
+        "gesso": "Beyaz küp",
+        "adacayi": "Adaçayı",
+        "okr": "Okr",
+        "kursun": "Kurşun grisi",
+        "viridyan": "Viridyan",
+        "prusya": "Prusya mavisi",
+        "venedik": "Venedik kırmızısı"
+      }
+    },
+    "consents": {
+      "legend": "Onaylar",
+      "intro": "Portfolyonun herkese açılması için şu onaylar gerekiyor."
+    },
+    "submit": "Devam et",
+    "submitting": "Kaydediliyor…",
+    "errors": {
+      "USERNAME_INVALID": "Kullanıcı adı bir harfle başlamalı; yalnızca a–z, rakam, nokta ve alt çizgi içerebilir (3–30 karakter).",
+      "USERNAME_RESERVED": "Bu kullanıcı adı kullanılamaz. Başka bir ad dene.",
+      "USERNAME_TAKEN": "Bu kullanıcı adı alınmış. Başka bir ad dene.",
+      "USERNAME_CHANGE_TOO_SOON": "Kullanıcı adını yakın zamanda değiştirdin. Şimdilik mevcut adınla devam et.",
+      "TITLE_TOO_LONG": "Unvan en fazla 80 karakter olabilir.",
+      "consentsRequired": "Devam etmek için kullanım şartlarını ve KVKK aydınlatma metnini onayla.",
+      "tooManyRequests": "Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.",
+      "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+    }
+  },
+  "home": {
+    "greeting": "Merhaba, {name}",
+    "lead": "Hesabın hazır. Akış, Keşfet ve eser ekleme ekranları sonraki adımlarda gelecek.",
+    "portfolio": "Portfolyon: /@{username}",
+    "offline": "Şu an çevrimdışısın; son oturumun açık tutuldu.",
+    "signOut": "Çıkış yap",
+    "signingOut": "Çıkış yapılıyor…"
+  },
   "connection": {
-    "title": "Bağlantı",
-    "lead": "Uygulama iskeleti hazır. Ekranlar sonraki adımlarda gelecek.",
+    "title": "Bağlanılamadı",
+    "lead": "Hesap bilgilerin alınamadı.",
     "apiLabel": "API adresi",
     "checking": "API'ye bağlanılıyor…",
     "ok": "API bağlı, veritabanı çalışıyor.",
     "dbDown": "API'ye ulaşıldı ama veritabanı yanıt vermiyor.",
     "unreachable": "API'ye ulaşılamadı. Telefonla bilgisayar aynı Wi-Fi ağında mı, API çalışıyor mu?",
-    "retry": "Yeniden dene"
+    "retry": "Yeniden dene",
+    "signOut": "Çıkış yap"
   }
 }
