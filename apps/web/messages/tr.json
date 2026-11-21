@@ -338,7 +338,7 @@
   "panelArtworks": {
     "title": "Eserlerim",
     "intro": "Eserlerin portfolyonda bu sırayla asılır. Sırayı değiştir, künyeyi düzenle, kimlerin görebileceğini seç.",
-    "empty": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin.",
+    "empty": "Henüz eser yok. İlk eserini telefonundan ekle.",
     "listLabel": "Eserlerin, portfolyodaki sırasıyla",
     "editLabel": "{title} eserini düzenle",
     "status": {
@@ -904,6 +904,46 @@
       "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene."
     }
   },
+  "addArtwork": {
+    "open": "Eser ekle",
+    "title": "Eser ekle",
+    "description": "Eserleri telefonundan ekliyorsun.",
+    "qrAlt": "Telefonla okutulacak QR kod",
+    "steps": {
+      "open": "{brand} uygulamasını aç",
+      "connect": "“Web’e bağlan”a dokun ya da telefon kamerasıyla kodu okut",
+      "shoot": "Eserini çek, bilgilerini gir"
+    },
+    "mobileHint": "Eserleri {brand} uygulamasından ekliyorsun. Uygulama bu cihazdaysa açılır.",
+    "openInApp": "Uygulamada aç",
+    "countdown": "Kodun süresi <time></time> sonra doluyor",
+    "status": {
+      "waiting": "Telefon bekleniyor",
+      "connected": "Telefon bağlandı",
+      "processing": "{count, plural, other {# eser işleniyor}}",
+      "ready": "{count, plural, other {# eser hazır}}",
+      "failed": "{count, plural, other {# eser işlenemedi}}",
+      "expired": "Kodun süresi doldu."
+    },
+    "worksLabel": "Bu oturumda eklenen eserler",
+    "work": {
+      "draft": "Hazırlanıyor",
+      "uploading": "Yükleniyor",
+      "processing": "İşleniyor",
+      "ready": "Hazır",
+      "failed": "İşlenemedi"
+    },
+    "seeWorks": "Eserlerimde gör",
+    "newCode": "Yeni kod al",
+    "retry": "Yeniden dene",
+    "getApp": "Uygulamayı indir",
+    "close": "Kapat",
+    "problem": {
+      "suspended": "Hesabın askıya alındığı için eser ekleyemezsin.",
+      "rateLimited": "Kısa sürede çok fazla kod açtın. Biraz sonra yeniden dene.",
+      "failed": "Kod açılamadı. Bağlantını kontrol edip yeniden dene."
+    }
+  },
   "portfolio": {
     "avatarAlt": "{name} profil fotoğrafı",
     "artworks": "Eserler",
@@ -911,9 +951,11 @@
     "about": "Hakkında",
     "contact": "İletişim",
     "empty": "Henüz eser yok.",
-    "emptyOwn": "Henüz eser eklemedin. Eserlerini yakında telefonundan ekleyebileceksin.",
+    "emptyOwn": "Henüz eser yok. İlk eserini telefonundan ekle.",
     "metaDescription": "{name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
-    "metaDescriptionWithTitle": "{title}. {name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}."
+    "metaDescriptionWithTitle": "{title}. {name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
+    "editPage": "Sayfayı düzenle",
+    "ownerActions": "Sayfanın sahibi olarak"
   },
   "share": {
     "label": "Paylaş",

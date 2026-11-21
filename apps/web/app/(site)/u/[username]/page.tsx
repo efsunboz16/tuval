@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { PortfolioView } from '@/components/portfolio/portfolio-view';
 import { ReportButton } from '@/components/reports/report-button';
+import { Button } from '@/components/ui/button';
+import { AddArtworkButton } from '@/components/upload/add-artwork-dialog';
 import { WallSurface } from '@/components/shell/wall-surface';
 import { getArtworkText } from '@/lib/artwork-text';
 import { artworkPath, portfolioPath, signInPathFor } from '@/lib/paths';
@@ -60,6 +63,7 @@ export default async function PortfolioPage({ params }: PageProps<'/u/[username]
   const artworks = await loadPortfolioArtworks(profile.username);
   const text = await getArtworkText();
   const session = await getSession();
+  const t = await getTranslations('portfolio');
   const path = portfolioPath(profile.username);
   const context = {
     profile,
@@ -81,6 +85,21 @@ export default async function PortfolioPage({ params }: PageProps<'/u/[username]
         />
       )}
       <PortfolioView blocks={profile.portfolio.content} context={context} />
+      {profile.isOwner ? (
+        // The owner's own page (DESIGN.md §5.3): edit it, or add works from the phone.
+        // Sticky, not fixed: it rides the bottom edge through the portfolio and parks at its
+        // end, so it never covers the footer.
+        <div
+          role="group"
+          aria-label={t('ownerActions')}
+          className="sticky bottom-4 z-40 mx-auto flex w-full max-w-page justify-end gap-2 px-(--page-margin) py-4"
+        >
+          <Button asChild variant="secondary">
+            <Link href="/panel/portfolyo">{t('editPage')}</Link>
+          </Button>
+          <AddArtworkButton />
+        </div>
+      ) : null}
       {session?.profile.username === profile.username ? null : (
         <div className="mx-auto flex w-full max-w-page justify-end px-(--page-margin) pb-8">
           <ReportButton

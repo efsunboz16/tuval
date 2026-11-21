@@ -63,12 +63,13 @@ test('the user menu shows the account, links to the portfolio, and signs out', a
   const menu = page.getByRole('menu');
   await expect(menu).toContainText('Işıl Çağlar');
   // Earlier runs may hold "isilcaglar"; the generator then offers isil.caglar, isilcaglar2…
-  await expect(menu).toContainText(/@isil\.?caglar\d*/);
+  // and, once those attempts run out on a long-lived database, sanatci + a short id.
+  await expect(menu).toContainText(/@(isil\.?caglar\d*|sanatci[a-z0-9]{8})/);
 
   await menu.getByRole('menuitem', { name: 'Portfolyom' }).click();
-  await expect(page).toHaveURL(/\/@isil\.?caglar\d*$/);
+  await expect(page).toHaveURL(/\/@(isil\.?caglar\d*|sanatci[a-z0-9]{8})$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Işıl Çağlar' })).toBeVisible();
-  await expect(page.getByText('Henüz eser eklemedin.')).toBeVisible();
+  await expect(page.getByText('Henüz eser yok. İlk eserini telefonundan ekle.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Işıl Çağlar hesap menüsü' }).click();
   await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();

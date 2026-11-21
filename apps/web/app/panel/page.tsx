@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { AddArtworkButton } from '@/components/upload/add-artwork-dialog';
 import { PANEL_NAV } from '@/components/shell/nav-items';
 import { portfolioPath } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
@@ -21,7 +22,10 @@ export default async function PanelPage() {
 
   return (
     <>
-      <h1 className="type-h2">{t('greeting', { name: profile.firstName })}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="type-h2">{t('greeting', { name: profile.firstName })}</h1>
+        <AddArtworkButton />
+      </div>
       <ul className="grid border-t">
         {SECTIONS.map((item) => (
           <li key={item.href} className="border-b">

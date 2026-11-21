@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { GridHang } from '@/components/art/grid-hang';
 import { LineHang } from '@/components/art/line-hang';
 import { SalonWall } from '@/components/art/salon-wall';
+import { AddArtworkButton } from '@/components/upload/add-artwork-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 
 import type { BlockProps, PortfolioContext } from './types';
@@ -31,7 +32,11 @@ export async function GalleryBlock({
     return (
       <section data-block="Gallery" aria-labelledby={`${props.id}-title`} className="py-12">
         {heading}
-        <EmptyState>{profile.isOwner ? t('emptyOwn') : t('empty')}</EmptyState>
+        {profile.isOwner ? (
+          <EmptyState action={<AddArtworkButton />}>{t('emptyOwn')}</EmptyState>
+        ) : (
+          <EmptyState>{t('empty')}</EmptyState>
+        )}
       </section>
     );
   }

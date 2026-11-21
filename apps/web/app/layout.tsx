@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { AddArtworkProvider } from '@/components/upload/add-artwork-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { SITE_URL } from '@/lib/site';
 
@@ -31,7 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale} className={fontVariables} suppressHydrationWarning>
       <body className="type-body min-h-dvh antialiased">
         <NextIntlClientProvider>
-          {children}
+          <AddArtworkProvider>{children}</AddArtworkProvider>
           <Toaster />
         </NextIntlClientProvider>
       </body>
