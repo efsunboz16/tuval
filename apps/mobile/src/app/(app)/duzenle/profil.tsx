@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage, TextField } from '@/components/form';
@@ -19,11 +19,14 @@ import { t, type MessageKey } from '@/i18n';
 import { api } from '@/lib/api';
 import { refreshOwnWork } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; key: MessageKey } | null;
 
 function AvatarPicker({ url, onSaved }: { url: string | null; onSaved: (notice: Notice) => void }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const [busy, setBusy] = useState(false);
 
   async function pick() {
@@ -64,7 +67,7 @@ function AvatarPicker({ url, onSaved }: { url: string | null; onSaved: (notice: 
         onPress={() => void pick()}
         style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
       >
-        {busy ? <ActivityIndicator color={colors.payne} /> : null}
+        {busy ? <ActivityIndicator color={c.text} /> : null}
         <Text style={styles.avatarText}>
           {busy
             ? t('manage.profile.avatarUploading')
@@ -79,6 +82,8 @@ function AvatarPicker({ url, onSaved }: { url: string | null; onSaved: (notice: 
 
 /** Profili düzenle (ROADMAP 8.6): the photo and the fields of the web's /panel/profil. */
 export default function EditProfileScreen() {
+  const styles = useStyles();
+
   const { me, refreshMe } = useSession();
   const [values, setValues] = useState<ProfileValues | null>(
     me ? profileValuesOf(me.profile) : null,
@@ -255,10 +260,10 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   avatar: { width: 88, height: 88, borderRadius: 44 },
-  avatarBlank: { backgroundColor: colors.gesso },
+  avatarBlank: { backgroundColor: c.wall },
   avatarButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,14 +271,14 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   pressed: { opacity: 0.7 },
-  avatarText: { ...type('label'), color: colors.payne, textDecorationLine: 'underline' },
+  avatarText: { ...type('label'), color: c.text, textDecorationLine: 'underline' },
   link: {
     gap: spacing[2],
     paddingBottom: spacing[2],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   group: { gap: spacing[2] },
-  legend: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
-});
+  legend: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
+}));

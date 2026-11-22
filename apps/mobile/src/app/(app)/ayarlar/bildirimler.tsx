@@ -1,14 +1,15 @@
 import { BRAND } from '@tuval/shared';
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { pushState, turnPushOff, turnPushOn, type PushState } from '@/features/push/push';
 import { t } from '@/i18n';
-import { colors, lines, spacing, type } from '@/theme';
+import { selectionTick } from '@/lib/haptics';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 type Problem = 'unavailable' | 'failed' | null;
 
@@ -18,6 +19,9 @@ type Problem = 'unavailable' | 'failed' | null;
  * phone's own settings can turn it back on; the screen reads it again on return.
  */
 export default function PushSettingsScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
@@ -54,9 +58,12 @@ export default function PushSettingsScreen() {
           accessibilityLabel={t('notifications.push.toggle')}
           value={on}
           disabled={busy || state === null}
-          onValueChange={(value) => void change(value)}
-          trackColor={{ true: colors.payne, false: lines.input }}
-          thumbColor={colors.titanyum}
+          onValueChange={(value) => {
+            selectionTick();
+            void change(value);
+          }}
+          trackColor={{ true: c.text, false: c.input }}
+          thumbColor={c.paper}
         />
       </View>
       <Text style={styles.body} accessibilityLiveRegion="polite">
@@ -84,7 +91,7 @@ export default function PushSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,8 +99,8 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     minHeight: 56,
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  label: { ...type('label'), color: colors.payne, flex: 1 },
-  body: { ...type('body'), color: colors.payne },
-});
+  label: { ...type('label'), color: c.text, flex: 1 },
+  body: { ...type('body'), color: c.text },
+}));

@@ -7,7 +7,7 @@ import { dismissUpload, retryUpload } from '@/features/upload/queue';
 import type { QueueItem } from '@/features/upload/queue-state';
 import { t } from '@/i18n';
 import { formatTime } from '@/lib/dates';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 const uploads = new Directory(Paths.document, 'uploads');
 
@@ -31,6 +31,8 @@ export function statusText(item: QueueItem, sent: number | undefined): string {
 
 /** One work on its way: thumbnail, title, progress, and what can be done about it. */
 export function UploadRow({ item, sent }: { item: QueueItem; sent: number | undefined }) {
+  const styles = useStyles();
+
   const file = new File(uploads, item.fileName);
   const finished = item.step === 'done' || item.step === 'failed';
   const share = item.step === 'done' ? 1 : item.step === 'complete' ? 1 : (sent ?? 0);
@@ -90,20 +92,20 @@ export function UploadRow({ item, sent }: { item: QueueItem; sent: number | unde
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: {
     gap: spacing[2],
     paddingVertical: spacing[3],
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: lines.cetvel,
+    borderBottomColor: c.cetvel,
   },
   head: { flexDirection: 'row', gap: spacing[3], alignItems: 'center' },
-  thumb: { width: 56, height: 56, backgroundColor: colors.gesso },
+  thumb: { width: 56, height: 56, backgroundColor: c.wall },
   text: { flex: 1, gap: spacing[0] },
-  title: { ...type('label'), color: colors.payne },
-  status: { ...type('small'), color: colors.grafit },
-  failed: { color: colors.alizarin },
-  note: { ...type('small'), color: colors.grafit },
-  track: { height: 4, backgroundColor: colors.gesso },
-  bar: { height: 4, backgroundColor: colors.payne },
-});
+  title: { ...type('label'), color: c.text },
+  status: { ...type('small'), color: c.muted },
+  failed: { color: c.danger },
+  note: { ...type('small'), color: c.muted },
+  track: { height: 4, backgroundColor: c.wall },
+  bar: { height: 4, backgroundColor: c.text },
+}));

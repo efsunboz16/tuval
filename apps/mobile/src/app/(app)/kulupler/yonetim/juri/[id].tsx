@@ -6,7 +6,7 @@ import {
 } from '@tuval/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Text, useWindowDimensions, View } from 'react-native';
 
 import { ArtworkImage } from '@/components/art/artwork-image';
 import { Button } from '@/components/button';
@@ -19,7 +19,7 @@ import { api } from '@/lib/api';
 import { altText, artistName } from '@/lib/artwork-text';
 import { formatDateTime } from '@/lib/dates';
 import { refreshClubManagement, useJuryEntries, useManagedCompetition } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -34,6 +34,8 @@ function EntryCard({
   editable: boolean;
   onJudge: (entry: CompetitionEntry, input: JudgeEntryInput) => Promise<boolean>;
 }) {
+  const styles = useStyles();
+
   const { width } = useWindowDimensions();
   const [rank, setRank] = useState(entry.rank ? String(entry.rank) : '');
   const [award, setAward] = useState(entry.award ?? '');
@@ -153,6 +155,8 @@ function EntryCard({
  * rank and award; then publish the results, which the API turns into a results post.
  */
 export default function JuryScreen() {
+  const styles = useStyles();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const competition = useManagedCompetition(id);
   const judging = competition.data?.phase === 'judging';
@@ -299,7 +303,7 @@ export default function JuryScreen() {
         ) : entries.isError ? (
           <LoadError onRetry={() => void entries.refetch()} />
         ) : judging || done ? (
-          <Skeleton rows={2} />
+          <Skeleton shape="list" rows={2} />
         ) : null}
       </>
     );
@@ -308,7 +312,7 @@ export default function JuryScreen() {
   } else if (competition.isError) {
     body = <LoadError onRetry={() => void competition.refetch()} />;
   } else {
-    body = <Skeleton rows={3} />;
+    body = <Skeleton shape="list" rows={3} />;
   }
 
   return (
@@ -319,38 +323,38 @@ export default function JuryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  name: { ...type('h3'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  name: { ...type('h3'), color: c.text },
+  body: { ...type('body'), color: c.text },
   note: {
     ...type('body'),
-    color: colors.payne,
-    backgroundColor: colors.gesso,
+    color: c.text,
+    backgroundColor: c.wall,
     padding: spacing[2],
   },
-  meta: { ...type('small'), color: colors.grafit },
-  hint: { ...type('small'), color: colors.grafit },
-  label: { ...type('label'), color: colors.payne },
-  error: { ...type('small'), color: colors.alizarin },
+  meta: { ...type('small'), color: c.muted },
+  hint: { ...type('small'), color: c.muted },
+  label: { ...type('label'), color: c.text },
+  error: { ...type('small'), color: c.danger },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   entry: {
     gap: spacing[1],
     paddingTop: spacing[3],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  mat: { alignItems: 'center', backgroundColor: colors.gesso, padding: spacing[2] },
-  title: { ...type('title'), fontSize: 18, color: colors.payne },
+  mat: { alignItems: 'center', backgroundColor: c.wall, padding: spacing[2] },
+  title: { ...type('title'), fontSize: 18, color: c.text },
   statement: { gap: 2 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   place: { flexDirection: 'row', gap: spacing[2] },
   rank: { width: 88 },
   award: { flex: 1 },
-  awardText: { ...type('label'), color: colors.okr },
+  awardText: { ...type('label'), color: c.warning },
   publish: {
     gap: spacing[1],
     paddingTop: spacing[3],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-});
+}));

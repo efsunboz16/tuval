@@ -9,10 +9,13 @@ import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/state
 import { t } from '@/i18n';
 import { useClubs } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/theme';
 
 /** Kulüpler: your clubs first (from /me), then the directory. The club page comes in 8.7. */
 export default function ClubsScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const { me, refreshMe } = useSession();
   const clubs = useClubs();
   const items = clubs.data?.pages.flatMap((page) => page.items) ?? [];
@@ -68,7 +71,7 @@ export default function ClubsScreen() {
                 accessibilityHint={t('clubs.scan.buttonHint')}
                 style={({ pressed }) => [styles.scan, pressed && styles.pressed]}
               >
-                <Feather name="camera" size={18} color={colors.payne} />
+                <Feather name="camera" size={18} color={c.text} />
                 <Text style={styles.scanText}>{t('clubs.scan.button')}</Text>
               </Pressable>
             </Link>
@@ -84,7 +87,7 @@ export default function ClubsScreen() {
           ) : clubs.isError ? (
             <LoadError onRetry={() => void clubs.refetch()} />
           ) : (
-            <Skeleton rows={2} />
+            <Skeleton shape="list" rows={2} />
           )
         }
       />
@@ -93,6 +96,8 @@ export default function ClubsScreen() {
 }
 
 function ClubRow({ club }: { club: ClubSummary }) {
+  const styles = useStyles();
+
   const router = useRouter();
   const place = [club.schoolName, club.city].filter(Boolean).join(', ');
   return (
@@ -126,7 +131,7 @@ function ClubRow({ club }: { club: ClubSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   scan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,21 +141,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     marginTop: spacing[2],
     borderWidth: 1,
-    borderColor: colors.payne,
+    borderColor: c.text,
     borderRadius: radius.control,
   },
-  scanText: { ...type('label'), color: colors.payne },
+  scanText: { ...type('label'), color: c.text },
   pressed: { opacity: 0.7 },
-  page: { flex: 1, backgroundColor: colors.titanyum },
+  page: { flex: 1, backgroundColor: c.paper },
   content: { padding: spacing[3] },
   header: { gap: spacing[1] },
-  title: { ...type('h2'), color: colors.payne, marginBottom: spacing[2] },
+  title: { ...type('h2'), color: c.text, marginBottom: spacing[2] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   directory: { marginTop: spacing[4] },
   row: {
@@ -158,7 +163,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing[1],
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: lines.input,
+    borderColor: c.input,
   },
   clubRow: {
     flexDirection: 'row',
@@ -168,8 +173,8 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: 2 },
   logo: { width: 44, height: 44, borderRadius: 22 },
-  logoBlank: { backgroundColor: colors.gesso },
-  name: { ...type('title'), fontSize: 18, color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
-  body: { ...type('body'), color: colors.payne },
-});
+  logoBlank: { backgroundColor: c.wall },
+  name: { ...type('title'), fontSize: 18, color: c.text },
+  meta: { ...type('small'), color: c.muted },
+  body: { ...type('body'), color: c.text },
+}));

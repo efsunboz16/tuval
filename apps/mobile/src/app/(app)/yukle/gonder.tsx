@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/states';
@@ -10,13 +11,18 @@ import { finishWebSession, useWebSession } from '@/features/upload/web-session';
 import { t } from '@/i18n';
 import { portfolioHref } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
+
+/** Long enough to see the work arrive ("Eklendi") before the list opens. */
+const DONE_PAUSE_MS = 1200;
 
 /**
  * The work just added, on its way (progress, retry), above anything else still queued.
  * Leaving the screen does not stop it: the queue runs for the whole signed-in app.
  */
 export default function SendScreen() {
+  const styles = useStyles();
+
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { user, me } = useSession();
   const { items, progress } = useUploadQueue(user?.id ?? null);
@@ -24,6 +30,22 @@ export default function SendScreen() {
   const others = items.filter((item) => item.id !== id);
   const done = current?.step === 'done';
   const webSession = useWebSession(user?.id ?? null);
+
+  // Sent while watching, not connected to the web: go on to Eserlerim, where the new work
+  // is. Only on the change to done, so reopening a finished upload does not jump away.
+  const wasDone = useRef(done);
+  useEffect(() => {
+    if (!done || wasDone.current || webSession) {
+      wasDone.current = done;
+      return;
+    }
+    wasDone.current = true;
+    const timer = setTimeout(() => {
+      router.dismissTo('/');
+      router.push('/duzenle/eserler');
+    }, DONE_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [done, webSession]);
 
   // Connected to the web: another work, or "Bitir"; the web shows them as they arrive.
   const footer = webSession ? (
@@ -81,7 +103,7 @@ export default function SendScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  note: { ...type('small'), color: colors.grafit },
-  heading: { ...type('h3'), color: colors.payne },
-});
+const useStyles = makeStyles((c) => ({
+  note: { ...type('small'), color: c.muted },
+  heading: { ...type('h3'), color: c.text },
+}));

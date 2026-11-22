@@ -1,7 +1,7 @@
 import { COMPETITION_STATEMENT_MAX } from '@tuval/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ArtworkPicker } from '@/components/clubs/artwork-picker';
@@ -12,13 +12,15 @@ import { enterErrorOf } from '@/features/clubs/club-state';
 import { t } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { refreshCompetitions, useCompetitionCandidates } from '@/lib/queries';
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
 
 /**
  * Yarışmaya katıl (ROADMAP 8.7): pick one of one's own works, add a few words, send. The
  * API checks every rule (open, eligible, technique, limit); this shows what it says.
  */
 export default function EnterCompetitionScreen() {
+  const styles = useStyles();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const candidates = useCompetitionCandidates(id);
   const [picked, setPicked] = useState<string | null>(null);
@@ -96,17 +98,21 @@ export default function EnterCompetitionScreen() {
             />
           </>
         ) : (
-          <EmptyState>{t('competitions.enter.noCandidates')}</EmptyState>
+          <EmptyState
+            action={{ label: t('manage.artworks.add'), onPress: () => router.push('/yukle') }}
+          >
+            {t('competitions.enter.noCandidates')}
+          </EmptyState>
         )
       ) : candidates.isError ? (
         <LoadError onRetry={() => void candidates.refetch()} />
       ) : (
-        <Skeleton rows={2} />
+        <Skeleton shape="grid" />
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  hint: { ...type('body'), color: colors.payne },
-});
+const useStyles = makeStyles((c) => ({
+  hint: { ...type('body'), color: c.text },
+}));

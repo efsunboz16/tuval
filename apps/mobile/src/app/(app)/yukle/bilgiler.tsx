@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LabelFields } from '@/components/artwork/label-fields';
 import { Button } from '@/components/button';
@@ -19,10 +19,12 @@ import { getWebSession } from '@/features/upload/web-session';
 import { connectedSession } from '@/features/upload/web-session-state';
 import { t } from '@/i18n';
 import { useSession } from '@/lib/session';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 /** The wall label: the same fields and rules as the web's edit form (shared schema). */
 export default function DetailsScreen() {
+  const styles = useStyles();
+
   const { user } = useSession();
   const { rendered } = useUploadFlow();
   const [values, setValues] = useState<DraftValues>(EMPTY_DRAFT);
@@ -77,6 +79,6 @@ export default function DetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  preview: { backgroundColor: colors.gesso, padding: spacing[3] },
-});
+const useStyles = makeStyles((c) => ({
+  preview: { backgroundColor: c.wall, padding: spacing[3] },
+}));

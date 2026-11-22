@@ -1,16 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { Href } from 'expo-router';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { EmptyState, LoadError, Skeleton } from '@/components/states';
 import { managesClub } from '@/features/clubs/club-state';
 import { t } from '@/i18n';
 import { useClub, useJoinRequests } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 function Row({ label, note, href }: { label: string; note?: string | null; href: Href }) {
+  const styles = useStyles();
+  const c = useColors();
+
   return (
     <Pressable
       accessibilityRole="link"
@@ -22,7 +25,7 @@ function Row({ label, note, href }: { label: string; note?: string | null; href:
         <Text style={styles.label}>{label}</Text>
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
-      <Feather name="chevron-right" size={20} color={colors.grafit} />
+      <Feather name="chevron-right" size={20} color={c.muted} />
     </Pressable>
   );
 }
@@ -32,6 +35,8 @@ function Row({ label, note, href }: { label: string; note?: string | null; href:
  * the owner run the whole club; editors write its posts. The API checks every action.
  */
 export default function ClubManageScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const club = useClub(slug);
   const admin = club.data ? managesClub(club.data) : false;
@@ -90,9 +95,9 @@ export default function ClubManageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  intro: { ...type('body'), color: colors.payne },
-  list: { borderTopWidth: 1, borderColor: lines.cetvel },
+const useStyles = makeStyles((c) => ({
+  intro: { ...type('body'), color: c.text },
+  list: { borderTopWidth: 1, borderColor: c.cetvel },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -100,10 +105,10 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   rowText: { flex: 1, gap: 2 },
-  label: { ...type('title'), fontSize: 18, color: colors.payne },
-  note: { ...type('label'), color: colors.okr },
+  label: { ...type('title'), fontSize: 18, color: c.text },
+  note: { ...type('label'), color: c.warning },
   pressed: { opacity: 0.7 },
-});
+}));

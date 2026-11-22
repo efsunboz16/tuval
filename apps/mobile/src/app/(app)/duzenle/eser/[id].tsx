@@ -2,7 +2,7 @@ import type { OwnArtwork } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { LabelFields } from '@/components/artwork/label-fields';
 import { Button } from '@/components/button';
@@ -18,7 +18,7 @@ import {
 import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { refreshOwnWork, useOwnArtwork } from '@/lib/queries';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -31,6 +31,8 @@ function failureOf(status: number, code: string | null, deleting: boolean): Mess
 }
 
 function Preview({ artwork }: { artwork: OwnArtwork }) {
+  const styles = useStyles();
+
   const variant =
     artwork.image?.variants.find((v) => v.format === 'webp' && v.width >= 640) ??
     artwork.image?.variants.find((v) => v.format === 'webp');
@@ -170,6 +172,6 @@ export default function EditArtworkScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  preview: { backgroundColor: colors.gesso, padding: spacing[3] },
-});
+const useStyles = makeStyles((c) => ({
+  preview: { backgroundColor: c.wall, padding: spacing[3] },
+}));

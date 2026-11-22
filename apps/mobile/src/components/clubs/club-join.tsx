@@ -1,7 +1,7 @@
 import { JOIN_REQUEST_MESSAGE_MAX, type ClubDetail } from '@tuval/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage, TextField } from '@/components/form';
@@ -10,7 +10,7 @@ import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { refreshClub } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -27,6 +27,8 @@ interface Answer {
  * invite-only club through a link or its QR code. Members may leave; the owner may not.
  */
 export function ClubJoin({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+
   const { refreshMe } = useSession();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -173,7 +175,7 @@ export function ClubJoin({ club }: { club: ClubDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   box: { gap: 8 },
-  note: { ...type('body'), color: colors.payne },
-});
+  note: { ...type('body'), color: c.text },
+}));

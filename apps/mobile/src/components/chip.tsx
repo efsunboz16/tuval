@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
-import { colors, lines, spacing, type } from '@/theme';
+import { selectionTick } from '@/lib/haptics';
+import { makeStyles, spacing, type } from '@/theme';
 
 /** A filter choice; the selected one is filled payne. */
 export function Chip({
@@ -12,11 +13,16 @@ export function Chip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      onPress={onPress}
+      onPress={() => {
+        if (!selected) selectionTick();
+        onPress();
+      }}
       style={[styles.chip, selected && styles.selected]}
     >
       <Text style={[styles.text, selected && styles.selectedText]}>{label}</Text>
@@ -24,16 +30,16 @@ export function Chip({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   chip: {
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: spacing[2],
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: lines.input,
+    borderColor: c.input,
   },
-  selected: { backgroundColor: colors.payne, borderColor: colors.payne },
-  text: { ...type('label'), color: colors.payne },
-  selectedText: { color: colors.titanyum },
-});
+  selected: { backgroundColor: c.text, borderColor: c.text },
+  text: { ...type('label'), color: c.text },
+  selectedText: { color: c.paper },
+}));

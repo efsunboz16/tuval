@@ -1,11 +1,11 @@
 import { BRAND, POST_COVER_SIZE, type PostSummary } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { formatDay } from '@/lib/dates';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /** Who published it: the club, or the platform's editorial desk. */
 export function postSource(post: PostSummary): string {
@@ -14,6 +14,8 @@ export function postSource(post: PostSummary): string {
 
 /** A post in a list (DESIGN.md §5.3, ruled rows): type, title, source and date, a small cover. */
 export function PostRow({ post, lead = false }: { post: PostSummary; lead?: boolean }) {
+  const styles = useStyles();
+
   const router = useRouter();
   return (
     <Pressable
@@ -51,22 +53,22 @@ export function PostRow({ post, lead = false }: { post: PostSummary; lead?: bool
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: {
     flexDirection: 'row',
     gap: spacing[2],
     paddingVertical: spacing[2],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   leadRow: { flexDirection: 'column', borderTopWidth: 0 },
   pressed: { opacity: 0.8 },
   text: { flex: 1, gap: spacing[0] },
-  kind: { ...type('meta'), color: colors.grafit },
-  title: { ...type('title'), color: colors.payne },
-  leadTitle: { ...type('headline'), fontSize: 32, lineHeight: 36, color: colors.payne },
-  excerpt: { ...type('body'), color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  kind: { ...type('meta'), color: c.muted },
+  title: { ...type('title'), color: c.text },
+  leadTitle: { ...type('headline'), fontSize: 32, lineHeight: 36, color: c.text },
+  excerpt: { ...type('body'), color: c.text },
+  meta: { ...type('small'), color: c.muted },
   thumb: { width: 72, height: 72 },
   leadCover: { width: '100%', aspectRatio: POST_COVER_SIZE.width / POST_COVER_SIZE.height },
-});
+}));

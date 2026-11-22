@@ -7,7 +7,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -24,13 +23,15 @@ import { api } from '@/lib/api';
 import { formatDateTime, formatDay } from '@/lib/dates';
 import { artworkHref } from '@/lib/navigation';
 import { refreshCompetitions, useCompetition, useCompetitionEntries } from '@/lib/queries';
-import { colors, lines, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const GUTTER = spacing[3];
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
 function Fact({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.cell}>
       <Text style={styles.cellName}>{label}</Text>
@@ -40,6 +41,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function Heading({ children }: { children: string }) {
+  const styles = useStyles();
+
   return (
     <Text style={styles.heading} accessibilityRole="header">
       {children}
@@ -61,6 +64,8 @@ function EntryPanel({
   onWithdraw: (entry: CompetitionEntry) => void;
   busy: boolean;
 }) {
+  const styles = useStyles();
+
   const { phase, viewer } = competition;
   const left =
     phase === 'open' && competition.submissionDeadline
@@ -158,6 +163,9 @@ function EntryPanel({
 }
 
 function Entries({ competition }: { competition: CompetitionDetail }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const { width } = useWindowDimensions();
   const entries = useCompetitionEntries(competition.id, competition.entriesVisible);
   if (!competition.entriesVisible) {
@@ -181,7 +189,7 @@ function Entries({ competition }: { competition: CompetitionDetail }) {
       <SalonColumns
         artworks={artworks}
         width={width - GUTTER * 2}
-        theme={walls.gesso}
+        theme={c.wallTheme}
         label="minimal"
         onOpen={(artwork) => router.push(artworkHref(artwork))}
       />
@@ -199,6 +207,8 @@ function Entries({ competition }: { competition: CompetitionDetail }) {
 }
 
 function Winners({ winners }: { winners: CompetitionEntry[] }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.section}>
       <Heading>{t('competitions.page.winners')}</Heading>
@@ -223,6 +233,8 @@ function Winners({ winners }: { winners: CompetitionEntry[] }) {
 }
 
 function CompetitionView({ competition }: { competition: CompetitionDetail }) {
+  const styles = useStyles();
+
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
@@ -382,6 +394,8 @@ function CompetitionView({ competition }: { competition: CompetitionDetail }) {
  * left, the way in, one's own entries, the brief and rules, then winners and entries.
  */
 export default function CompetitionScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const competition = useCompetition(slug);
   const [refreshing, setRefreshing] = useState(false);
@@ -416,38 +430,38 @@ export default function CompetitionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { gap: spacing[4], padding: GUTTER, paddingBottom: spacing[5] },
   cover: { width: '100%', aspectRatio: POST_COVER_SIZE.width / POST_COVER_SIZE.height },
   headerText: { gap: spacing[1] },
-  phase: { ...type('meta'), color: colors.okr },
-  name: { ...type('h2'), color: colors.payne },
+  phase: { ...type('meta'), color: c.warning },
+  name: { ...type('h2'), color: c.text },
   club: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], minHeight: 44 },
   logo: { width: 28, height: 28, borderRadius: 14 },
-  clubName: { ...type('label'), color: colors.payne, textDecorationLine: 'underline' },
+  clubName: { ...type('label'), color: c.text, textDecorationLine: 'underline' },
   section: { gap: spacing[2] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  facts: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: lines.cetvel },
+  facts: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: c.cetvel },
   cell: {
     gap: 2,
     padding: spacing[2],
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  cellName: { ...type('meta'), color: colors.grafit },
-  body: { ...type('body'), color: colors.payne },
-  note: { ...type('body'), color: colors.grafit },
-  meta: { ...type('small'), color: colors.grafit },
-  title: { ...type('title'), fontSize: 18, color: colors.payne },
-  award: { ...type('label'), color: colors.okr },
+  cellName: { ...type('meta'), color: c.muted },
+  body: { ...type('body'), color: c.text },
+  note: { ...type('body'), color: c.muted },
+  meta: { ...type('small'), color: c.muted },
+  title: { ...type('title'), fontSize: 18, color: c.text },
+  award: { ...type('label'), color: c.warning },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -455,9 +469,9 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: spacing[1],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   entryText: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
   links: { alignItems: 'flex-start', gap: spacing[1] },
-});
+}));

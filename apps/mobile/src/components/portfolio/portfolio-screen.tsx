@@ -6,7 +6,7 @@ import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/state
 import { t } from '@/i18n';
 import { artworkHref } from '@/lib/navigation';
 import { useProfile, useProfileArtworks } from '@/lib/queries';
-import { colors, spacing, walls } from '@/theme';
+import { spacing, useColors, walls } from '@/theme';
 
 import { PortfolioView } from './portfolio-view';
 
@@ -21,12 +21,14 @@ export function PortfolioScreen({
   header?: ReactNode;
   footer?: ReactNode;
 }) {
+  const c = useColors();
+
   const router = useRouter();
   const { width } = useWindowDimensions();
   const profile = useProfile(username);
   const artworks = useProfileArtworks(username);
   const refreshing = profile.isRefetching || artworks.isRefetching;
-  const background = profile.data ? walls[profile.data.wall].background : colors.titanyum;
+  const background = profile.data ? walls[profile.data.wall].background : c.paper;
 
   const refresh = () => {
     void profile.refetch();
@@ -66,7 +68,7 @@ export function PortfolioScreen({
   } else {
     body = (
       <View style={styles.note}>
-        <Skeleton />
+        <Skeleton shape="grid" />
       </View>
     );
   }

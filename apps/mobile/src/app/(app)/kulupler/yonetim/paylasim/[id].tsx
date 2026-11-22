@@ -13,7 +13,7 @@ import {
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -28,7 +28,7 @@ import { api, errorCodeOf } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
 import { queryClient } from '@/lib/query';
 import { refreshClubManagement, useManagedPost } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -112,6 +112,8 @@ const ERRORS: Record<string, MessageKey> = {
 };
 
 function Editor({ initial }: { initial: ManagedPost }) {
+  const styles = useStyles();
+
   const [post, setPost] = useState(initial);
   const [values, setValues] = useState<Values>(() => valuesOf(initial));
   const [fields, setFields] = useState<ReadonlySet<Field>>(new Set());
@@ -539,26 +541,26 @@ export default function PostEditorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   group: { gap: spacing[1] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  label: { ...type('label'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
+  label: { ...type('label'), color: c.text },
+  body: { ...type('body'), color: c.text },
   note: {
     ...type('body'),
-    color: colors.grafit,
-    backgroundColor: colors.gesso,
+    color: c.muted,
+    backgroundColor: c.wall,
     padding: spacing[2],
   },
-  hint: { ...type('small'), color: colors.grafit },
+  hint: { ...type('small'), color: c.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   cover: { width: '100%', aspectRatio: 16 / 10 },
   rule: { height: spacing[2] },
-});
+}));

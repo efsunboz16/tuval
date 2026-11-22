@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
+import { captureThump } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -42,7 +42,7 @@ export function QrScanner({ title, lead, notOursText, onLink }: QrScannerProps) 
       return;
     }
     handled.current = true;
-    void impactAsync(ImpactFeedbackStyle.Medium).catch(() => undefined);
+    captureThump();
     onLink(link);
   }
 

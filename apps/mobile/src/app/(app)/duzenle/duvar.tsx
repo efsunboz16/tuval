@@ -9,7 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
@@ -21,7 +21,7 @@ import { api } from '@/lib/api';
 import { refreshOwnWork } from '@/lib/queries';
 import { queryClient } from '@/lib/query';
 import { useSession } from '@/lib/session';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type } from '@/theme';
 
 /** The stored page is read fresh each time: saving writes all of it back. */
 const PORTFOLIO_KEY = ['own-portfolio'];
@@ -43,6 +43,8 @@ function Option({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="radio"
@@ -60,6 +62,8 @@ function Option({
 }
 
 function SettingsForm({ portfolio }: { portfolio: OwnPortfolio }) {
+  const styles = useStyles();
+
   const { refreshMe } = useSession();
   const [values, setValues] = useState<Settings>(() => {
     const { wall, hanging, label } = portfolio.data.root.props;
@@ -168,12 +172,12 @@ export default function WallScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { ...type('body'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  body: { ...type('body'), color: c.text },
   group: { gap: spacing[1] },
-  legend: { ...type('label'), color: colors.payne },
-  label: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
+  legend: { ...type('label'), color: c.text },
+  label: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -182,10 +186,10 @@ const styles = StyleSheet.create({
     padding: spacing[2],
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  optionSelected: { borderColor: colors.payne },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.grafit },
-  radioSelected: { borderColor: colors.payne, borderWidth: 6 },
+  optionSelected: { borderColor: c.text },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.muted },
+  radioSelected: { borderColor: c.text, borderWidth: 6 },
   optionText: { flex: 1, gap: spacing[0] },
-});
+}));

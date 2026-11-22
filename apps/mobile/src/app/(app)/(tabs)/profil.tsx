@@ -16,6 +16,7 @@ const ACTIONS: { icon: ComponentProps<typeof Feather>['name']; label: MessageKey
   { icon: 'list', label: 'manage.entry.artworks', href: '/duzenle/eserler' },
   { icon: 'layout', label: 'manage.entry.wall', href: '/duzenle/duvar' },
   { icon: 'bell', label: 'manage.entry.notifications', href: '/bildirimler' },
+  { icon: 'moon', label: 'manage.entry.appearance', href: '/ayarlar/gorunum' },
 ];
 
 /** The owner's way into editing (ROADMAP 8.6), above the page as visitors see it. */
@@ -26,6 +27,14 @@ function EditBar({ theme, unread }: { theme: WallTheme; unread: number }) {
         <Pressable
           key={action.label}
           accessibilityRole="button"
+          {...(action.href === '/bildirimler' && unread > 0
+            ? {
+                accessibilityLabel: t('notifications.unreadLabel', {
+                  label: t(action.label),
+                  count: unread,
+                }),
+              }
+            : {})}
           onPress={() => router.push(action.href)}
           style={({ pressed }) => [
             styles.action,

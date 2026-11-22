@@ -1,15 +1,17 @@
 import { WALLS, type Wall } from '@tuval/shared';
 import { WALL_COLORS } from '@tuval/tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type } from '@/theme';
 
 // Compile-time check that every wall in the schema has a colour token.
 const wallColors: Record<Wall, { hex: string }> = WALL_COLORS;
 
 /** Wall colour as a radio group of swatches, two per row. */
 export function WallPicker({ value, onChange }: { value: Wall; onChange: (wall: Wall) => void }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.group}>
       <Text style={styles.legend}>{t('welcome.wall.legend')}</Text>
@@ -38,10 +40,10 @@ export function WallPicker({ value, onChange }: { value: Wall; onChange: (wall: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   group: { gap: spacing[1] },
-  legend: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
+  legend: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   option: {
     flexBasis: '48%',
@@ -52,10 +54,10 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     padding: spacing[1],
     borderWidth: 1,
-    borderColor: lines.input,
+    borderColor: c.input,
     borderRadius: radius.control,
   },
-  optionSelected: { borderColor: colors.payne, borderWidth: 2, backgroundColor: colors.gesso },
-  swatch: { width: 32, height: 32, borderRadius: 4, borderWidth: 1, borderColor: lines.input },
-  name: { ...type('label'), color: colors.payne, flexShrink: 1 },
-});
+  optionSelected: { borderColor: c.text, borderWidth: 2, backgroundColor: c.wall },
+  swatch: { width: 32, height: 32, borderRadius: 4, borderWidth: 1, borderColor: c.input },
+  name: { ...type('label'), color: c.text, flexShrink: 1 },
+}));

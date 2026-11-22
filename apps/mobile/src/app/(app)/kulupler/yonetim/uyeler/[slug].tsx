@@ -3,7 +3,7 @@ import { ASSIGNABLE_CLUB_ROLES, type ClubMember, type JoinRequest } from '@tuval
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -15,12 +15,14 @@ import { api } from '@/lib/api';
 import { formatDay } from '@/lib/dates';
 import { refreshClubManagement, useClub, useJoinRequests, useManagedMembers } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const nameOf = (person: { firstName: string; lastName: string }) =>
   `${person.firstName} ${person.lastName}`;
 
 function Avatar({ url }: { url: string | null }) {
+  const styles = useStyles();
+
   return url ? (
     <Image
       source={{ uri: url }}
@@ -45,6 +47,9 @@ interface Answer {
  * their roles (change, remove, ban; the owner hands the club over), and the banned.
  */
 export default function ManageMembersScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { user } = useSession();
   const club = useClub(slug);
@@ -217,7 +222,7 @@ export default function ManageMembersScreen() {
           ) : requests.isError ? (
             <LoadError onRetry={() => void requests.refetch()} />
           ) : (
-            <Skeleton rows={1} />
+            <Skeleton shape="list" rows={1} />
           )}
         </View>
       ) : null}
@@ -257,7 +262,7 @@ export default function ManageMembersScreen() {
                     <Feather
                       name={open === member.userId ? 'chevron-up' : 'chevron-down'}
                       size={20}
-                      color={colors.grafit}
+                      color={c.muted}
                     />
                   ) : null}
                 </Pressable>
@@ -268,7 +273,7 @@ export default function ManageMembersScreen() {
         ) : members.isError ? (
           <LoadError onRetry={() => void members.refetch()} />
         ) : (
-          <Skeleton rows={2} />
+          <Skeleton shape="list" rows={2} />
         )}
       </View>
 
@@ -307,45 +312,45 @@ export default function ManageMembersScreen() {
         ) : banned.isError ? (
           <LoadError onRetry={() => void banned.refetch()} />
         ) : (
-          <Skeleton rows={1} />
+          <Skeleton shape="list" rows={1} />
         )}
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { ...type('body'), color: colors.payne },
-  note: { ...type('body'), color: colors.grafit },
+const useStyles = makeStyles((c) => ({
+  body: { ...type('body'), color: c.text },
+  note: { ...type('body'), color: c.muted },
   section: { gap: spacing[1] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   request: {
     gap: spacing[2],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   row: {
     minHeight: 56,
     paddingVertical: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   personText: { flex: 1, gap: 2 },
-  name: { ...type('label'), fontSize: 16, color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  name: { ...type('label'), fontSize: 16, color: c.text },
+  meta: { ...type('small'), color: c.muted },
   actions: { gap: spacing[1], paddingTop: spacing[1], paddingLeft: 48 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   avatar: { width: 40, height: 40, borderRadius: 20 },
-  avatarBlank: { backgroundColor: colors.gesso },
+  avatarBlank: { backgroundColor: c.wall },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   grow: { flex: 1 },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
@@ -9,7 +9,7 @@ import { parseAppLink, screenOf } from '@/lib/app-link';
 import { savePendingLink, takePendingLink } from '@/lib/pending-link';
 import { useSession } from '@/lib/session';
 import { HOME_OF } from '@/lib/session-state';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /**
  * Where an opened link (tuval://m/yukle/…, tuval://davet/…) lands, whatever the session:
@@ -18,6 +18,8 @@ import { colors, spacing, type } from '@/theme';
  * code grants nothing by itself, ARCHITECTURE.md §8.2).
  */
 export function LinkGate({ address }: { address: string }) {
+  const styles = useStyles();
+
   const { status } = useSession();
   const link = parseAppLink(address);
   const [kept, setKept] = useState(false);
@@ -76,8 +78,8 @@ export function LinkGate({ address }: { address: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   text: { gap: spacing[2], paddingTop: spacing[6] },
-  title: { ...type('h2'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
-});
+  title: { ...type('h2'), color: c.text },
+  body: { ...type('body'), color: c.text },
+}));

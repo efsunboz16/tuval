@@ -1,14 +1,16 @@
 import { ARTWORK_VISIBILITIES, MEDIUMS, SURFACES, type ArtworkVisibility } from '@tuval/shared';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { Checkbox, TextField } from '@/components/form';
 import type { DraftField, DraftValues } from '@/features/upload/draft-form';
 import { t } from '@/i18n';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type } from '@/theme';
 
 function Group({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={styles.label}>{label}</Text>
@@ -31,6 +33,8 @@ function VisibilityOption({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="radio"
@@ -58,6 +62,8 @@ interface LabelFieldsProps {
  * the edit screen (ROADMAP 8.4, 8.6) share them, with the web's edit form's rules.
  */
 export function LabelFields({ values, set, errors }: LabelFieldsProps) {
+  const styles = useStyles();
+
   const errorOf = (field: DraftField) =>
     errors.has(field) ? t(`upload.details.errors.${field}`) : undefined;
 
@@ -170,11 +176,11 @@ export function LabelFields({ values, set, errors }: LabelFieldsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   group: { gap: spacing[1] },
-  label: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
-  error: { ...type('small'), color: colors.alizarin },
+  label: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
+  error: { ...type('small'), color: c.danger },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   pair: { flexDirection: 'row', gap: spacing[2] },
   half: { flex: 1 },
@@ -186,10 +192,10 @@ const styles = StyleSheet.create({
     padding: spacing[2],
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  visibilitySelected: { borderColor: colors.payne },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.grafit },
-  radioSelected: { borderColor: colors.payne, borderWidth: 6 },
+  visibilitySelected: { borderColor: c.text },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.muted },
+  radioSelected: { borderColor: c.text, borderWidth: 6 },
   visibilityText: { flex: 1, gap: spacing[0] },
-});
+}));

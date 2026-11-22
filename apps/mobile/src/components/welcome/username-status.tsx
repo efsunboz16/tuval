@@ -1,11 +1,11 @@
 import { usernameSchema, type UsernameAvailability } from '@tuval/shared';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const DEBOUNCE_MS = 400;
 
@@ -54,10 +54,13 @@ interface UsernameStatusProps {
 
 /** Live line under the username field, read out politely by screen readers. */
 export function UsernameStatus({ value, onUseSuggestion }: UsernameStatusProps) {
+  const styles = useStyles();
+  const c = useColors();
+
   const state = useAvailability(value);
 
   let message: string | null = null;
-  let color: string = colors.grafit;
+  let color: string = c.muted;
   let suggestion: string | null = null;
   if (state === 'checking') {
     message = t('welcome.username.checking');
@@ -65,11 +68,11 @@ export function UsernameStatus({ value, onUseSuggestion }: UsernameStatusProps) 
     message = t('welcome.username.checkFailed');
   } else if (state?.available) {
     message = t('welcome.username.available');
-    color = colors.krom;
+    color = c.success;
   } else if (state) {
     message =
       state.reason === 'taken' ? t('welcome.username.taken') : t('welcome.username.reserved');
-    color = colors.alizarin;
+    color = c.danger;
     suggestion = state.suggestion;
   }
 
@@ -88,8 +91,8 @@ export function UsernameStatus({ value, onUseSuggestion }: UsernameStatusProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   box: { minHeight: 18, gap: spacing[0] },
-  text: { ...type('small'), color: colors.payne },
+  text: { ...type('small'), color: c.text },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexWrap: 'wrap' },
-});
+}));

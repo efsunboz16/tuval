@@ -2,13 +2,13 @@ import { splitPostHtml, type ArtworkSummary } from '@tuval/shared';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { Fragment, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { ArtworkImage } from '@/components/art/artwork-image';
 import { WallLabel } from '@/components/art/wall-label';
 import { altText } from '@/lib/artwork-text';
 import { parsePostHtml, textOf, type HtmlNode } from '@/lib/post-html';
-import { colors, lines, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 interface PostBodyProps {
   html: string;
@@ -18,13 +18,15 @@ interface PostBodyProps {
   onOpenArtwork: (artwork: ArtworkSummary) => void;
 }
 
+type Styles = ReturnType<typeof useStyles>;
+
 function openLink(href: string) {
   if (href.startsWith('mailto:')) void Linking.openURL(href);
   else void WebBrowser.openBrowserAsync(href);
 }
 
 /** Inline content (text, bold, italic, links, line breaks) as nested Text. */
-function inline(nodes: HtmlNode[], keyPrefix: string): ReactNode[] {
+function inline(nodes: HtmlNode[], keyPrefix: string, styles: Styles): ReactNode[] {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}.${index}`;
     if (node.kind === 'text') return node.text;
@@ -32,13 +34,13 @@ function inline(nodes: HtmlNode[], keyPrefix: string): ReactNode[] {
       case 'strong':
         return (
           <Text key={key} style={styles.strong}>
-            {inline(node.children, key)}
+            {inline(node.children, key, styles)}
           </Text>
         );
       case 'em':
         return (
           <Text key={key} style={styles.em}>
-            {inline(node.children, key)}
+            {inline(node.children, key, styles)}
           </Text>
         );
       case 'a': {
@@ -49,14 +51,14 @@ function inline(nodes: HtmlNode[], keyPrefix: string): ReactNode[] {
             style={styles.link}
             {...(href ? { accessibilityRole: 'link' as const, onPress: () => openLink(href) } : {})}
           >
-            {inline(node.children, key)}
+            {inline(node.children, key, styles)}
           </Text>
         );
       }
       case 'br':
         return '\n';
       default:
-        return <Fragment key={key}>{inline(node.children, key)}</Fragment>;
+        return <Fragment key={key}>{inline(node.children, key, styles)}</Fragment>;
     }
   });
 }
@@ -80,18 +82,20 @@ function PostImage({ src, alt, width }: { src: string; alt: string; width: numbe
 }
 
 function Block({ node, width, path }: { node: HtmlNode; width: number; path: string }): ReactNode {
+  const styles = useStyles();
+
   if (node.kind === 'text') return <Text style={styles.paragraph}>{node.text}</Text>;
   switch (node.tag) {
     case 'h2':
       return (
         <Text style={styles.h2} accessibilityRole="header">
-          {inline(node.children, path)}
+          {inline(node.children, path, styles)}
         </Text>
       );
     case 'h3':
       return (
         <Text style={styles.h3} accessibilityRole="header">
-          {inline(node.children, path)}
+          {inline(node.children, path, styles)}
         </Text>
       );
     case 'blockquote':
@@ -112,7 +116,9 @@ function Block({ node, width, path }: { node: HtmlNode; width: number; path: str
               <View key={index} style={styles.item}>
                 <Text style={styles.paragraph}>{node.tag === 'ol' ? `${index + 1}.` : '•'}</Text>
                 <Text style={[styles.paragraph, styles.itemText]}>
-                  {item.kind === 'element' ? inline(item.children, `${path}.${index}`) : null}
+                  {item.kind === 'element'
+                    ? inline(item.children, `${path}.${index}`, styles)
+                    : null}
                 </Text>
               </View>
             ))}
@@ -126,7 +132,11 @@ function Block({ node, width, path }: { node: HtmlNode; width: number; path: str
       // p, and inline content that sits outside a paragraph.
       return textOf([node]).trim() === '' ? null : (
         <Text style={styles.paragraph}>
-          {inline(node.kind === 'element' && node.tag === 'p' ? node.children : [node], path)}
+          {inline(
+            node.kind === 'element' && node.tag === 'p' ? node.children : [node],
+            path,
+            styles,
+          )}
         </Text>
       );
   }
@@ -137,6 +147,9 @@ function Block({ node, width, path }: { node: HtmlNode; width: number; path: str
  * the artwork placeholders, each placeholder replaced by the work and its wall label.
  */
 export function PostBody({ html, artworks, width, onOpenArtwork }: PostBodyProps) {
+  const styles = useStyles();
+  const c = useColors();
+
   const byId = new Map(artworks.map((artwork) => [artwork.id, artwork]));
   return (
     <View style={styles.body}>
@@ -153,7 +166,7 @@ export function PostBody({ html, artworks, width, onOpenArtwork }: PostBodyProps
               style={styles.figure}
             >
               <ArtworkImage image={artwork.image} alt={altText(artwork)} width={width} />
-              <WallLabel artwork={artwork} theme={walls.gesso} compact />
+              <WallLabel artwork={artwork} theme={c.wallTheme} compact />
             </Pressable>
           );
         }
@@ -170,23 +183,23 @@ export function PostBody({ html, artworks, width, onOpenArtwork }: PostBodyProps
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   body: { gap: spacing[3] },
-  paragraph: { ...type('prose'), fontSize: 18, lineHeight: 29, color: colors.payne },
+  paragraph: { ...type('prose'), fontSize: 18, lineHeight: 29, color: c.text },
   strong: { fontWeight: '700' },
   em: { fontStyle: 'italic' },
   link: { textDecorationLine: 'underline' },
-  h2: { ...type('h3'), color: colors.payne, marginTop: spacing[2] },
-  h3: { ...type('title'), color: colors.payne, marginTop: spacing[1] },
+  h2: { ...type('h3'), color: c.text, marginTop: spacing[2] },
+  h3: { ...type('title'), color: c.text, marginTop: spacing[1] },
   quote: {
     borderLeftWidth: 3,
-    borderColor: colors.kadmiyum,
+    borderColor: c.accent,
     paddingLeft: spacing[2],
     gap: spacing[2],
   },
   list: { gap: spacing[1] },
   item: { flexDirection: 'row', gap: spacing[1] },
   itemText: { flex: 1 },
-  rule: { height: 1, backgroundColor: lines.cetvel },
-  figure: { gap: spacing[1], paddingVertical: spacing[2], backgroundColor: walls.gesso.background },
-});
+  rule: { height: 1, backgroundColor: c.cetvel },
+  figure: { gap: spacing[1], paddingVertical: spacing[2], backgroundColor: c.wallTheme.background },
+}));

@@ -5,7 +5,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -21,12 +20,14 @@ import { t } from '@/i18n';
 import { altText, artistName } from '@/lib/artwork-text';
 import { artworkHref, portfolioHref } from '@/lib/navigation';
 import { useHome } from '@/lib/queries';
-import { colors, lines, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, walls } from '@/theme';
 
 const GUTTER = spacing[3];
 
 /** Akış: today's wall, then the magazine, club posts and new artists (DESIGN.md §5.3). */
 export default function FeedScreen() {
+  const styles = useStyles();
+
   const home = useHome();
   return (
     <SafeAreaView style={styles.page} edges={['top']}>
@@ -59,6 +60,8 @@ export default function FeedScreen() {
 }
 
 function Feed({ home }: { home: Home }) {
+  const styles = useStyles();
+
   const router = useRouter();
   const { width } = useWindowDimensions();
   const inner = width - GUTTER * 2;
@@ -142,6 +145,8 @@ const CARD_HEIGHT = 180;
 
 /** One new artist: their first work at a fixed height, never cropped, and the name. */
 function ArtistCard({ artist }: { artist: NewArtist }) {
+  const styles = useStyles();
+
   const router = useRouter();
   const [artwork] = artist.artworks;
   if (!artwork) return null;
@@ -172,8 +177,8 @@ function ArtistCard({ artist }: { artist: NewArtist }) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   wall: { paddingHorizontal: GUTTER, paddingVertical: spacing[4], gap: spacing[4] },
   wallFoot: { gap: spacing[2] },
   caption: { ...type('label') },
@@ -185,12 +190,12 @@ const styles = StyleSheet.create({
   lastSection: { paddingBottom: spacing[5] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   card: { gap: 2 },
-  cardTitle: { ...type('artwork-title'), fontSize: 16, lineHeight: 21, color: colors.payne },
-  cardArtist: { ...type('label-info'), color: colors.grafit },
-});
+  cardTitle: { ...type('artwork-title'), fontSize: 16, lineHeight: 21, color: c.text },
+  cardArtist: { ...type('label-info'), color: c.muted },
+}));

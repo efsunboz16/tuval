@@ -1,7 +1,7 @@
 import { authErrorKey, type AuthErrorKey } from '@tuval/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { authErrorText } from '@/components/auth/messages';
 import { Button } from '@/components/button';
@@ -9,10 +9,12 @@ import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { t } from '@/i18n';
 import { authClient, VERIFIED_CALLBACK_PATH } from '@/lib/auth';
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
 
 /** After sign-up (or a sign-in refused for an unverified address): check your inbox. */
 export default function VerifyEmailScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { email } = useLocalSearchParams<{ email?: string }>();
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | AuthErrorKey>('idle');
@@ -59,7 +61,7 @@ export default function VerifyEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { ...type('h2'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
-});
+const useStyles = makeStyles((c) => ({
+  title: { ...type('h2'), color: c.text },
+  body: { ...type('body'), color: c.text },
+}));

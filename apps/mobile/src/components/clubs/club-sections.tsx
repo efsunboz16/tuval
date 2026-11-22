@@ -1,7 +1,7 @@
 import type { ClubDetail, CompetitionSummary } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { SalonColumns } from '@/components/art/hangings';
 import { Button } from '@/components/button';
@@ -11,7 +11,7 @@ import { t } from '@/i18n';
 import { formatDay } from '@/lib/dates';
 import { artworkHref } from '@/lib/navigation';
 import { useClubArtworks, useClubCompetitions, useClubMembers, useClubPosts } from '@/lib/queries';
-import { colors, lines, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 // The club page's four tabs (ROADMAP 8.7), each read a page at a time with "Daha fazla".
 
@@ -37,6 +37,8 @@ function PagedList({
   empty: string | null;
   children: React.ReactNode;
 }) {
+  const styles = useStyles();
+
   if (!loaded) {
     return query.isError ? (
       <LoadError onRetry={() => void query.refetch()} />
@@ -77,6 +79,9 @@ export function ClubPosts({ slug }: { slug: string }) {
 }
 
 export function ClubGallery({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const { width } = useWindowDimensions();
   const gallery = useClubArtworks(club.slug);
   const artworks =
@@ -109,7 +114,7 @@ export function ClubGallery({ club }: { club: ClubDetail }) {
         <SalonColumns
           artworks={artworks}
           width={width - GUTTER * 2}
-          theme={walls.gesso}
+          theme={c.wallTheme}
           label="minimal"
           onOpen={(artwork) => router.push(artworkHref(artwork))}
         />
@@ -120,6 +125,8 @@ export function ClubGallery({ club }: { club: ClubDetail }) {
 
 /** A competition in a list: cover, phase, title, deadline. */
 export function CompetitionRow({ competition }: { competition: CompetitionSummary }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="link"
@@ -167,6 +174,8 @@ export function ClubCompetitions({ slug }: { slug: string }) {
 }
 
 export function ClubMembers({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+
   const member = club.viewer.role !== null;
   const members = useClubMembers(club.slug, member);
   if (!member) return <EmptyState>{t('clubs.page.membersHidden')}</EmptyState>;
@@ -207,9 +216,9 @@ export function ClubMembers({ club }: { club: ClubDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   list: { gap: spacing[2] },
-  body: { ...type('body'), color: colors.payne },
+  body: { ...type('body'), color: c.text },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,14 +226,14 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: spacing[2],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
   pressed: { opacity: 0.7 },
   rowText: { flex: 1, gap: 2 },
-  kind: { ...type('meta'), color: colors.grafit },
-  title: { ...type('title'), fontSize: 18, color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  kind: { ...type('meta'), color: c.muted },
+  title: { ...type('title'), fontSize: 18, color: c.text },
+  meta: { ...type('small'), color: c.muted },
   thumb: { width: 72, height: 72 },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarBlank: { backgroundColor: colors.gesso },
-});
+  avatarBlank: { backgroundColor: c.wall },
+}));

@@ -4,7 +4,7 @@ import { Pressable } from 'react-native';
 
 import { UploadFlowProvider } from '@/features/upload/flow';
 import { t } from '@/i18n';
-import { colors, studio, type } from '@/theme';
+import { studio, type, useColors } from '@/theme';
 
 function CloseButton({ color }: { color: string }) {
   return (
@@ -27,23 +27,25 @@ export const unstable_settings = { anchor: 'index' };
  * Camera and corner screens are dark, the studio (DESIGN.md §5.4); the rest is paper.
  */
 export default function UploadLayout() {
+  const c = useColors();
+
   return (
     <UploadFlowProvider>
       <Stack
         screenOptions={{
           headerBackTitle: t('common.back'),
           headerShadowVisible: false,
-          headerTintColor: colors.payne,
-          headerStyle: { backgroundColor: colors.titanyum },
+          headerTintColor: c.text,
+          headerStyle: { backgroundColor: c.paper },
           headerTitleStyle: type('label'),
-          contentStyle: { backgroundColor: colors.titanyum },
+          contentStyle: { backgroundColor: c.paper },
         }}
       >
         <Stack.Screen
           name="index"
           options={{
             title: t('upload.title'),
-            headerRight: () => <CloseButton color={colors.payne} />,
+            headerRight: () => <CloseButton color={c.text} />,
           }}
         />
         <Stack.Screen
@@ -71,7 +73,7 @@ export default function UploadLayout() {
             title: t('upload.send.title'),
             headerBackVisible: false,
             gestureEnabled: false,
-            headerRight: () => <CloseButton color={colors.payne} />,
+            headerRight: () => <CloseButton color={c.text} />,
           }}
         />
       </Stack>

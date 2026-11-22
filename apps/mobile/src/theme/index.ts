@@ -5,7 +5,8 @@ import type { TextStyle } from 'react-native';
  * The app's theme: the design tokens (packages/tokens) as React Native styles. The web
  * reads the same values as CSS variables, so both stay one design (ARCHITECTURE.md §9).
  */
-export const colors = tokens.colors;
+/** Fixed pigments, for the few places that must not follow the scheme (the studio). */
+export const pigments = tokens.colors;
 export const spacing = tokens.spacing;
 /** Wall colours with their readable text colours (DESIGN.md §2.3). */
 export const walls = tokens.walls;
@@ -17,8 +18,6 @@ export const studio = tokens.dark;
 /** Picture fade-in (DESIGN.md §6: 220 ms). */
 export const FADE_MS = tokens.duration.base;
 export const radius = tokens.radius;
-/** Field boundary (3:1 on light surfaces) and the full-strength rule. */
-export const lines = { input: tokens.lines.light.input, cetvel: tokens.lines.light.cetvel };
 /** Thumb-friendly control height (DESIGN.md §5.4: touch targets ≥ 44 pt). */
 export const CONTROL_HEIGHT = 48;
 
@@ -38,3 +37,15 @@ export function type(role: RoleName): TextStyle {
     ...(value.italic ? { fontStyle: 'italic' as const } : {}),
   };
 }
+
+export { palettes, type Palette, type Scheme } from './palette';
+export {
+  makeStyles,
+  restoreSchemePreference,
+  SCHEME_PREFERENCES,
+  setSchemePreference,
+  useColors,
+  useScheme,
+  useSchemePreference,
+  type SchemePreference,
+} from './scheme';

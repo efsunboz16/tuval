@@ -12,7 +12,7 @@ import {
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Checkbox, FormMessage, TextField } from '@/components/form';
@@ -31,7 +31,7 @@ import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { queryClient } from '@/lib/query';
 import { refreshClubManagement, useManagedCompetition, useManagedMembers } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -51,6 +51,8 @@ function errorKey(code: string | null): MessageKey {
 }
 
 function Editor({ initial }: { initial: ManagedCompetition }) {
+  const styles = useStyles();
+
   const [competition, setCompetition] = useState(initial);
   const [values, setValues] = useState<CompetitionValues>(() => competitionValuesOf(initial));
   const [fields, setFields] = useState<ReadonlySet<CompetitionField>>(new Set());
@@ -501,26 +503,26 @@ export default function CompetitionEditorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   group: { gap: spacing[1] },
   heading: {
     ...type('label'),
-    color: colors.grafit,
+    color: c.muted,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  kind: { ...type('meta'), color: colors.okr },
-  label: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
-  error: { ...type('small'), color: colors.alizarin },
+  kind: { ...type('meta'), color: c.warning },
+  label: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
+  error: { ...type('small'), color: c.danger },
   note: {
     ...type('body'),
-    color: colors.payne,
-    backgroundColor: colors.gesso,
+    color: c.text,
+    backgroundColor: c.wall,
     padding: spacing[2],
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   cover: { width: '100%', aspectRatio: 16 / 10 },
-});
+}));

@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
@@ -13,7 +13,7 @@ import { normalizePhoto } from '@/features/upload/render';
 import { finishWebSession, useWebSession } from '@/features/upload/web-session';
 import { t } from '@/i18n';
 import { useSession } from '@/lib/session';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/theme';
 
 function SourceOption({
   icon,
@@ -28,6 +28,9 @@ function SourceOption({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const styles = useStyles();
+  const c = useColors();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +41,7 @@ function SourceOption({
       onPress={onPress}
       style={({ pressed }) => [styles.option, pressed && styles.pressed]}
     >
-      <Feather name={icon} size={24} color={colors.payne} />
+      <Feather name={icon} size={24} color={c.text} />
       <View style={styles.optionText}>
         <Text style={styles.optionLabel}>{label}</Text>
         <Text style={styles.optionHint}>{hint}</Text>
@@ -49,9 +52,12 @@ function SourceOption({
 
 /** Connected to the web's "Eser ekle" (ARCHITECTURE.md §8.2), with the way to end it. */
 function ConnectedNote() {
+  const styles = useStyles();
+  const c = useColors();
+
   return (
     <View style={styles.connected} accessibilityLiveRegion="polite">
-      <Feather name="monitor" size={20} color={colors.payne} />
+      <Feather name="monitor" size={20} color={c.text} />
       <View style={styles.optionText}>
         <Text style={styles.optionLabel}>{t('upload.connected.title')}</Text>
         <Text style={styles.optionHint}>{t('upload.connected.body')}</Text>
@@ -74,6 +80,9 @@ function ConnectedNote() {
 
 /** Where the photo comes from: camera, gallery, or the web's QR code (ROADMAP 8.5). */
 export default function UploadSourceScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const { user } = useSession();
   const flow = useUploadFlow();
   const queue = useUploadQueue(user?.id ?? null);
@@ -130,7 +139,7 @@ export default function UploadSourceScreen() {
 
       {busy ? (
         <View style={styles.busy} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={colors.payne} />
+          <ActivityIndicator color={c.text} />
           <Text style={styles.optionHint}>{t('upload.source.preparing')}</Text>
         </View>
       ) : null}
@@ -149,8 +158,8 @@ export default function UploadSourceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  lead: { ...type('body'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  lead: { ...type('body'), color: c.text },
   options: { gap: spacing[2] },
   option: {
     flexDirection: 'row',
@@ -160,23 +169,23 @@ const styles = StyleSheet.create({
     padding: spacing[3],
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: lines.cetvel,
-    backgroundColor: colors.titanyum,
+    borderColor: c.cetvel,
+    backgroundColor: c.paper,
   },
   pressed: { opacity: 0.7 },
   optionText: { flex: 1, gap: spacing[0] },
-  optionLabel: { ...type('label'), fontSize: 16, color: colors.payne },
-  optionHint: { ...type('small'), color: colors.grafit },
+  optionLabel: { ...type('label'), fontSize: 16, color: c.text },
+  optionHint: { ...type('small'), color: c.muted },
   busy: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  heading: { ...type('h3'), color: colors.payne },
+  heading: { ...type('h3'), color: c.text },
   connected: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[3],
     padding: spacing[3],
     borderRadius: radius.control,
-    backgroundColor: colors.gesso,
+    backgroundColor: c.wall,
   },
   finish: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[2] },
-  finishText: { ...type('label'), color: colors.payne, textDecorationLine: 'underline' },
-});
+  finishText: { ...type('label'), color: c.text, textDecorationLine: 'underline' },
+}));

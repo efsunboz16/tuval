@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -14,6 +14,8 @@ interface ScreenProps {
 
 /** A scrolling page on titanyum that keeps fields above the keyboard. */
 export function Screen({ children, footer, underHeader = false }: ScreenProps) {
+  const styles = useStyles();
+
   return (
     <SafeAreaView style={styles.page} edges={underHeader ? ['bottom'] : ['top', 'bottom']}>
       <KeyboardAvoidingView
@@ -29,8 +31,8 @@ export function Screen({ children, footer, underHeader = false }: ScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { flexGrow: 1, gap: spacing[4], padding: spacing[3] },
   footer: { gap: spacing[2], paddingHorizontal: spacing[3], paddingBottom: spacing[3] },
-});
+}));

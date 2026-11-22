@@ -5,7 +5,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -21,12 +20,14 @@ import { altText, artistName } from '@/lib/artwork-text';
 import { portfolioHref } from '@/lib/navigation';
 import { useArtwork } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const GUTTER = spacing[3];
 
 /** Eser detay: the work uncropped on its wall tint, the full label, and pinch zoom. */
 export default function ArtworkScreen() {
+  const styles = useStyles();
+
   const { username, slug } = useLocalSearchParams<{ username: string; slug: string }>();
   const artwork = useArtwork(username, slug);
 
@@ -67,12 +68,15 @@ export default function ArtworkScreen() {
 }
 
 function Detail({ artwork }: { artwork: ArtworkDetail }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const { width, height } = useWindowDimensions();
   const [zoomed, setZoomed] = useState(false);
   const { me } = useSession();
   const own = me?.profile.username === artwork.artist.username;
   const alt = altText(artwork);
-  const tint = artwork.wallTint ?? walls.gesso.background;
+  const tint = artwork.wallTint ?? c.wallTheme.background;
   const inner = width - GUTTER * 2;
 
   return (
@@ -97,7 +101,7 @@ function Detail({ artwork }: { artwork: ArtworkDetail }) {
 
       <View style={styles.pad}>
         {artwork.featured ? <Text style={styles.badge}>{t('artwork.featured')}</Text> : null}
-        <WallLabel artwork={artwork} theme={walls.gesso} />
+        <WallLabel artwork={artwork} theme={c.wallTheme} />
         {own ? (
           <Link href={{ pathname: '/duzenle/eser/[id]', params: { id: artwork.id } }} asChild>
             <Button variant="outline">{t('manage.editArtwork')}</Button>
@@ -144,6 +148,8 @@ function Detail({ artwork }: { artwork: ArtworkDetail }) {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -154,8 +160,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   wall: { alignItems: 'center', padding: GUTTER, paddingVertical: spacing[5] },
   pad: { padding: GUTTER, gap: spacing[2] },
   badge: {
@@ -164,18 +170,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[1],
     paddingVertical: 2,
     borderRadius: 999,
-    color: colors.payne,
-    backgroundColor: colors.kadmiyum,
+    color: c.onAccent,
+    backgroundColor: c.accent,
   },
   section: {
     gap: spacing[1],
     paddingTop: spacing[2],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  sectionTitle: { ...type('label'), color: colors.grafit },
-  body: { ...type('body'), color: colors.payne },
-  prose: { ...type('prose'), fontSize: 18, lineHeight: 29, color: colors.payne },
+  sectionTitle: { ...type('label'), color: c.muted },
+  body: { ...type('body'), color: c.text },
+  prose: { ...type('prose'), fontSize: 18, lineHeight: 29, color: c.text },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   tag: {
     minHeight: 44,
@@ -183,7 +189,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[2],
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: lines.input,
+    borderColor: c.input,
   },
-  tagText: { ...type('label'), color: colors.payne },
-});
+  tagText: { ...type('label'), color: c.text },
+}));

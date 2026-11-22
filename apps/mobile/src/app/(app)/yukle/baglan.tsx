@@ -1,7 +1,7 @@
-import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
+import { successBuzz } from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
@@ -12,7 +12,7 @@ import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { savePendingLink } from '@/lib/pending-link';
 import { useSession } from '@/lib/session';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 type State =
   | { type: 'connecting' }
@@ -42,6 +42,9 @@ function failureOf(status: number, code: string | null): State {
  * on. The same code opened again on this phone reuses the claim it already made.
  */
 export default function ConnectScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const { token } = useLocalSearchParams<{ token: string }>();
   const { user, me, signOut } = useSession();
   const [state, setState] = useState<State>({ type: 'connecting' });
@@ -64,7 +67,7 @@ export default function ConnectScreen() {
 
     const connected = (session: ReturnType<typeof claimedSession>) => {
       setWebSession(session);
-      void notificationAsync(NotificationFeedbackType.Success).catch(() => undefined);
+      successBuzz();
       router.dismissTo('/yukle');
     };
 
@@ -151,16 +154,16 @@ export default function ConnectScreen() {
   return (
     <Screen underHeader>
       <View style={styles.busy} accessibilityLiveRegion="polite">
-        <ActivityIndicator color={colors.payne} />
+        <ActivityIndicator color={c.text} />
         <Text style={styles.body}>{t('upload.connect.connecting')}</Text>
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   text: { gap: spacing[2] },
-  title: { ...type('h2'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
+  title: { ...type('h2'), color: c.text },
+  body: { ...type('body'), color: c.text },
   busy: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-});
+}));

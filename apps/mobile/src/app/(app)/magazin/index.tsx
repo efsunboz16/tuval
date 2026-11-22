@@ -1,14 +1,16 @@
 import { Stack } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 
 import { PostRow } from '@/components/post/post-row';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
 import { usePosts } from '@/lib/queries';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 /** Magazin: every published post, newest first, paged as you scroll. */
 export default function MagazineScreen() {
+  const styles = useStyles();
+
   const posts = usePosts();
   const items = posts.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -38,13 +40,13 @@ export default function MagazineScreen() {
           ) : posts.isError ? (
             <LoadError onRetry={() => void posts.refetch()} />
           ) : (
-            <Skeleton />
+            <Skeleton shape="list" />
           )
         }
         ListFooterComponent={
           posts.isFetchingNextPage ? (
             <View style={styles.more}>
-              <Skeleton rows={1} />
+              <Skeleton shape="list" rows={1} />
             </View>
           ) : undefined
         }
@@ -53,8 +55,8 @@ export default function MagazineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { padding: spacing[3] },
   more: { paddingTop: spacing[2] },
-});
+}));

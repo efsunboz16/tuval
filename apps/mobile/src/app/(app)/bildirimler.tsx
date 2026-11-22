@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import type { Notification } from '@tuval/shared';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
@@ -14,10 +14,12 @@ import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
 import { useNotifications } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/theme';
 
 /** Offers pushes once, until the person chooses (here or in the settings). */
 function PushOffer({ onChosen }: { onChosen: () => void }) {
+  const styles = useStyles();
+
   const [busy, setBusy] = useState(false);
   return (
     <View style={styles.offer}>
@@ -40,22 +42,37 @@ function PushOffer({ onChosen }: { onChosen: () => void }) {
 }
 
 function Row({ notification, unread }: { notification: Notification; unread: boolean }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const { key, values } = notificationLine(notification);
   const screen = screenOfNotification(notification);
+  const when = formatDateTime(notification.createdAt);
+  // Read as one sentence: the dot alone would be lost to a screen reader.
+  const label = [unread ? t('notifications.unread') : null, t(key, values), when]
+    .filter(Boolean)
+    .join(', ');
   const content = (
     <>
-      {unread ? <View style={styles.dot} accessibilityLabel={t('notifications.unread')} /> : null}
+      {unread ? <View style={styles.dot} /> : null}
       <View style={styles.rowText}>
         <Text style={styles.line}>{t(key, values)}</Text>
-        <Text style={styles.meta}>{formatDateTime(notification.createdAt)}</Text>
+        <Text style={styles.meta}>{when}</Text>
       </View>
-      {screen ? <Feather name="chevron-right" size={20} color={colors.grafit} /> : null}
+      {screen ? <Feather name="chevron-right" size={20} color={c.muted} /> : null}
     </>
   );
-  if (!screen) return <View style={[styles.row, unread && styles.unread]}>{content}</View>;
+  if (!screen) {
+    return (
+      <View accessible accessibilityLabel={label} style={[styles.row, unread && styles.unread]}>
+        {content}
+      </View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="link"
+      accessibilityLabel={label}
       onPress={() => router.push(screen as Href)}
       style={({ pressed }) => [styles.row, unread && styles.unread, pressed && styles.pressed]}
     >
@@ -69,6 +86,8 @@ function Row({ notification, unread }: { notification: Notification; unread: boo
  * marked for this visit. Opening the list counts as reading them all, as on the web.
  */
 export default function NotificationsScreen() {
+  const c = useColors();
+
   const { refreshMe } = useSession();
   const notifications = useNotifications();
   const [push, setPush] = useState<PushState | null>(null);
@@ -105,10 +124,10 @@ export default function NotificationsScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('notifications.settings')}
-              hitSlop={8}
+              hitSlop={12}
               onPress={() => router.push('/ayarlar/bildirimler')}
             >
-              <Feather name="settings" size={22} color={colors.payne} />
+              <Feather name="settings" size={22} color={c.text} />
             </Pressable>
           ),
         }}
@@ -118,7 +137,7 @@ export default function NotificationsScreen() {
         notifications.isError ? (
           <LoadError onRetry={() => void notifications.refetch()} />
         ) : (
-          <Skeleton rows={3} />
+          <Skeleton shape="list" rows={3} />
         )
       ) : items.length === 0 ? (
         <EmptyState>{t('notifications.empty')}</EmptyState>
@@ -142,15 +161,15 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   offer: {
     gap: spacing[2],
     padding: spacing[3],
     borderRadius: radius.control,
-    backgroundColor: colors.gesso,
+    backgroundColor: c.wall,
   },
-  offerTitle: { ...type('title'), fontSize: 18, color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
+  offerTitle: { ...type('title'), fontSize: 18, color: c.text },
+  body: { ...type('body'), color: c.text },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -158,12 +177,12 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: spacing[2],
     borderTopWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  unread: { backgroundColor: colors.gesso, paddingHorizontal: spacing[2] },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.kadmiyum },
+  unread: { backgroundColor: c.wall, paddingHorizontal: spacing[2] },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent },
   pressed: { opacity: 0.7 },
   rowText: { flex: 1, gap: 2 },
-  line: { ...type('body'), color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
-});
+  line: { ...type('body'), color: c.text },
+  meta: { ...type('small'), color: c.muted },
+}));

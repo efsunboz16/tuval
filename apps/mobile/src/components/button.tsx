@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import { Pressable, Text, type PressableProps } from 'react-native';
 
-import { colors, CONTROL_HEIGHT, lines, radius, spacing, type } from '@/theme';
+import { CONTROL_HEIGHT, makeStyles, radius, spacing, type } from '@/theme';
 
 type Variant = 'primary' | 'outline' | 'link';
 
@@ -12,6 +12,8 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 
 /** The app's button: payne fill, an outline variant and a text link (DESIGN.md §6). */
 export function Button({ variant = 'primary', disabled, children, ...props }: ButtonProps) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole={variant === 'link' ? 'link' : 'button'}
@@ -28,25 +30,25 @@ export function Button({ variant = 'primary', disabled, children, ...props }: Bu
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   base: { alignItems: 'center', justifyContent: 'center' },
   primary: {
     minHeight: CONTROL_HEIGHT,
     paddingHorizontal: spacing[3],
     borderRadius: radius.control,
-    backgroundColor: colors.payne,
+    backgroundColor: c.text,
   },
   outline: {
     minHeight: CONTROL_HEIGHT,
     paddingHorizontal: spacing[3],
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: lines.cetvel,
-    backgroundColor: colors.titanyum,
+    borderColor: c.cetvel,
+    backgroundColor: c.paper,
   },
   link: { minHeight: 44, alignSelf: 'flex-start' },
   dim: { opacity: 0.7 },
   text: { ...type('label'), fontSize: 16 },
-  textOnFill: { color: colors.titanyum },
-  textPlain: { color: colors.payne, textDecorationLine: 'none' },
-});
+  textOnFill: { color: c.paper },
+  textPlain: { color: c.text, textDecorationLine: 'none' },
+}));

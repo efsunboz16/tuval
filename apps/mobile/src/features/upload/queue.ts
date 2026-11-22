@@ -4,7 +4,7 @@
 import type { ArtworkDraftTicket, ArtworkUpload } from '@tuval/shared';
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
-import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
+import { successBuzz } from '@/lib/haptics';
 import { useSyncExternalStore } from 'react';
 
 import { api, errorCodeOf } from '@/lib/api';
@@ -232,7 +232,7 @@ export async function drain(): Promise<void> {
       replace(updated);
       if (updated.step === 'done') {
         deleteImage(updated);
-        void notificationAsync(NotificationFeedbackType.Success).catch(() => undefined);
+        successBuzz();
         void queryClient.invalidateQueries({ queryKey: ['profile-artworks'] });
       }
     }

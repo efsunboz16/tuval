@@ -3,7 +3,7 @@ import type { OwnArtwork } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { Pressable, Text, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +14,10 @@ import { EmptyState, LoadError, Skeleton } from '@/components/states';
 import { dropIndex, planMove } from '@/features/manage/reorder';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
+import { liftTap } from '@/lib/haptics';
 import { refreshOwnWork, useOwnArtworks } from '@/lib/queries';
 import { queryClient } from '@/lib/query';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const ROW = 80;
 const QUERY_KEY = ['own-artworks'];
@@ -24,6 +25,8 @@ const QUERY_KEY = ['own-artworks'];
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
 function Thumbnail({ artwork }: { artwork: OwnArtwork }) {
+  const styles = useStyles();
+
   const variant =
     artwork.image?.variants.find((v) => v.format === 'webp') ?? artwork.image?.variants[0];
   return (
@@ -64,6 +67,9 @@ function Row({
   onDrop,
   onMove,
 }: RowProps) {
+  const styles = useStyles();
+  const c = useColors();
+
   const dy = useSharedValue(0);
 
   // JS callbacks: a move updates React state, and the list is short.
@@ -72,6 +78,7 @@ function Row({
     .minDistance(0)
     .onStart(() => {
       dy.value = 0;
+      liftTap();
       onDragStart(index);
     })
     .onUpdate((event) => {
@@ -131,7 +138,7 @@ function Row({
           accessibilityLabel={t('manage.artworks.handle', { title: artwork.title })}
           importantForAccessibility="no-hide-descendants"
         >
-          <Feather name="menu" size={22} color={colors.grafit} />
+          <Feather name="menu" size={22} color={c.muted} />
         </View>
       </GestureDetector>
     </Animated.View>
@@ -144,6 +151,8 @@ function Row({
  * readers move works with the row's "Yukarı taşı" / "Aşağı taşı" actions.
  */
 export default function ManageArtworksScreen() {
+  const styles = useStyles();
+
   const artworks = useOwnArtworks();
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -217,7 +226,7 @@ export default function ManageArtworksScreen() {
   } else {
     body = (
       <View style={styles.pad}>
-        <Skeleton rows={3} />
+        <Skeleton shape="list" rows={3} />
       </View>
     );
   }
@@ -241,21 +250,21 @@ export default function ManageArtworksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { paddingBottom: spacing[4] },
   pad: { gap: spacing[3], padding: spacing[3] },
-  intro: { ...type('body'), color: colors.payne },
+  intro: { ...type('body'), color: c.text },
   row: {
     height: ROW,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: spacing[3],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
-    backgroundColor: colors.titanyum,
+    borderColor: c.cetvel,
+    backgroundColor: c.paper,
   },
-  rowDragging: { zIndex: 1, backgroundColor: colors.gesso },
+  rowDragging: { zIndex: 1, backgroundColor: c.wall },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], height: ROW },
   pressed: { opacity: 0.7 },
   thumb: {
@@ -263,11 +272,11 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.gesso,
+    backgroundColor: c.wall,
   },
   thumbImage: { width: 52, height: 52 },
   rowText: { flex: 1, gap: spacing[0] },
-  title: { ...type('label'), fontSize: 16, color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  title: { ...type('label'), fontSize: 16, color: c.text },
+  meta: { ...type('small'), color: c.muted },
   handle: { width: 56, height: ROW, alignItems: 'center', justifyContent: 'center' },
-});
+}));

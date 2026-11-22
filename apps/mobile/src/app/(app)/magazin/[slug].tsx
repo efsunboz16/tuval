@@ -1,14 +1,7 @@
 import { POST_COVER_SIZE, type PostDetail } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { PostBody } from '@/components/post/post-body';
 import { postSource } from '@/components/post/post-row';
@@ -17,12 +10,14 @@ import { t } from '@/i18n';
 import { formatDateTime, formatDay } from '@/lib/dates';
 import { artworkHref } from '@/lib/navigation';
 import { usePost } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 const GUTTER = spacing[3];
 
 /** A magazine post: cover, Newsreader headline, the body drawn natively, event details. */
 export default function PostScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const post = usePost(slug);
 
@@ -60,6 +55,8 @@ export default function PostScreen() {
 }
 
 function Article({ post }: { post: PostDetail }) {
+  const styles = useStyles();
+
   const router = useRouter();
   const { width } = useWindowDimensions();
   return (
@@ -116,20 +113,20 @@ function Article({ post }: { post: PostDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   pad: { padding: GUTTER, gap: spacing[2], paddingBottom: spacing[6] },
-  kind: { ...type('meta'), color: colors.grafit },
-  title: { ...type('headline'), fontSize: 36, lineHeight: 40, color: colors.payne },
-  excerpt: { ...type('title'), fontWeight: '400', color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  kind: { ...type('meta'), color: c.muted },
+  title: { ...type('headline'), fontSize: 36, lineHeight: 40, color: c.text },
+  excerpt: { ...type('title'), fontWeight: '400', color: c.text },
+  meta: { ...type('small'), color: c.muted },
   event: {
     gap: spacing[0],
     paddingVertical: spacing[2],
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  eventTitle: { ...type('label'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
-});
+  eventTitle: { ...type('label'), color: c.text },
+  body: { ...type('body'), color: c.text },
+}));

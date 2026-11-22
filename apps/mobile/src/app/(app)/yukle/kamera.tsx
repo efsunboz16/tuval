@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
+import { captureThump } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,7 +12,7 @@ import { useUploadFlow } from '@/features/upload/flow';
 import { largestPictureSize } from '@/features/upload/picture-size';
 import { normalizePhoto } from '@/features/upload/render';
 import { t } from '@/i18n';
-import { colors, radius, spacing, studio, type } from '@/theme';
+import { pigments, radius, spacing, studio, type } from '@/theme';
 
 const TIPS_SEEN_KEY = 'tuval_camera_tips_seen';
 const TIPS = ['light', 'lamp', 'parallel', 'glare'] as const;
@@ -70,7 +70,7 @@ export default function CameraScreen() {
     if (!camera.current || busy) return;
     setBusy(true);
     setFailed(false);
-    void impactAsync(ImpactFeedbackStyle.Medium).catch(() => undefined);
+    captureThump();
     try {
       const photo = await camera.current.takePictureAsync({ quality: 1, exif: false });
       flow.setSource(await normalizePhoto(photo.uri));
@@ -135,7 +135,7 @@ export default function CameraScreen() {
             style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}
           >
             {busy ? (
-              <ActivityIndicator color={colors.payne} />
+              <ActivityIndicator color={pigments.payne} />
             ) : (
               <View style={styles.shutterInner} />
             )}

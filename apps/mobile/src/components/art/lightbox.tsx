@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
 import { pickVariant } from '@/lib/images';
-import { colors, CONTROL_HEIGHT, radius, spacing, STUDIO, type } from '@/theme';
+import { CONTROL_HEIGHT, pigments, radius, spacing, STUDIO, type } from '@/theme';
 
 const MAX_SCALE = 6;
 const DOUBLE_TAP_SCALE = 2.5;
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     justifyContent: 'center',
     borderRadius: radius.control,
-    backgroundColor: colors.titanyum,
+    backgroundColor: pigments.titanyum,
   },
-  closeText: { ...type('label'), color: colors.payne },
+  closeText: { ...type('label'), color: pigments.payne },
 });

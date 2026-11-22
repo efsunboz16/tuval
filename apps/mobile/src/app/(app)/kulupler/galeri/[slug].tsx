@@ -1,7 +1,7 @@
 import type { ArtworkSummary } from '@tuval/shared';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { ArtworkPicker } from '@/components/clubs/artwork-picker';
 import { FormMessage } from '@/components/form';
@@ -10,13 +10,15 @@ import { EmptyState, LoadError, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { refreshClub, useClubArtworkCandidates } from '@/lib/queries';
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
 
 /**
  * Galeriye eser ekle (ROADMAP 8.7): a member's own ready, visible works; a press puts one
  * in the club's gallery or takes it out, as the web's picker.
  */
 export default function ClubGalleryPickerScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const candidates = useClubArtworkCandidates(slug);
   const [busy, setBusy] = useState<string | null>(null);
@@ -57,7 +59,11 @@ export default function ClubGalleryPickerScreen() {
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       {candidates.data ? (
         items.length === 0 ? (
-          <EmptyState>{t('clubs.gallery.noCandidates')}</EmptyState>
+          <EmptyState
+            action={{ label: t('manage.artworks.add'), onPress: () => router.push('/yukle') }}
+          >
+            {t('clubs.gallery.noCandidates')}
+          </EmptyState>
         ) : (
           <ArtworkPicker
             items={items.map(({ artwork, added }) => ({
@@ -80,12 +86,12 @@ export default function ClubGalleryPickerScreen() {
       ) : candidates.isError ? (
         <LoadError onRetry={() => void candidates.refetch()} />
       ) : (
-        <Skeleton rows={2} />
+        <Skeleton shape="grid" />
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  hint: { ...type('body'), color: colors.payne },
-});
+const useStyles = makeStyles((c) => ({
+  hint: { ...type('body'), color: c.text },
+}));

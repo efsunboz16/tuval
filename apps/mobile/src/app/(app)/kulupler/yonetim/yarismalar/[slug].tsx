@@ -1,7 +1,7 @@
 import { COMPETITION_TITLE_MAX } from '@tuval/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage, TextField } from '@/components/form';
@@ -11,13 +11,15 @@ import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
 import { refreshClubManagement, useManagedCompetitions } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /**
  * Yarışmalar (ROADMAP 8.7), the web's /yonetim/yarismalar: start a draft with its name,
  * fill it in and publish it; open the jury once entries close.
  */
 export default function ManageCompetitionsScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const competitions = useManagedCompetitions(slug);
   const [title, setTitle] = useState('');
@@ -150,26 +152,26 @@ export default function ManageCompetitionsScreen() {
         ) : competitions.isError ? (
           <LoadError onRetry={() => void competitions.refetch()} />
         ) : (
-          <Skeleton rows={2} />
+          <Skeleton shape="list" rows={2} />
         )}
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { ...type('body'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  body: { ...type('body'), color: c.text },
   section: { gap: spacing[2] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  row: { gap: 2, paddingVertical: spacing[2], borderBottomWidth: 1, borderColor: lines.cetvel },
-  kind: { ...type('meta'), color: colors.grafit },
-  title: { ...type('title'), fontSize: 18, color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  row: { gap: 2, paddingVertical: spacing[2], borderBottomWidth: 1, borderColor: c.cetvel },
+  kind: { ...type('meta'), color: c.muted },
+  title: { ...type('title'), fontSize: 18, color: c.text },
+  meta: { ...type('small'), color: c.muted },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
-});
+}));

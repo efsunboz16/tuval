@@ -2,7 +2,7 @@ import type { InvitePreview } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
@@ -13,7 +13,7 @@ import { api, errorCodeOf } from '@/lib/api';
 import { useInvite } from '@/lib/queries';
 import { queryClient } from '@/lib/query';
 import { useSession } from '@/lib/session';
-import { colors, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type } from '@/theme';
 
 type Joined = { slug: string };
 
@@ -37,6 +37,8 @@ function failureOf(status: number, code: string | null): MessageKey {
 }
 
 function ClubCard({ invite }: { invite: InvitePreview }) {
+  const styles = useStyles();
+
   const { club } = invite;
   const place = [club.schoolName, club.city].filter(Boolean).join(' · ');
   return (
@@ -66,6 +68,8 @@ function ClubCard({ invite }: { invite: InvitePreview }) {
  * explicit "Kulübe katıl", never joining by just opening the link.
  */
 export default function InviteScreen() {
+  const styles = useStyles();
+
   const { token } = useLocalSearchParams<{ token: string }>();
   const { refreshMe } = useSession();
   const invite = useInvite(token);
@@ -151,13 +155,13 @@ export default function InviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   logo: { width: 64, height: 64, borderRadius: radius.control },
-  logoBlank: { backgroundColor: colors.gesso },
+  logoBlank: { backgroundColor: c.wall },
   cardText: { flex: 1, gap: spacing[0] },
-  name: { ...type('h2'), color: colors.payne },
+  name: { ...type('h2'), color: c.text },
   text: { gap: spacing[2] },
-  body: { ...type('body'), color: colors.payne },
-  small: { ...type('small'), color: colors.grafit },
-});
+  body: { ...type('body'), color: c.text },
+  small: { ...type('small'), color: c.muted },
+}));

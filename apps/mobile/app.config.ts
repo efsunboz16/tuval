@@ -82,7 +82,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'light',
+  // Follows the phone; Ayarlar → Görünüm can pin light or dark (src/theme/scheme.ts).
+  userInterfaceStyle: 'automatic',
   backgroundColor: TITANYUM,
   android: {
     package: ANDROID_PACKAGE,

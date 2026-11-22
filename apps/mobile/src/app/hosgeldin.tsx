@@ -8,7 +8,7 @@ import {
 } from '@tuval/shared';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ConsentFields, type ConsentField } from '@/components/auth/consent-fields';
 import { fieldErrorText } from '@/components/auth/messages';
@@ -20,7 +20,7 @@ import { WallPicker } from '@/components/welcome/wall-picker';
 import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 const FIELD_ERRORS = [
   'USERNAME_INVALID',
@@ -49,6 +49,8 @@ export default function WelcomeScreen() {
 }
 
 function WelcomeForm({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const styles = useStyles();
+
   const { acceptMe } = useSession();
   const [formError, setFormError] = useState<FormError | null>(null);
 
@@ -205,14 +207,14 @@ function WelcomeForm({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   head: { gap: spacing[2] },
-  title: { ...type('h2'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
+  title: { ...type('h2'), color: c.text },
+  body: { ...type('body'), color: c.text },
   form: { gap: spacing[4] },
   usernameBlock: { gap: spacing[1] },
   consents: { gap: spacing[1] },
-  legend: { ...type('label'), color: colors.payne },
-  note: { ...type('small'), color: colors.grafit },
+  legend: { ...type('label'), color: c.text },
+  note: { ...type('small'), color: c.muted },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], flexWrap: 'wrap' },
-});
+}));

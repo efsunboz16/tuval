@@ -2,7 +2,7 @@ import type { ClubDetail } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -18,7 +18,7 @@ import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/state
 import { t } from '@/i18n';
 import { formatDay } from '@/lib/dates';
 import { refreshClub, useClub } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 const TABS = ['paylasimlar', 'galeri', 'yarismalar', 'uyeler'] as const;
 type Tab = (typeof TABS)[number];
@@ -27,6 +27,8 @@ type Tab = (typeof TABS)[number];
 const COVER_RATIO = 3;
 
 function Header({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+
   const place = [club.schoolName, club.city].filter(Boolean).join(' · ');
   const badges = [
     club.status === 'pending' ? t('clubs.page.status.pending') : null,
@@ -90,6 +92,8 @@ function Header({ club }: { club: ClubDetail }) {
 }
 
 function About({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+
   const fields = [
     {
       name: t('clubs.page.school'),
@@ -122,6 +126,8 @@ function About({ club }: { club: ClubDetail }) {
  * sees the club at all (private and pending clubs are 404 to outsiders) and what inside.
  */
 export default function ClubScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const club = useClub(slug);
   const [tab, setTab] = useState<Tab>('paylasimlar');
@@ -189,35 +195,35 @@ export default function ClubScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { gap: spacing[4], padding: spacing[3], paddingBottom: spacing[5] },
   header: { gap: spacing[1] },
   cover: { width: '100%', aspectRatio: COVER_RATIO, marginBottom: spacing[2] },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   identityText: { flex: 1, gap: 2 },
   logo: { width: 56, height: 56, borderRadius: 28 },
-  logoBlank: { backgroundColor: colors.gesso },
-  name: { ...type('h2'), color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
-  badges: { ...type('label'), color: colors.okr },
-  role: { ...type('label'), color: colors.payne },
+  logoBlank: { backgroundColor: c.wall },
+  name: { ...type('h2'), color: c.text },
+  meta: { ...type('small'), color: c.muted },
+  badges: { ...type('label'), color: c.warning },
+  role: { ...type('label'), color: c.text },
   notice: {
     ...type('body'),
-    color: colors.payne,
-    backgroundColor: colors.gesso,
+    color: c.text,
+    backgroundColor: c.wall,
     padding: spacing[2],
   },
-  about: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: lines.cetvel },
+  about: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: c.cetvel },
   cell: {
     gap: 2,
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[2],
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  cellName: { ...type('meta'), color: colors.grafit },
-  body: { ...type('body'), color: colors.payne },
+  cellName: { ...type('meta'), color: c.muted },
+  body: { ...type('body'), color: c.text },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
-});
+}));

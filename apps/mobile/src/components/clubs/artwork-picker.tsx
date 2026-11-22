@@ -1,10 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ArtworkSummary } from '@tuval/shared';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { ArtworkImage } from '@/components/art/artwork-image';
 import { altText } from '@/lib/artwork-text';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 export interface PickItem {
   artwork: ArtworkSummary;
@@ -32,6 +32,9 @@ export function ArtworkPicker({
   onPress: (artwork: ArtworkSummary) => void;
   sidePadding?: number;
 }) {
+  const styles = useStyles();
+  const c = useColors();
+
   const { width } = useWindowDimensions();
   const gap = spacing[2];
   const cell = Math.floor((width - sidePadding * 2 - gap * (COLUMNS - 1)) / COLUMNS);
@@ -65,7 +68,7 @@ export function ArtworkPicker({
               />
               {chosen ? (
                 <View style={styles.check}>
-                  <Feather name="check" size={16} color={colors.titanyum} />
+                  <Feather name="check" size={16} color={c.paper} />
                 </View>
               ) : null}
             </View>
@@ -80,18 +83,18 @@ export function ArtworkPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   item: { gap: spacing[0] },
   dim: { opacity: 0.6 },
   mat: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.gesso,
+    backgroundColor: c.wall,
     borderWidth: 1,
-    borderColor: lines.input,
+    borderColor: c.input,
   },
-  matChosen: { borderWidth: 3, borderColor: colors.payne },
+  matChosen: { borderWidth: 3, borderColor: c.text },
   check: {
     position: 'absolute',
     top: spacing[1],
@@ -101,8 +104,8 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.payne,
+    backgroundColor: c.text,
   },
-  title: { ...type('label'), color: colors.payne },
-  note: { ...type('small'), color: colors.grafit },
-});
+  title: { ...type('label'), color: c.text },
+  note: { ...type('small'), color: c.muted },
+}));

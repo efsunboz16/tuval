@@ -1,14 +1,7 @@
 import { GALLERY_SORTS, MEDIUMS, type GallerySort, type Medium } from '@tuval/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SalonColumns } from '@/components/art/hangings';
@@ -19,12 +12,15 @@ import { t } from '@/i18n';
 import { artworkHref } from '@/lib/navigation';
 import { useGallery } from '@/lib/queries';
 import { nearEnd } from '@/lib/scroll';
-import { colors, spacing, type, walls } from '@/theme';
+import { makeStyles, spacing, type, useColors } from '@/theme';
 
 const GUTTER = spacing[3];
 
 /** Keşfet: the public gallery, sorted and filtered by technique or tag, paged as you scroll. */
 export default function ExploreScreen() {
+  const styles = useStyles();
+  const c = useColors();
+
   const router = useRouter();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ etiket?: string }>();
@@ -109,7 +105,7 @@ export default function ExploreScreen() {
               <SalonColumns
                 artworks={artworks}
                 width={width - GUTTER * 2}
-                theme={walls.gesso}
+                theme={c.wallTheme}
                 label="minimal"
                 onOpen={(artwork) => router.push(artworkHref(artwork))}
               />
@@ -121,18 +117,18 @@ export default function ExploreScreen() {
         ) : gallery.isError ? (
           <LoadError onRetry={() => void gallery.refetch()} />
         ) : (
-          <Skeleton />
+          <Skeleton shape="grid" />
         )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.titanyum },
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1, backgroundColor: c.paper },
   content: { padding: GUTTER, gap: spacing[3] },
-  title: { ...type('h2'), color: colors.payne },
+  title: { ...type('h2'), color: c.text },
   chips: { gap: spacing[1] },
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexWrap: 'wrap' },
-  tag: { ...type('label'), color: colors.payne },
-});
+  tag: { ...type('label'), color: c.text },
+}));

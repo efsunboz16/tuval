@@ -1,11 +1,11 @@
 import { physicalScale, type ArtworkSummary, type LabelStyle } from '@tuval/shared';
 import type { ReactNode } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { altText } from '@/lib/artwork-text';
 import { splitColumns } from '@/lib/images';
-import { colors, spacing, type WallTheme } from '@/theme';
+import { makeStyles, spacing, type WallTheme } from '@/theme';
 
 import { ArtworkImage } from './artwork-image';
 import { WallLabel } from './wall-label';
@@ -36,6 +36,8 @@ function Work({
   onOpen: (artwork: ArtworkSummary) => void;
   children?: ReactNode;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="link"
@@ -56,6 +58,8 @@ function Work({
 
 /** Salon: two columns that keep every work's proportions, each work in the shorter one. */
 export function SalonColumns({ artworks, width, theme, label, onOpen, showArtist }: HangingProps) {
+  const styles = useStyles();
+
   const gap = spacing[2];
   const columnWidth = (width - gap) / 2;
   const columns = splitColumns(artworks.map((artwork) => artwork.image.aspectRatio));
@@ -89,6 +93,8 @@ export function SalonColumns({ artworks, width, theme, label, onOpen, showArtist
  * line, sized by its real height (physicalScale).
  */
 export function LineHang({ artworks, width, theme, label, onOpen, showArtist }: HangingProps) {
+  const styles = useStyles();
+
   const rowHeight = Math.round(width * 0.9);
   const itemWidth = (artwork: ArtworkSummary) =>
     Math.min(width * 0.8, rowHeight * physicalScale(artwork.heightCm) * artwork.image.aspectRatio);
@@ -134,6 +140,8 @@ export function LineHang({ artworks, width, theme, label, onOpen, showArtist }: 
 
 /** Izgara: equal cells, two per row; each work fitted inside with a passe-partout. */
 export function GridHang({ artworks, width, theme, label, onOpen, showArtist }: HangingProps) {
+  const styles = useStyles();
+
   const gap = spacing[2];
   const cell = (width - gap) / 2;
   const inner = cell - spacing[2] * 2;
@@ -171,7 +179,7 @@ export function GridHang({ artworks, width, theme, label, onOpen, showArtist }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   work: { gap: spacing[1] },
   pressed: { opacity: 0.85 },
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -181,6 +189,6 @@ const styles = StyleSheet.create({
   passepartout: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.titanyum,
+    backgroundColor: c.passepartout,
   },
-});
+}));

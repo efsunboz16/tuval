@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { GoogleButton } from '@/components/auth/google-button';
 import { authErrorText, fieldErrorText } from '@/components/auth/messages';
@@ -14,10 +14,12 @@ import { Screen } from '@/components/screen';
 import { t } from '@/i18n';
 import { authClient } from '@/lib/auth';
 import { webBaseUrl } from '@/lib/config';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /** E-posta ve şifreyle giriş. The verification link lands here with `?dogrulandi=1`. */
 export default function SignInScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { dogrulandi } = useLocalSearchParams<{ dogrulandi?: string }>();
   const [serverError, setServerError] = useState<AuthErrorKey | null>(null);
@@ -122,11 +124,11 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { ...type('h2'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  title: { ...type('h2'), color: c.text },
   form: { gap: spacing[3] },
   actions: { gap: spacing[2] },
-  or: { ...type('small'), color: colors.grafit, textAlign: 'center' },
+  or: { ...type('small'), color: c.muted, textAlign: 'center' },
   switch: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], flexWrap: 'wrap' },
-  muted: { ...type('body'), color: colors.grafit },
-});
+  muted: { ...type('body'), color: c.muted },
+}));

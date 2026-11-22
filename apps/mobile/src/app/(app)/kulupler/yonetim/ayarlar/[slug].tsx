@@ -12,7 +12,7 @@ import {
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -23,7 +23,7 @@ import { pickImage, uploadImage } from '@/features/manage/image-upload';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { refreshClubManagement, useClub } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 type Field = 'name' | 'schoolName' | 'city' | 'description';
@@ -39,6 +39,8 @@ function MediaPicker({
   purpose: 'logo' | 'cover';
   onNotice: (notice: Notice) => void;
 }) {
+  const styles = useStyles();
+
   const [busy, setBusy] = useState(false);
   const url = purpose === 'logo' ? club.logoUrl : club.coverUrl;
 
@@ -94,6 +96,8 @@ function MediaPicker({
 }
 
 function SettingsForm({ club }: { club: ClubDetail }) {
+  const styles = useStyles();
+
   const [values, setValues] = useState({
     name: club.name,
     schoolName: club.schoolName,
@@ -285,13 +289,13 @@ export default function ClubSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   group: { gap: spacing[1] },
-  label: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
+  label: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
-  divider: { borderTopWidth: 1, borderColor: lines.cetvel },
+  divider: { borderTopWidth: 1, borderColor: c.cetvel },
   media: { gap: spacing[1] },
   logo: { width: 96, height: 96, borderRadius: 48 },
   cover: { width: '100%', aspectRatio: COVER_RATIO },
-});
+}));

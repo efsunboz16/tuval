@@ -9,7 +9,7 @@ import {
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ConsentFields, type ConsentField } from '@/components/auth/consent-fields';
 import { authErrorText, fieldErrorText } from '@/components/auth/messages';
@@ -18,10 +18,12 @@ import { FormMessage, TextField } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { t } from '@/i18n';
 import { authClient, VERIFIED_CALLBACK_PATH } from '@/lib/auth';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /** Hesap oluştur: the web's sign-up form, with the same declarations. */
 export default function SignUpScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const [serverError, setServerError] = useState<AuthErrorKey | null>(null);
 
@@ -160,11 +162,11 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { ...type('h2'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  title: { ...type('h2'), color: c.text },
   form: { gap: spacing[3] },
-  legend: { ...type('label'), color: colors.payne, marginTop: spacing[1] },
+  legend: { ...type('label'), color: c.text, marginTop: spacing[1] },
   actions: { gap: spacing[2] },
   switch: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], flexWrap: 'wrap' },
-  muted: { ...type('body'), color: colors.grafit },
-});
+  muted: { ...type('body'), color: c.muted },
+}));

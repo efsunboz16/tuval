@@ -146,7 +146,19 @@
     "loadingMore": "Yükleniyor…",
     "offlineCached": "Çevrimdışısın; son kaydedilen hâli gösteriliyor.",
     "notFound": "Bu sayfa bulunamadı. Kaldırılmış ya da gizlenmiş olabilir.",
-    "back": "Geri"
+    "back": "Geri",
+    "offline": "İnternet bağlantın yok. Bağlanınca yeniden dene."
+  },
+  "errors": {
+    "crash": {
+      "title": "Bu ekran açılamadı",
+      "body": "Beklenmedik bir hata oldu. Yeniden dene; sürerse uygulamayı kapatıp aç."
+    },
+    "notFound": {
+      "title": "Bu sayfa yok",
+      "body": "Bağlantı eski ya da hatalı olabilir. Ana sayfadan devam et."
+    },
+    "backHome": "Ana sayfaya dön"
   },
   "feed": {
     "wallCaption": "Bugün duvarda {artists} sanatçıdan {works} eser var.",
@@ -467,7 +479,8 @@
       "profile": "Profili düzenle",
       "artworks": "Eserlerim",
       "wall": "Duvar ve asma",
-      "notifications": "Bildirimler"
+      "notifications": "Bildirimler",
+      "appearance": "Görünüm"
     },
     "profile": {
       "title": "Profili düzenle",
@@ -1235,6 +1248,7 @@
     "empty": "Henüz bildirimin yok.",
     "more": "Daha eski bildirimler",
     "unread": "Okunmamış",
+    "unreadLabel": "{label}, {count} okunmamış",
     "line": {
       "postPublished": "{club} yeni bir paylaşım yayınladı: {title}",
       "joinRequested": "{name}, {club} kulübüne katılmak istiyor.",
@@ -1265,5 +1279,12 @@
       "failed": "Ayar kaydedilemedi. Bağlantını kontrol edip yeniden dene.",
       "channel": "Bildirimler"
     }
+  },
+  "appearance": {
+    "title": "Görünüm",
+    "system": "Telefonla aynı",
+    "light": "Açık",
+    "dark": "Koyu (Gece galerisi)",
+    "note": "Telefonla aynı seçiliyken uygulama, telefonun açık ya da koyu ayarını izler."
   }
 }

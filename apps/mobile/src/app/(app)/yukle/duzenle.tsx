@@ -24,7 +24,7 @@ import {
 } from '@/features/upload/homography';
 import { previewArtwork, renderArtwork } from '@/features/upload/render';
 import { t } from '@/i18n';
-import { colors, spacing, studio, type } from '@/theme';
+import { pigments, spacing, studio, type } from '@/theme';
 
 /** Touch target ≥ 44 pt (DESIGN.md §5.4); the visible dot is smaller. */
 const HANDLE = 48;
@@ -105,7 +105,7 @@ function Outline({ corners }: { corners: SharedValue<number[]> }) {
   });
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path path={path} style="stroke" strokeWidth={2} color={colors.kadmiyum} />
+      <Path path={path} style="stroke" strokeWidth={2} color={pigments.kadmiyum} />
     </Canvas>
   );
 }
@@ -300,8 +300,8 @@ const styles = StyleSheet.create({
     height: DOT,
     borderRadius: DOT / 2,
     borderWidth: 2,
-    borderColor: colors.payne,
-    backgroundColor: colors.kadmiyum,
+    borderColor: pigments.payne,
+    backgroundColor: pigments.kadmiyum,
   },
   busy: {
     ...StyleSheet.absoluteFill,

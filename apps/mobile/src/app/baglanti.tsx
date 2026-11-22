@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { t, type MessageKey } from '@/i18n';
 import { api, apiBaseUrl } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, radius, spacing, type } from '@/theme';
+import { makeStyles, radius, spacing, type, useColors, type Palette } from '@/theme';
 
 type Health = 'checking' | 'ok' | 'dbDown' | 'unreachable';
 
@@ -26,11 +26,11 @@ const MESSAGE: Record<Health, MessageKey> = {
   unreachable: 'connection.unreachable',
 };
 
-const DOT: Record<Health, string> = {
-  checking: colors.gesso,
-  ok: colors.krom,
-  dbDown: colors.okr,
-  unreachable: colors.alizarin,
+const DOT: Record<Health, keyof Palette> = {
+  checking: 'wall',
+  ok: 'success',
+  dbDown: 'warning',
+  unreachable: 'danger',
 };
 
 /**
@@ -38,6 +38,8 @@ const DOT: Record<Health, string> = {
  * phone has not seen the welcome step done: say so, show the API's state, retry.
  */
 export default function ConnectionScreen() {
+  const styles = useStyles();
+  const c = useColors();
   const { reload, signOut } = useSession();
   const [health, setHealth] = useState<Health>('checking');
 
@@ -78,7 +80,7 @@ export default function ConnectionScreen() {
           </Text>
           <View style={styles.statusRow} accessibilityLiveRegion="polite">
             <View
-              style={[styles.dot, { backgroundColor: DOT[health] }]}
+              style={[styles.dot, { backgroundColor: c[DOT[health]] as string }]}
               importantForAccessibility="no"
             />
             <Text style={styles.status}>{t(MESSAGE[health])}</Text>
@@ -89,19 +91,19 @@ export default function ConnectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   body: { flex: 1, justifyContent: 'center', gap: spacing[3] },
-  title: { ...type('h2'), color: colors.payne },
-  lead: { ...type('body'), color: colors.payne },
+  title: { ...type('h2'), color: c.text },
+  lead: { ...type('body'), color: c.text },
   card: {
     gap: spacing[1],
     padding: spacing[3],
     borderRadius: radius.control,
-    backgroundColor: colors.gesso,
+    backgroundColor: c.wall,
   },
-  meta: { ...type('meta'), color: colors.payne },
-  address: { ...type('label'), color: colors.payne },
+  meta: { ...type('meta'), color: c.text },
+  address: { ...type('label'), color: c.text },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], marginTop: spacing[1] },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  status: { ...type('body'), color: colors.payne, flexShrink: 1 },
-});
+  status: { ...type('body'), color: c.text, flexShrink: 1 },
+}));

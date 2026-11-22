@@ -1,16 +1,22 @@
 import { Stack } from 'expo-router';
 
+import { CrashScreen } from '@/components/error-screen';
 import { PendingLinkOpener } from '@/components/pending-link-opener';
 import { PushRunner } from '@/features/push/push-runner';
 import { UploadQueueRunner } from '@/features/upload/runner';
 import { t } from '@/i18n';
-import { colors, type } from '@/theme';
+import { type, useColors } from '@/theme';
 
 /**
  * Signed-in screens: the tabs, and the pages they open on top with a back button. The
  * upload queue and the push handling run here, so they work whichever screen is open.
  */
+/** A screen that throws shows a retry instead of a blank page; the session stays. */
+export const ErrorBoundary = CrashScreen;
+
 export default function AppLayout() {
+  const c = useColors();
+
   return (
     <>
       <UploadQueueRunner />
@@ -21,10 +27,10 @@ export default function AppLayout() {
           title: '',
           headerBackTitle: t('common.back'),
           headerShadowVisible: false,
-          headerTintColor: colors.payne,
-          headerStyle: { backgroundColor: colors.titanyum },
+          headerTintColor: c.text,
+          headerStyle: { backgroundColor: c.paper },
           headerTitleStyle: type('label'),
-          contentStyle: { backgroundColor: colors.titanyum },
+          contentStyle: { backgroundColor: c.paper },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

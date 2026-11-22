@@ -9,7 +9,7 @@ import {
 } from '@tuval/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Share, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -22,7 +22,7 @@ import { api } from '@/lib/api';
 import { webBaseUrl } from '@/lib/config';
 import { formatDateTime, formatDay } from '@/lib/dates';
 import { refreshClubManagement, useClub, useClubInvites } from '@/lib/queries';
-import { colors, lines, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
@@ -30,6 +30,8 @@ type Notice = { tone: 'success' | 'error'; text: string } | null;
 const inviteUrl = (token: string) => `${webBaseUrl()}/davet/${token}`;
 
 function CreateForm({ slug, onDone }: { slug: string; onDone: (notice: Notice) => void }) {
+  const styles = useStyles();
+
   const [label, setLabel] = useState('');
   const [role, setRole] = useState<InviteRole>('member');
   const [days, setDays] = useState<InviteDuration | null>(7);
@@ -140,6 +142,8 @@ function InviteRow({
   busy: boolean;
   onRevoke: (invite: ClubInvite) => void;
 }) {
+  const styles = useStyles();
+
   const { width } = useWindowDimensions();
   const [showQr, setShowQr] = useState(false);
   const active = invite.state === 'active';
@@ -211,6 +215,8 @@ function InviteRow({
  * how many uses), share it or show its QR code to scan, revoke it.
  */
 export default function ManageInvitesScreen() {
+  const styles = useStyles();
+
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const club = useClub(slug);
   const invites = useClubInvites(slug);
@@ -273,42 +279,42 @@ export default function ManageInvitesScreen() {
         ) : invites.isError ? (
           <LoadError onRetry={() => void invites.refetch()} />
         ) : (
-          <Skeleton rows={2} />
+          <Skeleton shape="list" rows={2} />
         )}
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { ...type('body'), color: colors.payne },
+const useStyles = makeStyles((c) => ({
+  body: { ...type('body'), color: c.text },
   section: { gap: spacing[2] },
   heading: {
     ...type('h3'),
-    color: colors.payne,
+    color: c.text,
     paddingBottom: spacing[1],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  label: { ...type('label'), color: colors.payne },
-  hint: { ...type('small'), color: colors.grafit },
+  label: { ...type('label'), color: c.text },
+  hint: { ...type('small'), color: c.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
   invite: {
     gap: spacing[1],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderColor: lines.cetvel,
+    borderColor: c.cetvel,
   },
-  name: { ...type('label'), fontSize: 16, color: colors.payne },
-  state: { ...type('meta'), color: colors.grafit },
-  stateActive: { ...type('meta'), color: colors.payne },
-  meta: { ...type('small'), color: colors.grafit },
+  name: { ...type('label'), fontSize: 16, color: c.text },
+  state: { ...type('meta'), color: c.muted },
+  stateActive: { ...type('meta'), color: c.text },
+  meta: { ...type('small'), color: c.muted },
   url: {
     ...type('small'),
-    color: colors.payne,
-    backgroundColor: colors.gesso,
+    color: c.text,
+    backgroundColor: c.wall,
     padding: spacing[1],
   },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   qr: { gap: spacing[1], alignItems: 'center' },
-});
+}));
