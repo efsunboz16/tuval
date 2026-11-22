@@ -104,6 +104,17 @@ describe('failures', () => {
     });
   });
 
+  it('sends the work without the web connection once that has ended', () => {
+    const connected: QueueItem = {
+      ...fresh(),
+      draft: { ...fresh().draft, uploadSessionId: 's-1' },
+    };
+    const alone = applyEvent(connected, { type: 'sessionEnded' }, now);
+    expect(alone.draft.uploadSessionId).toBeUndefined();
+    expect(nextAction(alone, now)).toBe('createDraft');
+    expect(applyEvent(fresh(), { type: 'sessionEnded' }, now).step).toBe('failed');
+  });
+
   it('lets the artist skip the wait', () => {
     const waiting = applyEvent(fresh(), { type: 'retry', error: 'server' }, now);
     expect(nextAction(retryNow(waiting), now)).toBe('createDraft');
@@ -118,6 +129,8 @@ describe('failures', () => {
     [404, 'renewUrl', 'NOT_FOUND', { type: 'fail', error: 'gone' }],
     [409, 'renewUrl', 'CONFLICT', { type: 'fail', error: 'expired' }],
     [400, 'createDraft', 'VALIDATION_FAILED', { type: 'fail', error: 'rejected' }],
+    [410, 'createDraft', 'UPLOAD_SESSION_EXPIRED', { type: 'sessionEnded' }],
+    [409, 'createDraft', 'CONFLICT', { type: 'sessionEnded' }],
   ] as const)('reads HTTP %i on %s (%s)', (status, action, code, event) => {
     expect(classifyStatus(status, action, code)).toEqual(event);
   });

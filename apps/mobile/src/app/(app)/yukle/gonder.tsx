@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/states';
 import { Screen } from '@/components/screen';
 import { UploadRow } from '@/components/upload/upload-row';
 import { useUploadQueue } from '@/features/upload/queue';
+import { finishWebSession, useWebSession } from '@/features/upload/web-session';
 import { t } from '@/i18n';
 import { portfolioHref } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
@@ -22,8 +23,24 @@ export default function SendScreen() {
   const current = items.find((item) => item.id === id) ?? null;
   const others = items.filter((item) => item.id !== id);
   const done = current?.step === 'done';
+  const webSession = useWebSession(user?.id ?? null);
 
-  const footer = (
+  // Connected to the web: another work, or "Bitir"; the web shows them as they arrive.
+  const footer = webSession ? (
+    <>
+      <Button onPress={() => router.replace('/yukle')}>{t('upload.send.addAnother')}</Button>
+      <Button
+        variant="outline"
+        accessibilityHint={t('upload.connected.finishHint')}
+        onPress={() => {
+          finishWebSession();
+          router.dismissTo('/');
+        }}
+      >
+        {t('upload.connected.finish')}
+      </Button>
+    </>
+  ) : (
     <>
       {done && me ? (
         <Button
@@ -49,6 +66,7 @@ export default function SendScreen() {
         <EmptyState>{t('upload.send.empty')}</EmptyState>
       ) : null}
       {current && !done ? <Text style={styles.note}>{t('upload.send.resumeNote')}</Text> : null}
+      {webSession ? <Text style={styles.note}>{t('upload.connected.body')}</Text> : null}
       {others.length > 0 ? (
         <View>
           <Text style={styles.heading} accessibilityRole="header">

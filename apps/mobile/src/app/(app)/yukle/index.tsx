@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
@@ -10,6 +10,7 @@ import { UploadRow } from '@/components/upload/upload-row';
 import { useUploadFlow } from '@/features/upload/flow';
 import { useUploadQueue } from '@/features/upload/queue';
 import { normalizePhoto } from '@/features/upload/render';
+import { finishWebSession, useWebSession } from '@/features/upload/web-session';
 import { t } from '@/i18n';
 import { useSession } from '@/lib/session';
 import { colors, lines, radius, spacing, type } from '@/theme';
@@ -46,11 +47,37 @@ function SourceOption({
   );
 }
 
+/** Connected to the web's "Eser ekle" (ARCHITECTURE.md §8.2), with the way to end it. */
+function ConnectedNote() {
+  return (
+    <View style={styles.connected} accessibilityLiveRegion="polite">
+      <Feather name="monitor" size={20} color={colors.payne} />
+      <View style={styles.optionText}>
+        <Text style={styles.optionLabel}>{t('upload.connected.title')}</Text>
+        <Text style={styles.optionHint}>{t('upload.connected.body')}</Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('upload.connected.finishHint')}
+        hitSlop={12}
+        onPress={() => {
+          finishWebSession();
+          router.dismissTo('/');
+        }}
+        style={({ pressed }) => [styles.finish, pressed && styles.pressed]}
+      >
+        <Text style={styles.finishText}>{t('upload.connected.finish')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Where the photo comes from: camera, gallery, or the web's QR code (ROADMAP 8.5). */
 export default function UploadSourceScreen() {
   const { user } = useSession();
   const flow = useUploadFlow();
   const queue = useUploadQueue(user?.id ?? null);
+  const webSession = useWebSession(user?.id ?? null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -71,6 +98,7 @@ export default function UploadSourceScreen() {
 
   return (
     <Screen underHeader>
+      {webSession ? <ConnectedNote /> : null}
       <Text style={styles.lead}>{t('upload.source.lead')}</Text>
       {failed ? <FormMessage tone="error">{t('upload.source.pickFailed')}</FormMessage> : null}
 
@@ -89,13 +117,15 @@ export default function UploadSourceScreen() {
           disabled={busy}
           onPress={() => void pickFromGallery()}
         />
-        <SourceOption
-          icon="monitor"
-          label={t('upload.source.web')}
-          hint={t('upload.source.webHint')}
-          disabled={busy}
-          onPress={() => Alert.alert(t('upload.source.web'), t('upload.source.webSoon'))}
-        />
+        {webSession ? null : (
+          <SourceOption
+            icon="monitor"
+            label={t('upload.source.web')}
+            hint={t('upload.source.webHint')}
+            disabled={busy}
+            onPress={() => router.push('/yukle/tara')}
+          />
+        )}
       </View>
 
       {busy ? (
@@ -139,4 +169,14 @@ const styles = StyleSheet.create({
   optionHint: { ...type('small'), color: colors.grafit },
   busy: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   heading: { ...type('h3'), color: colors.payne },
+  connected: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    padding: spacing[3],
+    borderRadius: radius.control,
+    backgroundColor: colors.gesso,
+  },
+  finish: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[2] },
+  finishText: { ...type('label'), color: colors.payne, textDecorationLine: 'underline' },
 });

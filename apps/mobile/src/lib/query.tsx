@@ -55,7 +55,9 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         maxAge: DAY,
         buster: Constants.expoConfig?.version ?? '0',
         dehydrateOptions: {
-          shouldDehydrateQuery: (query) => query.state.status === 'success',
+          // `meta: { persist: false }`: answers that hold a secret link's details (invites).
+          shouldDehydrateQuery: (query) =>
+            query.state.status === 'success' && query.meta?.persist !== false,
         },
       }}
     >

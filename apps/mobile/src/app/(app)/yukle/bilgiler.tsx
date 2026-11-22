@@ -16,6 +16,8 @@ import {
 } from '@/features/upload/draft-form';
 import { useUploadFlow } from '@/features/upload/flow';
 import { enqueue } from '@/features/upload/queue';
+import { getWebSession } from '@/features/upload/web-session';
+import { connectedSession } from '@/features/upload/web-session-state';
 import { t } from '@/i18n';
 import { useSession } from '@/lib/session';
 import { colors, lines, radius, spacing, type } from '@/theme';
@@ -84,7 +86,10 @@ export default function DetailsScreen() {
     }
     setErrors(new Set());
     try {
-      const item = enqueue({ ownerId: user.id, image: rendered, draft: result.draft });
+      // Connected to the web's "Eser ekle": the work shows up there too (ARCHITECTURE.md §8.2).
+      const session = connectedSession(getWebSession(), user.id, new Date());
+      const draft = session ? { ...result.draft, uploadSessionId: session.id } : result.draft;
+      const item = enqueue({ ownerId: user.id, image: rendered, draft });
       router.replace({ pathname: '/yukle/gonder', params: { id: item.id } });
     } catch {
       setSaveFailed(true);

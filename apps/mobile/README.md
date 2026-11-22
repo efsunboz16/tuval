@@ -66,6 +66,19 @@ API ve Metro yine Wi-Fi'dan çalışır. Bu adımdan sonra kamera ve portfolyo g
 
 Bekleyen yüklemeler uygulamanın belgeler klasöründe (`uploads/`) durur. Uygulamayı kapatıp açınca kaldığı adımdan devam eder; süresi dolan yükleme adresi API'den yeniden alınır.
 
+### 6. Web'e bağlanma (QR) ve deep link'ler
+
+Bilgisayarda **Eser ekle** diyaloğunu aç, telefonda **Ekle → Web'e bağlan** ile QR'ı okut (aynı hesap). Geliştirmede QR `http://localhost:3000/m/yukle/…` gösterir; telefonun kendi kamera uygulaması bunu açamaz, uygulama içi tarayıcı okur. https bağlantılarının doğrudan uygulamayı açması (App Links) gerçek domain ile Faz 10'da.
+
+Deep link'i elle denemek için:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "tuval://m/yukle/<token>" app.tuval.dev
+adb shell am start -a android.intent.action.VIEW -d "tuval://davet/<token>" app.tuval.dev
+```
+
+Oturum yoksa link saklanır, girişten sonra kendiliğinden açılır.
+
 ### Sorun giderme
 
 - **"API'ye ulaşılamadı":** Bilgisayarda `curl http://<IP>:4000/api/v1/health` çalışıyor mu? Windows Güvenlik Duvarı'nda Node.js'e gelen bağlantı izni var mı? Okul veya kurum ağları cihazların birbirini görmesini engelleyebilir; o zaman telefonun hotspot'una bağlan.

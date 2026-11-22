@@ -88,6 +88,17 @@ export function usePost(slug: string) {
   });
 }
 
+/** A club invite's preview (GET /invites/:token); not kept on the device, always fresh. */
+export function useInvite(token: string) {
+  return useQuery({
+    queryKey: ['invite', token],
+    meta: { persist: false },
+    staleTime: 0,
+    queryFn: async () =>
+      readOrNull(await api.invites[':token'].$get({ param: { token } }), 'GET /invites/:token'),
+  });
+}
+
 export function useProfile(username: string | undefined) {
   return useQuery({
     queryKey: ['profile', username],

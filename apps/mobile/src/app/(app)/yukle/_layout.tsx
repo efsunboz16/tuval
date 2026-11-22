@@ -19,6 +19,9 @@ function CloseButton({ color }: { color: string }) {
   );
 }
 
+/** A link straight to a later step (connecting from a QR code) still has the source below. */
+export const unstable_settings = { initialRouteName: 'index' };
+
 /**
  * The upload flow (ARCHITECTURE.md §9): source → camera → corners → details → send.
  * Camera and corner screens are dark, the studio (DESIGN.md §5.4); the rest is paper.
@@ -56,6 +59,11 @@ export default function UploadLayout() {
             contentStyle: { backgroundColor: studio.background },
           }}
         />
+        <Stack.Screen
+          name="tara"
+          options={{ headerShown: false, contentStyle: { backgroundColor: studio.background } }}
+        />
+        <Stack.Screen name="baglan" options={{ title: t('upload.connect.title') }} />
         <Stack.Screen name="bilgiler" options={{ title: t('upload.details.title') }} />
         <Stack.Screen
           name="gonder"

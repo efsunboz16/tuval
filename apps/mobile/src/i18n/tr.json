@@ -184,7 +184,6 @@
       "galleryHint": "Daha önce çektiğin bir fotoğrafı kullan.",
       "web": "Web'e bağlan",
       "webHint": "Bilgisayardaki QR kodu okut.",
-      "webSoon": "QR kodu okutma bir sonraki sürümde geliyor. Şimdilik eseri buradan ekleyebilirsin.",
       "preparing": "Fotoğraf hazırlanıyor…",
       "pickFailed": "Fotoğraf açılamadı. Başka bir fotoğraf seç ya da yeniden çek.",
       "galleryDenied": "Galeriye erişim izni yok. Ayarlar'dan fotoğraflara izin ver.",
@@ -293,6 +292,67 @@
       "expired": "Yükleme süresi doldu. Yeniden dene.",
       "gone": "Bu eser artık yok. Listeden kaldırabilirsin.",
       "file": "Görsel dosyası telefonda bulunamadı. Eseri yeniden ekle."
+    },
+    "scan": {
+      "title": "QR kodu okut",
+      "lead": "Bilgisayarda \"Eser ekle\"ye bas, ekrandaki kodu çerçeveye al.",
+      "permission": "QR kodu okutmak için kamera izni gerekiyor.",
+      "notOurs": "Bu bir Tuval kodu değil. Bilgisayardaki \"Eser ekle\" kodunu okut."
+    },
+    "connect": {
+      "title": "Bilgisayarına bağlan",
+      "connecting": "Bağlanıyor…",
+      "mismatchTitle": "Bu kod başka bir hesaba ait",
+      "mismatch": "Bu telefonda @{username} olarak giriş yaptın. Kod, bilgisayarda açık olan başka bir hesaba ait. O hesapla giriş yapmak için hesap değiştir.",
+      "switch": "Hesap değiştir",
+      "cancel": "Vazgeç",
+      "expired": "Bu kodun süresi dolmuş. Bilgisayarda \"Eser ekle\"yi yeniden aç ve yeni kodu okut.",
+      "used": "Bu kod zaten kullanılmış. Bilgisayarda \"Eser ekle\"yi yeniden aç ve yeni kodu okut.",
+      "notFound": "Bu kod bulunamadı. Bilgisayardaki kodu yeniden okut.",
+      "tooMany": "Çok sık denedin. Biraz sonra yeniden dene.",
+      "failed": "Bağlanılamadı. Bağlantını kontrol edip yeniden dene.",
+      "back": "Eser eklemeye dön"
+    },
+    "connected": {
+      "title": "Bilgisayarına bağlısın",
+      "body": "Eklediğin eserler bilgisayarındaki sayfada da görünür.",
+      "finish": "Bitir",
+      "finishHint": "Bağlantıyı kapatır. Eklediğin eserler portfolyonda kalır."
+    }
+  },
+  "link": {
+    "uploadTitle": "Bilgisayarına bağlan",
+    "uploadSignedOut": "Bilgisayarındaki sayfaya bağlanmak için bu telefonda aynı hesapla giriş yap. Girişten sonra bağlantı kendiliğinden kurulur.",
+    "inviteTitle": "Kulübe davet",
+    "inviteSignedOut": "Kulübe katılmak için giriş yap. Girişten sonra davet yeniden açılır.",
+    "signIn": "Giriş yap",
+    "signUp": "Hesap oluştur",
+    "later": "Vazgeç"
+  },
+  "invite": {
+    "title": "Kulübe davet",
+    "lead": "Bu bağlantıyla kulübe {role} olarak katılabilirsin.",
+    "roles": {
+      "member": "üye",
+      "editor": "editör"
+    },
+    "members": "{count} üye",
+    "visible": "Katılınca kulübün üye listesinde adın, unvanın ve portfolyo bağlantın görünür.",
+    "join": "Kulübe katıl",
+    "joining": "Katılıyorsun…",
+    "joined": "{club} kulübüne katıldın.",
+    "alreadyMember": "Bu kulübün zaten üyesisin.",
+    "goToClub": "Kulüp sayfasına git",
+    "notFound": "Bu davet bağlantısı bulunamadı. Bağlantıyı kulübün yöneticilerinden yeniden iste.",
+    "state": {
+      "expired": "Bu davet bağlantısının süresi dolmuş. Yeni bir bağlantı için kulübün yöneticilerine yaz.",
+      "exhausted": "Bu davet bağlantısı kullanım limitine ulaşmış. Yeni bir bağlantı için kulübün yöneticilerine yaz.",
+      "revoked": "Bu davet bağlantısı iptal edilmiş."
+    },
+    "errors": {
+      "banned": "Bu kulübe katılamazsın.",
+      "tooMany": "Çok sık denedin. Bir dakika sonra yeniden dene.",
+      "generic": "Kulübe katılınamadı. Yeniden dene."
     }
   },
   "clubs": {

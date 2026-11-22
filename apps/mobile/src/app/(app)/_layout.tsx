@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { PendingLinkOpener } from '@/components/pending-link-opener';
 import { UploadQueueRunner } from '@/features/upload/runner';
 import { t } from '@/i18n';
 import { colors, type } from '@/theme';
@@ -12,6 +13,7 @@ export default function AppLayout() {
   return (
     <>
       <UploadQueueRunner />
+      <PendingLinkOpener />
       <Stack
         screenOptions={{
           title: '',
@@ -29,6 +31,7 @@ export default function AppLayout() {
           name="yukle"
           options={{ headerShown: false, presentation: 'fullScreenModal' }}
         />
+        <Stack.Screen name="katil/[token]" options={{ title: t('invite.title') }} />
       </Stack>
     </>
   );

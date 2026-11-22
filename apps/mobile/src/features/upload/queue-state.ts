@@ -45,6 +45,11 @@ export type QueueEvent =
   | { type: 'urlRejected' }
   /** complete found nothing in storage: upload again. */
   | { type: 'missing' }
+  /**
+   * The draft named a web connection that has ended (expired, cancelled, completed): the
+   * work still goes to the portfolio, only without the connection.
+   */
+  | { type: 'sessionEnded' }
   | { type: 'retry'; error: UploadErrorKey }
   | { type: 'fail'; error: UploadErrorKey };
 
@@ -150,6 +155,12 @@ export function applyEvent(item: QueueItem, event: QueueEvent, now: Date): Queue
       return backedOff(item, 'server', now, { upload: null, uploadUntil: null });
     case 'missing':
       return backedOff(item, 'server', now, { step: 'put', upload: null, uploadUntil: null });
+    case 'sessionEnded': {
+      if (!item.draft.uploadSessionId)
+        return { ...item, step: 'failed', error: 'expired', nextAttemptAt: null };
+      const { uploadSessionId: _ended, ...draft } = item.draft;
+      return progressed(item, { draft });
+    }
     case 'retry':
       return backedOff(item, event.error, now);
     case 'fail':
@@ -185,6 +196,8 @@ export function classifyStatus(
   if (status === 429 || status >= 500) return { type: 'retry', error: 'server' };
   if (action === 'put') return { type: 'urlRejected' };
   if (code === 'UPLOAD_NOT_FOUND') return { type: 'missing' };
+  // A draft is refused this way only for its uploadSessionId (ARCHITECTURE.md §5.5).
+  if (action === 'createDraft' && [404, 409, 410].includes(status)) return { type: 'sessionEnded' };
   if (code === 'UPLOAD_INVALID') return { type: 'fail', error: 'invalid' };
   if (status === 404) return { type: 'fail', error: 'gone' };
   if (status === 409 || status === 410) return { type: 'fail', error: 'expired' };
