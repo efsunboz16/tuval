@@ -1,0 +1,11 @@
+{
+  "name": "@tuval/digitizer",
+  "private": true,
+  "description": "Python digitizer: evaluation now (ROADMAP 9.1), service from 9.2. Scripts run through uv.",
+  "scripts": {
+    "lint": "uv run --frozen ruff check . && uv run --frozen ruff format --check .",
+    "test": "uv run --frozen pytest",
+    "eval:synth": "uv run --frozen python -m eval.synth",
+    "eval:run": "uv run --frozen python -m eval.run"
+  }
+}

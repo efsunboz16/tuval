@@ -163,7 +163,7 @@ tuval/
 │  └─ digitizer/                # Faz 9 — Python
 │     ├─ app/main.py
 │     ├─ pipeline/
-│     └─ eval/
+│     └─ eval/                  # 9.1: dataset.py (format), synth.py, metrics.py, methods/, run.py → reports/
 └─ packages/
    ├─ shared/src/
    │  ├─ schemas/               # zod: profile, artwork, portfolio, club, post, competition...

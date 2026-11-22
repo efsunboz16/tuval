@@ -1,0 +1,44 @@
+[project]
+name = "tuval-digitizer"
+version = "0.1.0"
+description = "Turns a phone photo of an artwork into a flat, faithful digital image (docs/DIGITIZATION.md)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=2.5.5",
+  "opencv-python-headless>=5.1.0.95",
+  "scikit-image>=0.26.0",
+  "colour-science>=0.4.7",
+]
+
+[project.optional-dependencies]
+# LPIPS needs PyTorch; without it the report leaves that column empty.
+lpips = ["lpips>=0.1.4", "torch>=2.15.0"]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+# CPU wheels keep the optional LPIPS install small; the GPU build waits for ROADMAP 9.7.
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["eval/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "NPY"]
+# Report and dialog text is Turkish: dotless ı and the × of "42 × 30 cm" are meant.
+allowed-confusables = ["ı", "×"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
