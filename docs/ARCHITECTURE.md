@@ -161,8 +161,9 @@ tuval/
 │  │  │  └─ seed/
 │  │  └─ Dockerfile
 │  └─ digitizer/                # Faz 9 — Python
-│     ├─ app/main.py
-│     ├─ pipeline/
+│     ├─ app/                   # 9.2: FastAPI (main, config, security = HMAC + issuedAt, schemas, storage = presigned GET/PUT, errors)
+│     ├─ pipeline/              # S0–S8 (9.3); şimdilik v0: ingest, geometry (perspektif + oran), output
+│     ├─ Dockerfile             # python:3.12-slim + uv, root olmayan kullanıcı, :8000
 │     └─ eval/                  # 9.1: dataset.py (format), synth.py, metrics.py, methods/, run.py → reports/
 └─ packages/
    ├─ shared/src/
@@ -678,8 +679,9 @@ CLUB_REQUIRES_APPROVAL=true              # yeni kulüpler platform admini onayla
 WORKER_INLINE=true                       # pg-boss worker API ile aynı süreçte (ücretsiz barındırmada tek servis)
 WEB_REVALIDATE_URL=http://localhost:3000/internal/revalidate   # boşsa web'e bildirim gitmez
 REVALIDATE_SECRET=                       # API ve web ortak (≥ 32 karakter): openssl rand -base64 32
-DIGITIZER_URL=http://localhost:8000      # Faz 9
-DIGITIZER_SECRET=
+DIGITIZER_URL=http://localhost:8000      # Faz 9: API → digitizer
+DIGITIZER_SECRET=                        # API ve digitizer ortak (≥ 32 karakter): openssl rand -hex 32
+DIGITIZER_STORAGE_HOSTS=localhost:9000   # digitizer'ın presigned GET/PUT için gidebileceği tek host(lar); prod'da R2 host'u
 SENTRY_DSN=
 SEED_USER_PASSWORD=                      # yalnızca geliştirme: doluysa (≥ 8 karakter) seed sanatçıları {kullaniciadi}@ornek.test ile giriş yapabilir
 

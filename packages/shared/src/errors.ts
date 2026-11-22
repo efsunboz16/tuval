@@ -87,6 +87,12 @@ export const ERROR_STATUS = {
   ADMIN_TARGET_PROTECTED: 403,
   /** The club is not in the state this step starts from (approve a pending one, suspend an active one…). */
   CLUB_STATUS_CONFLICT: 409,
+  /** A frame sent to the digitizer is not an image it takes, or is too large. */
+  DIGITIZE_FRAME_INVALID: 422,
+  /** The digitizer could not fetch a frame from storage (expired or missing presigned GET). */
+  DIGITIZE_FRAME_UNAVAILABLE: 502,
+  /** The digitizer could not upload its result (presigned PUT refused). */
+  DIGITIZE_OUTPUT_FAILED: 502,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

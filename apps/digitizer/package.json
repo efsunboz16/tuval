@@ -1,8 +1,9 @@
 {
   "name": "@tuval/digitizer",
   "private": true,
-  "description": "Python digitizer: evaluation now (ROADMAP 9.1), service from 9.2. Scripts run through uv.",
+  "description": "Python digitizer: the FastAPI service (ROADMAP 9.2) and its evaluation (9.1). Scripts run through uv.",
   "scripts": {
+    "dev": "uv run --frozen --env-file ../../.env uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload --reload-dir app --reload-dir pipeline",
     "lint": "uv run --frozen ruff check . && uv run --frozen ruff format --check .",
     "test": "uv run --frozen pytest",
     "eval:synth": "uv run --frozen python -m eval.synth",

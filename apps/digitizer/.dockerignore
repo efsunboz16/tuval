@@ -1,0 +1,10 @@
+# Only app/, pipeline/ and the lock file go into the image.
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+eval
+tests
+node_modules
+.turbo
+*.md

@@ -1,8 +1,11 @@
 # Digitizer
 
-The Python side of digitization ([docs/DIGITIZATION.md](../../docs/DIGITIZATION.md)). For
-now it holds the measurement setup (ROADMAP 9.1). The service (9.2) and the pipeline (9.3)
-come next, and every change to them is judged by these reports.
+The Python side of digitization ([docs/DIGITIZATION.md](../../docs/DIGITIZATION.md)):
+
+- `app/`: the HTTP service the API calls (ROADMAP 9.2).
+- `pipeline/`: the processing stages. For now this is v0: the person's corners and
+  perspective correction. The full classic pipeline is ROADMAP 9.3.
+- `eval/`: the measurement setup (9.1). Every pipeline change is judged by its reports.
 
 ## Setup
 
@@ -15,6 +18,41 @@ uv sync --extra lpips   # optional: LPIPS (PyTorch CPU, ~250 MB, AlexNet weights
 ```
 
 `pnpm lint` and `pnpm test` at the repo root also run this package through uv.
+
+## Service
+
+```bash
+pnpm --filter @tuval/digitizer dev   # also started by `pnpm dev`; reads the root .env
+```
+
+It needs two settings in the root `.env`:
+
+- `DIGITIZER_SECRET`: at least 32 characters, shared with the API.
+- `DIGITIZER_STORAGE_HOSTS`: the object storage host, `localhost:9000` in development.
+
+Without them the service refuses to start.
+
+`POST /v1/digitize` follows the contract in DIGITIZATION.md §5, with one addition: the body
+carries `issuedAt`.
+
+- **Signature.** `X-Signature` is `hex(HMAC-SHA256(raw body, DIGITIZER_SECRET))`. It is
+  checked before the body is parsed.
+- **Freshness.** A request older than 5 minutes, or more than 1 minute in the future, is
+  refused, so a captured request cannot be replayed.
+- **Storage only.** Frames and the result go only to and from presigned URLs on
+  `DIGITIZER_STORAGE_HOSTS`. Redirects are not followed and a frame is at most 40 MB.
+- **Busy.** One job runs at a time (`DIGITIZER_CONCURRENCY`). A second request gets `429`
+  with `Retry-After`, and the job queue retries it.
+- **Errors** use the project's shape and the codes in `packages/shared/src/errors.ts`.
+- **The presigned PUT** must be signed for `Content-Type: image/jpeg` and must not fix the
+  length, because the result's size is not known in advance.
+
+`GET /health` answers `{"status": "ok", "pipelineVersion": …}`.
+
+For production, build the image with `docker build -t tuval-digitizer apps/digitizer`. It
+runs uvicorn on port 8000 as a non-root user and has a health check. In development the
+service runs on the host: the presigned URLs point at `localhost:9000`, which a container
+cannot reach.
 
 ## Datasets (`eval/data/`, not in git)
 

@@ -12,10 +12,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 from eval.dataset import Sample, read_rgb
+from pipeline.geometry import output_size, warp_quad
 
 # Same as the app (apps/mobile/src/features/upload/render.ts, duzenle.tsx).
 OUTPUT_MAX_EDGE = 4096
@@ -38,22 +38,6 @@ def default_quad(width: int, height: int, inset: float) -> np.ndarray:
         [[dx, dy], [width - dx, dy], [width - dx, height - dy], [dx, height - dy]],
         dtype=np.float64,
     )
-
-
-def output_size(quad: np.ndarray, max_edge: int) -> tuple[int, int]:
-    """(width, height) as the app computes it: the longer of each pair of opposite sides."""
-    tl, tr, br, bl = quad
-    width = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl))
-    height = max(np.linalg.norm(bl - tl), np.linalg.norm(br - tr))
-    scale = min(1.0, max_edge / max(width, height))
-    return max(1, round(width * scale)), max(1, round(height * scale))
-
-
-def warp_quad(photo: np.ndarray, quad: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    width, height = size
-    target = np.array([[0, 0], [width, 0], [width, height], [0, height]], dtype=np.float32)
-    matrix = cv2.getPerspectiveTransform(quad.astype(np.float32), target)
-    return cv2.warpPerspective(photo, matrix, (width, height), flags=cv2.INTER_LANCZOS4)
 
 
 def v0_default(sample: Sample, photo: np.ndarray) -> MethodResult:
@@ -94,4 +78,4 @@ def resolve(name: str) -> Method:
     return METHODS[name]
 
 
-__all__ = ["METHODS", "Method", "MethodResult", "resolve"]
+__all__ = ["METHODS", "Method", "MethodResult", "output_size", "resolve", "warp_quad"]
