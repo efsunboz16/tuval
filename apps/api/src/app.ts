@@ -27,6 +27,7 @@ import { buildHome, createHomeCache } from './modules/home/service';
 import { createPostRoutes } from './modules/posts/route';
 import { createSearchRoutes } from './modules/search/route';
 import { createMeRoutes, createProfileRoutes } from './modules/profiles/route';
+import { createPushTokenRoutes } from './modules/push/route';
 
 export interface AppDeps extends HealthDeps {
   logger: Logger;
@@ -109,6 +110,7 @@ export function createApp({
   return app
     .route('/api/v1/health', createHealthRoutes({ pingDb }))
     .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage, revalidator }))
+    .route('/api/v1/me/push-tokens', createPushTokenRoutes({ db, getSession }))
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage, revalidator }))
     .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs, revalidator }))
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))

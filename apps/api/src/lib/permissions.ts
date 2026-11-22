@@ -87,7 +87,14 @@ export type PlatformAction =
   /** Report something one can see (ROADMAP 6.9); the service rules out one's own. */
   | 'report.create'
   /** Open, claim, complete or cancel one's own QR upload session (ROADMAP 7.1). */
-  | 'upload.session';
+  | 'upload.session'
+  /** Have this device receive one's pushes (ROADMAP 8.8). */
+  | 'push.register'
+  /**
+   * Stop this device receiving one's pushes: any signed-in account, suspended ones too, so
+   * signing out of the phone always takes the device off.
+   */
+  | 'push.unregister';
 export type Action =
   | ProfileAction
   | AccountAction
@@ -315,6 +322,8 @@ function canOnPlatform(actor: Actor, action: PlatformAction): boolean {
       return actor.platformRole === 'admin';
     case 'report.create':
     case 'upload.session':
+    case 'push.register':
+    case 'push.unregister':
       return true;
   }
 }
@@ -349,6 +358,8 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
       actor.status === 'pending_deletion'
     );
   }
+
+  if (action === 'push.unregister') return resource.type === 'platform';
 
   // Suspended and deletion-pending accounts cannot perform any write.
   if (!READ_ACTIONS.has(action) && actor.status !== 'active') return false;
@@ -395,7 +406,9 @@ function isPlatformAction(action: Action): action is PlatformAction {
     action === 'content.feature' ||
     action === 'platform.moderate' ||
     action === 'report.create' ||
-    action === 'upload.session'
+    action === 'upload.session' ||
+    action === 'push.register' ||
+    action === 'push.unregister'
   );
 }
 

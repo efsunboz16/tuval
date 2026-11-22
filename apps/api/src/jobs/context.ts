@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import type { JobName, JobPayloads, JobQueue } from '../lib/jobs';
 import type { Logger } from '../lib/logger';
+import type { PushSender } from '../modules/push/expo';
 import type { Revalidator } from '../lib/revalidate';
 import type { Storage } from '../lib/storage';
 
@@ -12,6 +13,8 @@ export interface JobDeps {
   logger: Logger;
   /** Tells the web which cached pages a finished job made stale. */
   revalidator: Revalidator;
+  /** Expo's push service; without it no pushes are sent and none are marked sent. */
+  push?: PushSender;
   now?: () => Date;
 }
 

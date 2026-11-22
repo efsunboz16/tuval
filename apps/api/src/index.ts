@@ -9,6 +9,7 @@ import { startWorker } from './jobs/worker';
 import { createPgBossQueue } from './lib/jobs';
 import { createRevalidator } from './lib/revalidate';
 import { createSmtpMailer } from './lib/mailer';
+import { createExpoPushSender } from './modules/push/expo';
 import { createRuntime } from './runtime';
 
 const { logger, pool, db, storage } = createRuntime();
@@ -45,7 +46,8 @@ const revalidator = createRevalidator({
 const boss = await startBoss({ connectionString: env.DATABASE_URL, logger });
 const jobs = createPgBossQueue(boss);
 if (env.WORKER_INLINE) {
-  await startWorker(boss, { db, storage, jobs, logger, revalidator });
+  const push = createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger });
+  await startWorker(boss, { db, storage, jobs, logger, revalidator, push });
 } else {
   logger.info('WORKER_INLINE=false: jobs are worked by a separate process (pnpm start:worker)');
 }

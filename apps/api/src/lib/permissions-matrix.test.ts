@@ -236,6 +236,18 @@ const ROWS: Row[] = [
     resource: PLATFORM,
     marks: '-YYYYYYY',
   },
+  {
+    label: 'receive pushes on a device',
+    action: 'push.register',
+    resource: PLATFORM,
+    marks: '-YYYYYYY',
+  },
+  {
+    label: 'stop pushes on a device',
+    action: 'push.unregister',
+    resource: PLATFORM,
+    marks: '-YYYYYYY',
+  },
 ];
 
 describe('the §6 matrix', () => {
@@ -334,6 +346,11 @@ describe('club rules around the matrix', () => {
         expect(can(actor, action, club('owner')), action).toBe(false);
       }
       expect(can(actor, 'club.create', PLATFORM())).toBe(false);
+    });
+
+    it('cannot add a device for pushes but can always take one off', () => {
+      expect(can(actor, 'push.register', PLATFORM())).toBe(false);
+      expect(can(actor, 'push.unregister', PLATFORM())).toBe(true);
     });
   });
 

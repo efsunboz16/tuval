@@ -1,19 +1,21 @@
 import { Stack } from 'expo-router';
 
 import { PendingLinkOpener } from '@/components/pending-link-opener';
+import { PushRunner } from '@/features/push/push-runner';
 import { UploadQueueRunner } from '@/features/upload/runner';
 import { t } from '@/i18n';
 import { colors, type } from '@/theme';
 
 /**
  * Signed-in screens: the tabs, and the pages they open on top with a back button. The
- * upload queue runs here, so it works whichever screen is open.
+ * upload queue and the push handling run here, so they work whichever screen is open.
  */
 export default function AppLayout() {
   return (
     <>
       <UploadQueueRunner />
       <PendingLinkOpener />
+      <PushRunner />
       <Stack
         screenOptions={{
           title: '',

@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { forgetPushDevice } from '@/features/push/push';
+
 import { api } from './api';
 import { authClient } from './auth';
 import { signOutOfGoogle } from './google';
@@ -70,6 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // First, while the session still works: the next account here gets none of these pushes.
+    await forgetPushDevice().catch(() => undefined);
     await authClient.signOut().catch(() => undefined);
     await signOutOfGoogle();
     await clearQueryCache().catch(() => undefined);

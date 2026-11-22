@@ -517,3 +517,25 @@ export function refreshClubManagement(): Promise<void> {
     },
   });
 }
+
+/** The person's notifications, newest first (ROADMAP 8.8); always read fresh. */
+export function useNotifications() {
+  return useInfiniteQuery({
+    queryKey: ['notifications'],
+    meta: { persist: false },
+    staleTime: 0,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.notifications.$get({
+          query: { limit: '30', ...(pageParam ? { cursor: pageParam } : {}) },
+        }),
+        'GET /notifications',
+      ),
+    getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+export function refreshNotifications(): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: ['notifications'] });
+}

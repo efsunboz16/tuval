@@ -21,6 +21,8 @@ export interface JobPayloads {
   'competitions.sweep-deadlines': Record<string, never>;
   /** Every five minutes: QR upload sessions past their time become expired (ROADMAP 7.1). */
   'cleanup.expired-sessions': Record<string, never>;
+  /** Every minute: notifications written since go out as pushes (ROADMAP 8.8). */
+  'notifications.send-push': Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -34,6 +36,7 @@ export const JOB_NAMES = [
   'posts.sweep-scheduled',
   'competitions.sweep-deadlines',
   'cleanup.expired-sessions',
+  'notifications.send-push',
 ] as const satisfies readonly JobName[];
 
 /**

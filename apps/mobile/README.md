@@ -79,6 +79,20 @@ adb shell am start -a android.intent.action.VIEW -d "tuval://davet/<token>" app.
 
 Oturum yoksa link saklanır, girişten sonra kendiliğinden açılır.
 
+### 7. Push bildirimleri (Firebase, bir kerelik)
+
+Android'de Expo push, Google'ın FCM'i üzerinden gider; ikisi de ücretsiz. Bu adımlar yapılmadan uygulama çalışır, ama telefon push token alamaz ("Bu telefon bildirim alamıyor").
+
+1. [Firebase konsolunda](https://console.firebase.google.com) bir proje aç (Analytics gerekmez).
+2. **Android uygulaması ekle**, paket adı `app.tuval.dev`. İndirilen `google-services.json`'ı `apps/mobile/` altına koy. Dosya `.gitignore`'da, commit edilmez.
+3. EAS derlemesi de görsün diye dosya değişkeni olarak yükle:
+   `npx eas-cli@latest env:set --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment development --visibility secret`
+4. Firebase'de **Proje ayarları → Hizmet hesapları → Yeni özel anahtar oluştur** (JSON). Bu bir sırdır: repoya koyma.
+5. `npx eas-cli@latest credentials -p android` → `development` profili → **Google Service Account → Push Notifications (FCM V1)** → az önce indirdiğin JSON'u yükle. Sonra anahtar dosyasını bilgisayardan silebilirsin.
+6. Yeni development build derle ve kur (yerel modül `expo-notifications` eklendi).
+
+Uygulamada **Profil → Bildirimler → ⚙** ile aç/kapa. Push'lar API'nin dakikalık `notifications.send-push` işiyle gider, yani bildirim yazıldıktan en çok yaklaşık bir dakika sonra gelir. Çıkış yapınca bu telefonun token'ı sunucudan silinir.
+
 ### Sorun giderme
 
 - **"API'ye ulaşılamadı":** Bilgisayarda `curl http://<IP>:4000/api/v1/health` çalışıyor mu? Windows Güvenlik Duvarı'nda Node.js'e gelen bağlantı izni var mı? Okul veya kurum ağları cihazların birbirini görmesini engelleyebilir; o zaman telefonun hotspot'una bağlan.
@@ -86,9 +100,9 @@ Oturum yoksa link saklanır, girişten sonra kendiliğinden açılır.
 
 ## Komutlar
 
-| Komut                                            | Ne yapar                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------ |
-| `pnpm --filter @tuval/mobile start`              | Metro geliştirme sunucusu (development build için)           |
-| `pnpm --filter @tuval/mobile build:android:dev`  | EAS'ta Android development build (APK)                       |
-| `pnpm --filter @tuval/mobile doctor`             | Expo bağımlılık ve yapılandırma kontrolü                     |
+| Komut                                                     | Ne yapar                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm --filter @tuval/mobile start`                       | Metro geliştirme sunucusu (development build için)                                                     |
+| `pnpm --filter @tuval/mobile build:android:dev`           | EAS'ta Android development build (APK)                                                                 |
+| `pnpm --filter @tuval/mobile doctor`                      | Expo bağımlılık ve yapılandırma kontrolü                                                               |
 | `pnpm --filter @tuval/mobile typecheck` / `lint` / `test` | Kökteki `pnpm typecheck` / `lint` / `test` de bunları çalıştırır; typecheck önce rota tiplerini üretir |

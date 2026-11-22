@@ -11,6 +11,7 @@ import {
 } from './cleanup';
 import { sweepCompetitionDeadlines } from './competition-deadlines';
 import type { Attempt, JobDeps, JobHandler, JobHandlers } from './context';
+import { sendPushes } from './push-send';
 import { publishScheduledPost, SCHEDULED_SWEEP_CRON, sweepScheduledPosts } from './post-publish';
 
 export const JOB_HANDLERS: JobHandlers = {
@@ -22,6 +23,7 @@ export const JOB_HANDLERS: JobHandlers = {
   'posts.sweep-scheduled': sweepScheduledPosts,
   'competitions.sweep-deadlines': sweepCompetitionDeadlines,
   'cleanup.expired-sessions': expireSessions,
+  'notifications.send-push': sendPushes,
 };
 
 /** pg-boss counts retries from 0; the last attempt is the one no retry follows. */
@@ -47,7 +49,7 @@ export async function runJob<Name extends JobName>(
 
 /**
  * Subscribes to every queue and schedules the nightly cleanup and the every-minute sweep
- * of scheduled posts and competition deadlines. One job at a time per
+ * of scheduled posts, competition deadlines and pushes. One job at a time per
  * queue: image work is memory-heavy and the free hosting tier is small.
  */
 export async function startWorker(boss: PgBoss, deps: JobDeps): Promise<void> {
@@ -64,5 +66,6 @@ export async function startWorker(boss: PgBoss, deps: JobDeps): Promise<void> {
   await boss.schedule('posts.sweep-scheduled', SCHEDULED_SWEEP_CRON, {});
   await boss.schedule('competitions.sweep-deadlines', SCHEDULED_SWEEP_CRON, {});
   await boss.schedule('cleanup.expired-sessions', EXPIRED_SESSIONS_CRON, {});
+  await boss.schedule('notifications.send-push', SCHEDULED_SWEEP_CRON, {});
   deps.logger.info({ queues: JOB_NAMES }, 'worker started');
 }

@@ -466,7 +466,8 @@
     "entry": {
       "profile": "Profili düzenle",
       "artworks": "Eserlerim",
-      "wall": "Duvar ve asma"
+      "wall": "Duvar ve asma",
+      "notifications": "Bildirimler"
     },
     "profile": {
       "title": "Profili düzenle",
@@ -1226,6 +1227,43 @@
       "pending": "{count} bekleyen istek",
       "posts": "Paylaşımlar",
       "competitions": "Yarışmalar"
+    }
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "settings": "Bildirim ayarları",
+    "empty": "Henüz bildirimin yok.",
+    "more": "Daha eski bildirimler",
+    "unread": "Okunmamış",
+    "line": {
+      "postPublished": "{club} yeni bir paylaşım yayınladı: {title}",
+      "joinRequested": "{name}, {club} kulübüne katılmak istiyor.",
+      "deadlineSoon": "{title} yarışmasının son başvurusu yaklaşıyor.",
+      "deadlineSoonOpen": "{title} yarışmasına katılmak için son gün yaklaşıyor.",
+      "results": "{title} yarışmasının sonuçları açıklandı.",
+      "resultsAward": "{title} yarışmasında ödül aldın: {award}",
+      "inviteAccepted": "{name}, davet bağlantınla {club} kulübüne katıldı.",
+      "artworkProcessed": "“{title}” hazır ve portfolyonda.",
+      "artworkFailed": "“{title}” işlenemedi. Eserlerim sayfasından tekrar dene.",
+      "reportResolved": "Şikâyetin incelendi.",
+      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu."
+    },
+    "ask": {
+      "title": "Telefonuna da gelsin mi?",
+      "body": "Kulüp paylaşımları, yarışma hatırlatmaları ve eserlerinin durumu bildirim olarak gelsin.",
+      "action": "Bildirimleri aç"
+    },
+    "push": {
+      "title": "Bildirim ayarları",
+      "toggle": "Bu telefonda bildirimler",
+      "on": "Açık. Uygulamadaki bildirimlerin bu telefona da gelir.",
+      "off": "Kapalı. Bildirimlerin yalnızca uygulamada görünür.",
+      "working": "Ayarlanıyor…",
+      "denied": "Bildirim izni kapalı. Açmak için telefonun ayarlarından {app} için bildirimlere izin ver.",
+      "openSettings": "Telefon ayarlarını aç",
+      "unavailable": "Bu telefon bildirim alamıyor (emülatör ya da Google Play Hizmetleri yok).",
+      "failed": "Ayar kaydedilemedi. Bağlantını kontrol edip yeniden dene.",
+      "channel": "Bildirimler"
     }
   }
 }

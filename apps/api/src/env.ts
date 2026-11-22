@@ -63,6 +63,12 @@ const envSchema = z.object({
     z.string().min(32).optional(),
   ),
 
+  /**
+   * Expo's push service (ROADMAP 8.8). Only needed once "enhanced push security" is turned
+   * on for the project at expo.dev; pushes go out without it otherwise.
+   */
+  EXPO_ACCESS_TOKEN: optional,
+
   /** New clubs wait for a platform admin's approval before they are listed (ROADMAP 6.1). */
   CLUB_REQUIRES_APPROVAL: flag(true),
 

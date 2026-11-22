@@ -15,10 +15,11 @@ const ACTIONS: { icon: ComponentProps<typeof Feather>['name']; label: MessageKey
   { icon: 'user', label: 'manage.entry.profile', href: '/duzenle/profil' },
   { icon: 'list', label: 'manage.entry.artworks', href: '/duzenle/eserler' },
   { icon: 'layout', label: 'manage.entry.wall', href: '/duzenle/duvar' },
+  { icon: 'bell', label: 'manage.entry.notifications', href: '/bildirimler' },
 ];
 
 /** The owner's way into editing (ROADMAP 8.6), above the page as visitors see it. */
-function EditBar({ theme }: { theme: WallTheme }) {
+function EditBar({ theme, unread }: { theme: WallTheme; unread: number }) {
   return (
     <View style={styles.bar}>
       {ACTIONS.map((action) => (
@@ -33,7 +34,12 @@ function EditBar({ theme }: { theme: WallTheme }) {
           ]}
         >
           <Feather name={action.icon} size={16} color={theme.text} />
-          <Text style={[styles.actionText, { color: theme.text }]}>{t(action.label)}</Text>
+          <Text style={[styles.actionText, { color: theme.text }]}>
+            {t(action.label)}
+            {action.href === '/bildirimler' && unread > 0
+              ? ` (${unread > 99 ? '99+' : unread})`
+              : ''}
+          </Text>
         </Pressable>
       ))}
     </View>
@@ -71,7 +77,7 @@ export default function OwnProfileScreen() {
       {me ? (
         <PortfolioScreen
           username={me.profile.username}
-          header={<EditBar theme={walls[me.portfolio.wall]} />}
+          header={<EditBar theme={walls[me.portfolio.wall]} unread={me.unreadNotifications} />}
           footer={footer}
         />
       ) : (

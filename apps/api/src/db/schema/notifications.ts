@@ -19,6 +19,8 @@ export const notifications = pgTable(
     type: text({ enum: NOTIFICATION_TYPES }).notNull(),
     payload: jsonb().$type<Record<string, unknown>>().notNull(),
     readAt: timestamp({ withTimezone: true }),
+    /** When the push for it was sent, or found nothing to send to (ROADMAP 8.8). */
+    pushedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [
@@ -28,5 +30,9 @@ export const notifications = pgTable(
     index('notifications_unread_idx')
       .on(table.userId)
       .where(sql`${table.readAt} is null`),
+    // The push sweep's queue: rows not yet pushed, oldest first.
+    index('notifications_unpushed_idx')
+      .on(table.createdAt)
+      .where(sql`${table.pushedAt} is null`),
   ],
 );

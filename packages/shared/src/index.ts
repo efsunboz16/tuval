@@ -5,6 +5,7 @@ export * from './cache-tags';
 export * from './color';
 export * from './errors';
 export * from './hanging';
+export * from './notification-path';
 export * from './permissions';
 export * from './portfolio';
 export * from './position';

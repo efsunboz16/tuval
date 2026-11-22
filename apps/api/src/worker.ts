@@ -7,6 +7,7 @@ import { startBoss } from './jobs/boss';
 import { startWorker } from './jobs/worker';
 import { createPgBossQueue } from './lib/jobs';
 import { createRevalidator } from './lib/revalidate';
+import { createExpoPushSender } from './modules/push/expo';
 import { createRuntime } from './runtime';
 
 const { logger, pool, db, storage } = createRuntime();
@@ -19,7 +20,14 @@ const revalidator = createRevalidator({
   secret: env.REVALIDATE_SECRET,
   logger,
 });
-await startWorker(boss, { db, storage, jobs: createPgBossQueue(boss), logger, revalidator });
+await startWorker(boss, {
+  db,
+  storage,
+  jobs: createPgBossQueue(boss),
+  logger,
+  revalidator,
+  push: createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger }),
+});
 
 let stopping = false;
 

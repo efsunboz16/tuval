@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { BRAND } from '../../packages/shared/src/brand.ts';
@@ -27,6 +29,15 @@ const EAS_PROJECT = { id: '312a83b9-bbfa-4102-8e31-ddf390e65ed9', owner: 'devrim
  * plugin is added only once there is an iOS client, because it refuses to run without one.
  */
 const GOOGLE_IOS_URL_SCHEME = process.env.GOOGLE_IOS_URL_SCHEME?.trim();
+
+/**
+ * Firebase's google-services.json, which Android pushes need (ROADMAP 8.8, README). It is
+ * kept out of git: EAS hands it over as the file variable GOOGLE_SERVICES_JSON, a local
+ * build reads ./google-services.json. Without it the app builds, but gets no push token.
+ */
+const GOOGLE_SERVICES_JSON =
+  process.env.GOOGLE_SERVICES_JSON?.trim() ||
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 /** One family per token family (FONT_FAMILIES.*.mobile), each face picked by weight. */
 const family = (
@@ -82,6 +93,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     // The camera takes photos only; a library manifest would otherwise ask for the mic.
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    ...(GOOGLE_SERVICES_JSON ? { googleServicesFile: GOOGLE_SERVICES_JSON } : {}),
   },
   ios: {
     bundleIdentifier: ANDROID_PACKAGE,
@@ -131,6 +143,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // expo-camera's included. The picker only opens the gallery, so it never asks.
         microphonePermission: false,
       },
+    ],
+    // Pushes (ROADMAP 8.8): the status-bar icon is the monochrome mark, tinted payne.
+    [
+      'expo-notifications',
+      { icon: './assets/adaptive-icon.png', color: PAYNE, defaultChannel: 'default' },
     ],
     ...(GOOGLE_IOS_URL_SCHEME
       ? [

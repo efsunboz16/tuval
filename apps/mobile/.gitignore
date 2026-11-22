@@ -46,3 +46,6 @@ yarn-error.*
 
 expo-env.d.ts
 # @end expo-cli
+# Firebase config for Android pushes (ROADMAP 8.8): kept out of git, given to EAS as a file variable
+google-services.json
+GoogleService-Info.plist
