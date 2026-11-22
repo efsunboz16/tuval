@@ -12,6 +12,8 @@ export const walls = tokens.walls;
 export type WallTheme = (typeof tokens.walls)[keyof typeof tokens.walls];
 /** The camera and lightbox background: a dark studio (DESIGN.md §5.4). */
 export const STUDIO = tokens.dark.background;
+/** Text and surfaces on the studio background. */
+export const studio = tokens.dark;
 /** Picture fade-in (DESIGN.md §6: 220 ms). */
 export const FADE_MS = tokens.duration.base;
 export const radius = tokens.radius;

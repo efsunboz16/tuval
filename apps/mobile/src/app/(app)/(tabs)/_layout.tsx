@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -45,6 +45,13 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="ekle"
+        // Not a page of its own: the button opens the upload flow over the tabs.
+        listeners={{
+          tabPress: (event) => {
+            event.preventDefault();
+            router.push('/yukle');
+          },
+        }}
         options={{
           title: t('tabs.add'),
           tabBarButton: ({ onPress, accessibilityState }) => (

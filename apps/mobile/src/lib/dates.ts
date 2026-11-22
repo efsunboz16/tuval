@@ -23,3 +23,14 @@ export function formatDay(iso: string): string {
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso));
 }
+
+const timeFormat = new Intl.DateTimeFormat('tr-TR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Istanbul',
+});
+
+/** "18:30" */
+export function formatTime(iso: string): string {
+  return timeFormat.format(new Date(iso));
+}

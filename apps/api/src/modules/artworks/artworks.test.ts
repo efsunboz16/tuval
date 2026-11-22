@@ -272,6 +272,33 @@ describe('artworks API', () => {
     });
   });
 
+  describe('POST /artworks/:id/upload-url', () => {
+    it('signs the same key and declared file again while the work waits for its image', async () => {
+      const api = setup(await createArtist('Efsun Yılmaz'));
+      const { artwork, upload } = await createDraft(api);
+
+      const res = await api.send('POST', `/artworks/${artwork.id}/upload-url`);
+      expect(res.status).toBe(200);
+      const renewed = (await res.json()) as ArtworkDraftTicket['upload'];
+      expect(renewed.key).toBe(upload.key);
+      expect(renewed.headers).toEqual({ 'Content-Type': 'image/jpeg' });
+      expect(Date.parse(renewed.expiresAt)).toBeGreaterThan(Date.now());
+
+      // Once the upload is in, there is nothing left to sign.
+      api.storage.upload('private', upload.key, new Uint8Array(file.bytes), 'image/jpeg');
+      await api.send('POST', `/artworks/${artwork.id}/complete`);
+      const late = await api.send('POST', `/artworks/${artwork.id}/upload-url`);
+      expect(late.status).toBe(409);
+    });
+
+    it("answers someone else's artwork as not found", async () => {
+      const { artwork } = await createDraft(setup(await createArtist('Efsun Yılmaz')));
+      const other = setup(await createArtist('Deniz Kaya'));
+      const res = await other.send('POST', `/artworks/${artwork.id}/upload-url`);
+      expect(res.status).toBe(404);
+    });
+  });
+
   describe('PATCH /artworks/:id', () => {
     it('edits the label; a new title keeps the slug id and updates search', async () => {
       const api = setup(await createArtist('Efsun Yılmaz'));

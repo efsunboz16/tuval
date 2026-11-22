@@ -173,9 +173,127 @@
     "empty": "Bu filtrelere uyan eser yok.",
     "emptyGallery": "Galeride henüz eser yok. Herkese açık ilk eserler burada asılacak."
   },
-  "add": {
+  "upload": {
     "title": "Eser ekle",
-    "lead": "Eserini fotoğraflayıp dijitalleştirme ekranları bir sonraki adımda gelecek."
+    "close": "Kapat",
+    "source": {
+      "lead": "Eserini fotoğrafla ya da galerinden seç. Köşelerini düzeltip bilgilerini yazdıktan sonra portfolyona yüklenir.",
+      "camera": "Fotoğraf çek",
+      "cameraHint": "Eseri karşıdan, dağınık ışıkta çek.",
+      "gallery": "Galeriden seç",
+      "galleryHint": "Daha önce çektiğin bir fotoğrafı kullan.",
+      "web": "Web'e bağlan",
+      "webHint": "Bilgisayardaki QR kodu okut.",
+      "webSoon": "QR kodu okutma bir sonraki sürümde geliyor. Şimdilik eseri buradan ekleyebilirsin.",
+      "preparing": "Fotoğraf hazırlanıyor…",
+      "pickFailed": "Fotoğraf açılamadı. Başka bir fotoğraf seç ya da yeniden çek.",
+      "galleryDenied": "Galeriye erişim izni yok. Ayarlar'dan fotoğraflara izin ver.",
+      "pending": "Yüklemelerin"
+    },
+    "camera": {
+      "title": "Fotoğraf çek",
+      "capture": "Çek",
+      "permission": "Eserini çekmek için kamera izni gerekiyor.",
+      "allow": "Kameraya izin ver",
+      "openSettings": "Ayarları aç",
+      "failed": "Fotoğraf çekilemedi. Yeniden dene.",
+      "tipsTitle": "İyi bir çekim için",
+      "tips": {
+        "light": "Flaşı kapat; pencere ışığı ya da dağınık ışık en iyisi.",
+        "lamp": "Doğrudan lambanın altında çekme.",
+        "parallel": "Telefonu esere paralel tut; eser kadrajı neredeyse doldursun.",
+        "glare": "Parlak yüzeylerde ışığa göre hafif açıyla dur."
+      },
+      "tipsOk": "Anladım"
+    },
+    "edit": {
+      "title": "Köşeleri düzelt",
+      "hint": "Turuncu tutamaçları eserin dört köşesine sürükle.",
+      "corner": {
+        "tl": "Sol üst köşe",
+        "tr": "Sağ üst köşe",
+        "br": "Sağ alt köşe",
+        "bl": "Sol alt köşe"
+      },
+      "rotate": "Döndür",
+      "reset": "Sıfırla",
+      "preview": "Önizle",
+      "previewHint": "Eser böyle yüklenecek. Köşeleri yeniden ayarlamak için Köşeler'e dokun.",
+      "corners": "Köşeler",
+      "next": "Devam",
+      "working": "Hazırlanıyor…",
+      "invalid": "Köşeler kesişiyor. Tutamaçları eserin köşelerine sırayla yerleştir.",
+      "failed": "Görsel hazırlanamadı. Yeniden dene."
+    },
+    "details": {
+      "title": "Bilgiler",
+      "artworkTitle": "Eser adı",
+      "year": "Yıl",
+      "medium": "Teknik",
+      "surface": "Yüzey",
+      "surfaceNone": "Belirtme",
+      "dimensions": "Ölçü",
+      "dimensionsHint": "Santimetre olarak. Ondalık için virgül kullanabilirsin.",
+      "heightCm": "Yükseklik",
+      "widthCm": "Genişlik",
+      "tags": "Etiketler",
+      "tagsHint": "Virgülle ayır: manzara, deniz. En fazla 10 etiket.",
+      "visibility": "Kimler görebilir?",
+      "publicConsent": "Bu eserin herkese açık galeride gösterilmesine izin veriyorum.",
+      "submit": "Eser ekle",
+      "errors": {
+        "title": "Eser adı 1 ile 120 karakter arasında olmalı.",
+        "year": "Yılı dört haneli yaz; gelecekteki bir yıl olamaz.",
+        "medium": "Eserin tekniğini seç.",
+        "heightCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 42 ya da 42,5.",
+        "widthCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 30 ya da 29,7.",
+        "tags": "En fazla 10 etiket ekleyebilirsin; her biri en fazla 32 karakter.",
+        "visibility": "Kimlerin görebileceğini seç.",
+        "publicConsent": "Herkese açık galeride göstermek için izin kutusunu işaretle.",
+        "saveFailed": "Eser kuyruğa eklenemedi. Telefonda yer olduğundan emin olup yeniden dene."
+      }
+    },
+    "visibility": {
+      "private": {
+        "label": "Yalnızca ben",
+        "hint": "Sadece sen görürsün."
+      },
+      "profile": {
+        "label": "Portfolyomda",
+        "hint": "Sayfanı ziyaret eden herkes görür."
+      },
+      "public": {
+        "label": "Herkese açık galeride",
+        "hint": "Portfolyonun yanında ana sayfa ve Keşfet'te de görünebilir."
+      }
+    },
+    "send": {
+      "title": "Yükleme",
+      "waiting": "Sırada",
+      "drafting": "Hazırlanıyor",
+      "uploading": "Yükleniyor · %{percent}",
+      "finishing": "Son kontroller",
+      "done": "Eser eklendi",
+      "doneHint": "Görseller hazırlanıyor; birkaç saniye içinde portfolyonda görünecek.",
+      "failed": "Yüklenemedi",
+      "retryAt": "Yeniden deneme: {time}. Bağlantı gelince hemen dener.",
+      "resumeNote": "Uygulamayı kapatsan da yükleme kaybolmaz; yeniden açınca kaldığı yerden devam eder.",
+      "retry": "Yeniden dene",
+      "dismiss": "Listeden kaldır",
+      "viewPortfolio": "Portfolyonda gör",
+      "addAnother": "Yeni eser ekle",
+      "empty": "Bekleyen yükleme yok."
+    },
+    "errors": {
+      "network": "İnternet bağlantısı yok.",
+      "server": "Sunucu şu an yanıt vermiyor.",
+      "signedOut": "Oturumun kapanmış. Yeniden giriş yapınca devam eder.",
+      "rejected": "Eser bilgileri kabul edilmedi. Yeniden dene; sorun sürerse bilgileri kontrol et.",
+      "invalid": "Görsel bozuk ulaştı. Yeniden dene.",
+      "expired": "Yükleme süresi doldu. Yeniden dene.",
+      "gone": "Bu eser artık yok. Listeden kaldırabilirsin.",
+      "file": "Görsel dosyası telefonda bulunamadı. Eseri yeniden ekle."
+    }
   },
   "clubs": {
     "title": "Kulüpler",
@@ -272,5 +390,9 @@
       "technique": "Teknik",
       "dimensions": "Ölçü"
     }
+  },
+  "permissions": {
+    "camera": "{app}, eserlerini fotoğraflamak için kamerayı kullanır.",
+    "photos": "{app}, eserlerinin fotoğraflarını galerinden seçebilmen için fotoğraflarına erişir."
   }
 }

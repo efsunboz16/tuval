@@ -1,22 +1,6 @@
-import { StyleSheet, Text } from 'react-native';
+import { Redirect } from 'expo-router';
 
-import { Screen } from '@/components/screen';
-import { t } from '@/i18n';
-import { colors, type } from '@/theme';
-
-/** The centre tab. The upload flow (camera, corners, details, send) arrives in ROADMAP 8.4. */
+/** The centre tab opens the upload flow (its button does); a link to the tab lands there too. */
 export default function AddScreen() {
-  return (
-    <Screen>
-      <Text style={styles.title} accessibilityRole="header">
-        {t('add.title')}
-      </Text>
-      <Text style={styles.body}>{t('add.lead')}</Text>
-    </Screen>
-  );
+  return <Redirect href="/yukle" />;
 }
-
-const styles = StyleSheet.create({
-  title: { ...type('h2'), color: colors.payne },
-  body: { ...type('body'), color: colors.payne },
-});

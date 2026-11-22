@@ -54,6 +54,18 @@ Uygulama açılınca kayıtlı oturumu güvenli depodan (`expo-secure-store`) ok
 
 Android istemcisi yoksa ya da SHA-1 tutmuyorsa Google butonu "ayarlanmamış" der; e-posta/şifre ondan bağımsız çalışır.
 
+### 5. Eser yükleme (kamera → köşeler → bilgiler → gönder)
+
+Görsel API'den geçmez: telefon onu presigned URL ile doğrudan depolamaya (`localhost:9000`, RustFS) yükler. Depolama yalnızca bilgisayarın kendisine açıktır, ağa açılmaz. Telefonun `localhost:9000`'ine USB üzerinden ulaşması için:
+
+1. Bir kerelik: Android platform-tools (`winget install Google.PlatformTools`), telefonda **Geliştirici seçenekleri → USB hata ayıklama**.
+2. Telefonu USB ile bağla, gelen "USB hata ayıklamaya izin ver" sorusunu onayla.
+3. `adb reverse tcp:9000 tcp:9000` (telefon her yeniden bağlandığında tekrarla; `adb reverse --list` ile kontrol et).
+
+API ve Metro yine Wi-Fi'dan çalışır. Bu adımdan sonra kamera ve portfolyo görselleri de telefonda açılır (onlar da `localhost:9000`'den gelir).
+
+Bekleyen yüklemeler uygulamanın belgeler klasöründe (`uploads/`) durur. Uygulamayı kapatıp açınca kaldığı adımdan devam eder; süresi dolan yükleme adresi API'den yeniden alınır.
+
 ### Sorun giderme
 
 - **"API'ye ulaşılamadı":** Bilgisayarda `curl http://<IP>:4000/api/v1/health` çalışıyor mu? Windows Güvenlik Duvarı'nda Node.js'e gelen bağlantı izni var mı? Okul veya kurum ağları cihazların birbirini görmesini engelleyebilir; o zaman telefonun hotspot'una bağlan.

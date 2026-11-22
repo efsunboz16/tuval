@@ -1,0 +1,96 @@
+// The details form of the upload flow: text fields as typed, turned into the draft body
+// the shared schema checks (the same rules as the web's edit form).
+import {
+  artworkDraftSchema,
+  type ArtworkVisibility,
+  type Medium,
+  type Surface,
+} from '@tuval/shared';
+
+import type { DraftBody } from './queue-state';
+
+export interface DraftValues {
+  title: string;
+  year: string;
+  medium: Medium | null;
+  surface: Surface | null;
+  heightCm: string;
+  widthCm: string;
+  tags: string;
+  visibility: ArtworkVisibility;
+  publicConsent: boolean;
+}
+
+export type DraftField =
+  'title' | 'year' | 'medium' | 'heightCm' | 'widthCm' | 'tags' | 'visibility' | 'publicConsent';
+
+/** In the order they appear, so the first wrong one gets the focus. */
+export const DRAFT_FIELDS: readonly DraftField[] = [
+  'title',
+  'year',
+  'medium',
+  'heightCm',
+  'widthCm',
+  'tags',
+  'visibility',
+  'publicConsent',
+];
+
+export const EMPTY_DRAFT: DraftValues = {
+  title: '',
+  year: '',
+  medium: null,
+  surface: null,
+  heightCm: '',
+  widthCm: '',
+  tags: '',
+  visibility: 'profile',
+  publicConsent: false,
+};
+
+/** "" is an empty field; anything that is not a number stays NaN so the schema rejects it. */
+function numberOf(value: string): number | null {
+  // Turkish writes decimals with a comma.
+  const trimmed = value.trim().replace(',', '.');
+  return trimmed === '' ? null : Number(trimmed);
+}
+
+export function tagsOf(value: string): string[] {
+  return value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== '');
+}
+
+const labelSchema = artworkDraftSchema.omit({ file: true, uploadSessionId: true });
+
+export type DraftCheck =
+  { ok: true; draft: Omit<DraftBody, 'file'> } | { ok: false; fields: DraftField[] };
+
+/** The draft without its file, or the fields to fix. */
+export function checkDraft(values: DraftValues): DraftCheck {
+  const fields = new Set<DraftField>();
+  if (values.visibility === 'public' && !values.publicConsent) fields.add('publicConsent');
+  const body = {
+    title: values.title,
+    year: numberOf(values.year),
+    medium: values.medium ?? undefined,
+    surface: values.surface,
+    heightCm: numberOf(values.heightCm),
+    widthCm: numberOf(values.widthCm),
+    tags: tagsOf(values.tags),
+    visibility: values.visibility,
+    ...(values.visibility === 'public' ? { publicConsent: values.publicConsent } : {}),
+  };
+  const parsed = labelSchema.safeParse(body);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const field = DRAFT_FIELDS.find((candidate) => candidate === issue.path[0]);
+      if (field) fields.add(field);
+    }
+  }
+  if (fields.size > 0 || !parsed.success) {
+    return { ok: false, fields: DRAFT_FIELDS.filter((field) => fields.has(field)) };
+  }
+  return { ok: true, draft: parsed.data };
+}

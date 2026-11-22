@@ -5,6 +5,7 @@ import {
   artworkDraftTicketSchema,
   artworkLikeSchema,
   artworkOrderSchema,
+  artworkUploadSchema,
   artworkUpdateSchema,
   errorBodySchema,
   galleryPageSchema,
@@ -31,6 +32,7 @@ import {
   getOwnArtwork,
   listGallery,
   listMyArtworks,
+  renewArtworkUpload,
   reorderArtworks,
   setArtworkLike,
   updateArtwork,
@@ -65,6 +67,20 @@ const completeRoute = createRoute({
     404: json(errorBodySchema, 'NOT_FOUND or UPLOAD_NOT_FOUND'),
     409: json(errorBodySchema, 'Not waiting for an upload'),
     422: json(errorBodySchema, 'UPLOAD_INVALID: the file is not the declared one'),
+    ...errorResponses,
+  },
+});
+
+const uploadUrlRoute = createRoute({
+  method: 'post',
+  path: '/{id}/upload-url',
+  tags: ['Artworks'],
+  summary: 'A fresh presigned PUT for a draft whose upload URL has expired',
+  request: { params: idParam },
+  responses: {
+    200: json(artworkUploadSchema, 'Upload ticket for the declared file'),
+    404: notFound,
+    409: json(errorBodySchema, 'Not waiting for an upload'),
     ...errorResponses,
   },
 });
@@ -161,7 +177,9 @@ export function createArtworkRoutes({
 
   router.use(writesNeedSession(getSession));
   // ARCHITECTURE.md §11: upload URLs are limited per user per hour.
-  router.post('/drafts', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
+  const uploadUrlLimit = rateLimit({ limit: 30, windowMs: HOUR, key: byUser });
+  router.post('/drafts', uploadUrlLimit);
+  router.post('/:id/upload-url', uploadUrlLimit);
   const writeLimit = rateLimit({ limit: 60, windowMs: MINUTE, key: byUser });
   router.on(['POST', 'PATCH', 'DELETE'], '/:id', writeLimit);
   router.on(['POST', 'DELETE'], '/:id/*', writeLimit);
@@ -180,6 +198,9 @@ export function createArtworkRoutes({
         await completeArtworkUpload(db, storage, jobs, c.get('actor'), c.req.valid('param').id),
         200,
       ),
+    )
+    .openapi(uploadUrlRoute, async (c) =>
+      c.json(await renewArtworkUpload(db, storage, c.get('actor'), c.req.valid('param').id), 200),
     )
     .openapi(updateRoute, async (c) =>
       c.json(

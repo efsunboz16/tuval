@@ -11,6 +11,7 @@ import {
   type ArtworkDetail,
   type ArtworkDraftInput,
   type ArtworkDraftTicket,
+  type ArtworkUpload,
   type ArtworkImageData,
   type ArtworkLike,
   type ArtworkOrderInput,
@@ -292,24 +293,9 @@ export async function createArtworkDraft(
       })
     : await insertArtwork(db, values);
 
-  const key = uploadKey(actor.userId, 'artwork', artwork.id);
-  const url = await storage.presignPut({
-    bucket: 'private',
-    key,
-    contentType: file.mime,
-    contentLength: file.bytes,
-    expiresInSeconds: UPLOAD_URL_TTL_SECONDS,
-  });
-
   return {
     artwork: toOwnArtwork(artwork, null),
-    upload: {
-      key,
-      url,
-      method: 'PUT',
-      headers: { 'Content-Type': file.mime },
-      expiresAt: new Date(now.getTime() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString(),
-    },
+    upload: await presignArtworkUpload(storage, actor.userId, artwork.id, file, now),
   };
 }
 
@@ -321,6 +307,53 @@ interface DeclaredFile {
 function declaredFile(artwork: Artwork): DeclaredFile | null {
   const declared = (artwork.digitization as { declared?: DeclaredFile } | null)?.declared;
   return declared ?? null;
+}
+
+/** A presigned PUT for the artwork's one-off upload key; type and size are signed. */
+async function presignArtworkUpload(
+  storage: Storage,
+  userId: string,
+  artworkId: string,
+  file: DeclaredFile,
+  now: Date,
+): Promise<ArtworkUpload> {
+  const key = uploadKey(userId, 'artwork', artworkId);
+  const url = await storage.presignPut({
+    bucket: 'private',
+    key,
+    contentType: file.mime,
+    contentLength: file.bytes,
+    expiresInSeconds: UPLOAD_URL_TTL_SECONDS,
+  });
+  return {
+    key,
+    url,
+    method: 'PUT',
+    headers: { 'Content-Type': file.mime },
+    expiresAt: new Date(now.getTime() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString(),
+  };
+}
+
+/**
+ * POST /artworks/:id/upload-url: a fresh PUT for a draft whose first URL ran out (the
+ * phone's queue resumes the next time the app opens). Same key, same declared file.
+ */
+export async function renewArtworkUpload(
+  db: Db,
+  storage: Storage,
+  actor: Actor,
+  id: string,
+  now = new Date(),
+): Promise<ArtworkUpload> {
+  const artwork = await findOwned(db, actor, id);
+  assertCan(actor, 'artwork.update', resourceOf(artwork));
+  const declared = declaredFile(artwork);
+  if (artwork.status !== 'uploading' || !declared) {
+    throw new AppError('CONFLICT', 'This artwork is not waiting for an upload', {
+      status: artwork.status,
+    });
+  }
+  return presignArtworkUpload(storage, actor.userId, artwork.id, declared, now);
 }
 
 /**

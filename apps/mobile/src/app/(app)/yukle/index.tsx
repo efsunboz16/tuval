@@ -1,0 +1,142 @@
+import Feather from '@expo/vector-icons/Feather';
+import { launchImageLibraryAsync } from 'expo-image-picker';
+import { router } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { FormMessage } from '@/components/form';
+import { Screen } from '@/components/screen';
+import { UploadRow } from '@/components/upload/upload-row';
+import { useUploadFlow } from '@/features/upload/flow';
+import { useUploadQueue } from '@/features/upload/queue';
+import { normalizePhoto } from '@/features/upload/render';
+import { t } from '@/i18n';
+import { useSession } from '@/lib/session';
+import { colors, lines, radius, spacing, type } from '@/theme';
+
+function SourceOption({
+  icon,
+  label,
+  hint,
+  onPress,
+  disabled,
+}: {
+  icon: ComponentProps<typeof Feather>['name'];
+  label: string;
+  hint: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+    >
+      <Feather name={icon} size={24} color={colors.payne} />
+      <View style={styles.optionText}>
+        <Text style={styles.optionLabel}>{label}</Text>
+        <Text style={styles.optionHint}>{hint}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Where the photo comes from: camera, gallery, or the web's QR code (ROADMAP 8.5). */
+export default function UploadSourceScreen() {
+  const { user } = useSession();
+  const flow = useUploadFlow();
+  const queue = useUploadQueue(user?.id ?? null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function pickFromGallery() {
+    setFailed(false);
+    const result = await launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    if (result.canceled || !result.assets[0]) return;
+    setBusy(true);
+    try {
+      flow.setSource(await normalizePhoto(result.assets[0].uri));
+      router.push('/yukle/duzenle');
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen underHeader>
+      <Text style={styles.lead}>{t('upload.source.lead')}</Text>
+      {failed ? <FormMessage tone="error">{t('upload.source.pickFailed')}</FormMessage> : null}
+
+      <View style={styles.options}>
+        <SourceOption
+          icon="camera"
+          label={t('upload.source.camera')}
+          hint={t('upload.source.cameraHint')}
+          disabled={busy}
+          onPress={() => router.push('/yukle/kamera')}
+        />
+        <SourceOption
+          icon="image"
+          label={t('upload.source.gallery')}
+          hint={t('upload.source.galleryHint')}
+          disabled={busy}
+          onPress={() => void pickFromGallery()}
+        />
+        <SourceOption
+          icon="monitor"
+          label={t('upload.source.web')}
+          hint={t('upload.source.webHint')}
+          disabled={busy}
+          onPress={() => Alert.alert(t('upload.source.web'), t('upload.source.webSoon'))}
+        />
+      </View>
+
+      {busy ? (
+        <View style={styles.busy} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.payne} />
+          <Text style={styles.optionHint}>{t('upload.source.preparing')}</Text>
+        </View>
+      ) : null}
+
+      {queue.items.length > 0 ? (
+        <View>
+          <Text style={styles.heading} accessibilityRole="header">
+            {t('upload.source.pending')}
+          </Text>
+          {queue.items.map((item) => (
+            <UploadRow key={item.id} item={item} sent={queue.progress.get(item.id)} />
+          ))}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  lead: { ...type('body'), color: colors.payne },
+  options: { gap: spacing[2] },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    minHeight: 72,
+    padding: spacing[3],
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: lines.cetvel,
+    backgroundColor: colors.titanyum,
+  },
+  pressed: { opacity: 0.7 },
+  optionText: { flex: 1, gap: spacing[0] },
+  optionLabel: { ...type('label'), fontSize: 16, color: colors.payne },
+  optionHint: { ...type('small'), color: colors.grafit },
+  busy: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  heading: { ...type('h3'), color: colors.payne },
+});

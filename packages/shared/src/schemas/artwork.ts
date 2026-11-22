@@ -242,6 +242,7 @@ export const artworkUploadSchema = z.object({
   headers: z.record(z.string(), z.string()),
   expiresAt: z.iso.datetime(),
 });
+export type ArtworkUpload = z.infer<typeof artworkUploadSchema>;
 
 /** Response of POST /artworks/drafts. */
 export const artworkDraftTicketSchema = z.object({

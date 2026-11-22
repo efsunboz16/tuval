@@ -1,6 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { BRAND } from '../../packages/shared/src/brand.ts';
+import tr from './src/i18n/tr.json';
 
 // The app's config (ROADMAP 8.1, ARCHITECTURE.md §9). Name and scheme come from the shared
 // brand; colours from the design tokens. Icon and splash are placeholders until the
@@ -79,6 +80,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/adaptive-icon.png',
       backgroundColor: PAYNE,
     },
+    // The camera takes photos only; a library manifest would otherwise ask for the mic.
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },
   ios: {
     bundleIdentifier: ANDROID_PACKAGE,
@@ -108,6 +111,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-system-ui',
     'expo-secure-store',
     'expo-web-browser',
+    // Permission prompts in the app's words (tr.json); no microphone: photos only.
+    [
+      'expo-camera',
+      {
+        cameraPermission: tr.permissions.camera.replace('{app}', BRAND.name),
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: tr.permissions.photos.replace('{app}', BRAND.name),
+        // Not `cameraPermission: false`: the plugin then strips CAMERA from the manifest,
+        // expo-camera's included. The picker only opens the gallery, so it never asks.
+        microphonePermission: false,
+      },
+    ],
     ...(GOOGLE_IOS_URL_SCHEME
       ? [
           [
