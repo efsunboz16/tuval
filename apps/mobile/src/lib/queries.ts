@@ -1,8 +1,9 @@
-import type { ArtworkSummary, GallerySort, Medium } from '@tuval/shared';
+import type { ArtworkSummary, GallerySort, Medium, OwnArtwork } from '@tuval/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { ClientResponse } from 'hono/client';
 
 import { api } from './api';
+import { queryClient } from './query';
 
 // One hook per reading screen (ROADMAP 8.3). Keys name the data, so screens that show the
 // same thing share one cached answer. A 404 resolves to null: "not found" is an answer
@@ -131,6 +132,60 @@ export function useProfileArtworks(username: string | undefined) {
       } while (cursor && artworks.length < PORTFOLIO_MAX_ARTWORKS);
       return artworks.slice(0, PORTFOLIO_MAX_ARTWORKS);
     },
+  });
+}
+
+/** The most of one's own works the manage list loads (pages of 48). */
+const OWN_ARTWORKS_MAX = 500;
+
+/**
+ * My works in portfolio order, every visibility and state (ROADMAP 8.6). Not kept on the
+ * device: private works come with image addresses that expire in 15 minutes.
+ */
+export function useOwnArtworks() {
+  return useQuery({
+    queryKey: ['own-artworks'],
+    meta: { persist: false },
+    queryFn: async () => {
+      const artworks: OwnArtwork[] = [];
+      let cursor: string | null = null;
+      do {
+        const res = await api.me.artworks.$get({
+          query: { limit: String(PORTFOLIO_PAGE), ...(cursor ? { cursor } : {}) },
+        });
+        const page = await read(res, 'GET /me/artworks');
+        artworks.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor && artworks.length < OWN_ARTWORKS_MAX);
+      return artworks;
+    },
+  });
+}
+
+/** One of my works, in any state; null when it is gone. */
+export function useOwnArtwork(id: string) {
+  return useQuery({
+    queryKey: ['own-artwork', id],
+    meta: { persist: false },
+    staleTime: 0,
+    queryFn: async () =>
+      readOrNull(await api.me.artworks[':id'].$get({ param: { id } }), 'GET /me/artworks/:id'),
+  });
+}
+
+/** After a change to my works or page: every screen that shows them reads again. */
+export function refreshOwnWork(): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) =>
+      [
+        'own-artworks',
+        'own-artwork',
+        'profile',
+        'profile-artworks',
+        'artwork',
+        'home',
+        'gallery',
+      ].includes(String(query.queryKey[0])),
   });
 }
 

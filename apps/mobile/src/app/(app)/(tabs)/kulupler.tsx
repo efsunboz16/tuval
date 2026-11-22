@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import type { ClubSummary } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { Link, useRouter } from 'expo-router';
@@ -8,11 +9,11 @@ import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/state
 import { t } from '@/i18n';
 import { useClubs } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, lines, spacing, type } from '@/theme';
+import { colors, lines, radius, spacing, type } from '@/theme';
 
 /** Kulüpler: your clubs first (from /me), then the directory. The club page comes in 8.7. */
 export default function ClubsScreen() {
-  const { me, reload } = useSession();
+  const { me, refreshMe } = useSession();
   const clubs = useClubs();
   const items = clubs.data?.pages.flatMap((page) => page.items) ?? [];
   const mine = me?.clubs ?? [];
@@ -32,7 +33,7 @@ export default function ClubsScreen() {
           <RefreshControl
             refreshing={clubs.isRefetching && !clubs.isFetchingNextPage}
             onRefresh={() => {
-              reload();
+              void refreshMe();
               void clubs.refetch();
             }}
           />
@@ -61,6 +62,16 @@ export default function ClubsScreen() {
             ) : (
               <Text style={styles.body}>{t('clubs.noneMine')}</Text>
             )}
+            <Link href="/kod-okut" asChild>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint={t('clubs.scan.buttonHint')}
+                style={({ pressed }) => [styles.scan, pressed && styles.pressed]}
+              >
+                <Feather name="camera" size={18} color={colors.payne} />
+                <Text style={styles.scanText}>{t('clubs.scan.button')}</Text>
+              </Pressable>
+            </Link>
             <Text style={[styles.heading, styles.directory]} accessibilityRole="header">
               {t('clubs.directory')}
             </Text>
@@ -116,6 +127,20 @@ function ClubRow({ club }: { club: ClubSummary }) {
 }
 
 const styles = StyleSheet.create({
+  scan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing[1],
+    minHeight: 44,
+    paddingHorizontal: spacing[3],
+    marginTop: spacing[2],
+    borderWidth: 1,
+    borderColor: colors.payne,
+    borderRadius: radius.control,
+  },
+  scanText: { ...type('label'), color: colors.payne },
+  pressed: { opacity: 0.7 },
   page: { flex: 1, backgroundColor: colors.titanyum },
   content: { padding: spacing[3] },
   header: { gap: spacing[1] },

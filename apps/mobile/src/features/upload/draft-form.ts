@@ -3,6 +3,7 @@
 import {
   artworkDraftSchema,
   type ArtworkVisibility,
+  type OwnArtwork,
   type Medium,
   type Surface,
 } from '@tuval/shared';
@@ -47,6 +48,23 @@ export const EMPTY_DRAFT: DraftValues = {
   visibility: 'profile',
   publicConsent: false,
 };
+
+/** An existing work's label, for the edit form (ROADMAP 8.6). */
+export function draftValuesOf(artwork: OwnArtwork): DraftValues {
+  const text = (value: number | null) => (value === null ? '' : String(value).replace('.', ','));
+  return {
+    title: artwork.title,
+    year: text(artwork.year),
+    medium: artwork.medium,
+    surface: artwork.surface,
+    heightCm: text(artwork.heightCm),
+    widthCm: text(artwork.widthCm),
+    tags: artwork.tags.join(', '),
+    visibility: artwork.visibility,
+    // Already in the public gallery: consent is on record (publicConsentAt).
+    publicConsent: artwork.visibility === 'public',
+  };
+}
 
 /** "" is an empty field; anything that is not a number stays NaN so the schema rejects it. */
 function numberOf(value: string): number | null {

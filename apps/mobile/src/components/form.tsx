@@ -22,7 +22,11 @@ export function TextField({ label, hint, error, ref, ...props }: TextFieldProps)
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
         placeholderTextColor={colors.grafit}
-        style={[styles.input, error ? styles.inputError : null]}
+        style={[
+          styles.input,
+          props.multiline ? styles.inputMultiline : null,
+          error ? styles.inputError : null,
+        ]}
         {...props}
       />
       {error ? (
@@ -106,6 +110,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.titanyum,
     color: colors.payne,
   },
+  inputMultiline: { minHeight: 120, paddingVertical: spacing[2], textAlignVertical: 'top' },
   inputError: { borderColor: colors.alizarin, borderWidth: 2 },
   hint: { ...type('small'), color: colors.grafit },
   error: { ...type('small'), color: colors.alizarin },

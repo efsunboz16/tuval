@@ -20,6 +20,7 @@ import { t } from '@/i18n';
 import { altText, artistName } from '@/lib/artwork-text';
 import { portfolioHref } from '@/lib/navigation';
 import { useArtwork } from '@/lib/queries';
+import { useSession } from '@/lib/session';
 import { colors, lines, spacing, type, walls } from '@/theme';
 
 const GUTTER = spacing[3];
@@ -68,6 +69,8 @@ export default function ArtworkScreen() {
 function Detail({ artwork }: { artwork: ArtworkDetail }) {
   const { width, height } = useWindowDimensions();
   const [zoomed, setZoomed] = useState(false);
+  const { me } = useSession();
+  const own = me?.profile.username === artwork.artist.username;
   const alt = altText(artwork);
   const tint = artwork.wallTint ?? walls.gesso.background;
   const inner = width - GUTTER * 2;
@@ -95,6 +98,11 @@ function Detail({ artwork }: { artwork: ArtworkDetail }) {
       <View style={styles.pad}>
         {artwork.featured ? <Text style={styles.badge}>{t('artwork.featured')}</Text> : null}
         <WallLabel artwork={artwork} theme={walls.gesso} />
+        {own ? (
+          <Link href={{ pathname: '/duzenle/eser/[id]', params: { id: artwork.id } }} asChild>
+            <Button variant="outline">{t('manage.editArtwork')}</Button>
+          </Link>
+        ) : null}
         <Link href={portfolioHref(artwork.artist.username)} asChild>
           <Button variant="link">
             {t('artwork.artistPortfolio', { name: artistName(artwork) })}

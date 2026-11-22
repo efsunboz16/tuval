@@ -25,8 +25,16 @@ interface SessionValue {
   user: { id: string; name: string } | null;
   /** GET /me for that user; null while offline. */
   me: Me | null;
-  /** Asks GET /me again (after a failure, or once the welcome step is done). */
+  /**
+   * Asks GET /me again from scratch (after a failure, or once the welcome step is done).
+   * The status is 'loading' meanwhile, so the screens start over.
+   */
   reload: () => void;
+  /**
+   * Reads GET /me again in the background after a change (profile, wall, memberships):
+   * the current answer stays until the new one arrives, and a failure keeps it.
+   */
+  refreshMe: () => Promise<void>;
   /** Takes a fresh /me from a response that already carries it (POST /me/onboarding). */
   acceptMe: (me: Me) => void;
   signOut: () => Promise<void>;
@@ -100,6 +108,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   }, []);
 
+  const refreshMe = useCallback(async () => {
+    try {
+      const res = await api.me.$get();
+      if (res.ok) acceptMe(await res.json());
+    } catch {
+      // Offline: the screens keep what they have; the next start reads it again.
+    }
+  }, [acceptMe]);
+
   const current = userId !== null && me?.userId === userId ? me.value : null;
   const status: SessionStatus =
     remembered === undefined
@@ -117,10 +134,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user: user ? { id: user.id, name: user.name } : null,
       me: current === null || current === 'failed' ? null : current,
       reload,
+      refreshMe,
       acceptMe,
       signOut,
     }),
-    [status, user, current, reload, acceptMe, signOut],
+    [status, user, current, reload, refreshMe, acceptMe, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -20,7 +20,7 @@ function CloseButton({ color }: { color: string }) {
 }
 
 /** A link straight to a later step (connecting from a QR code) still has the source below. */
-export const unstable_settings = { initialRouteName: 'index' };
+export const unstable_settings = { anchor: 'index' };
 
 /**
  * The upload flow (ARCHITECTURE.md §9): source → camera → corners → details → send.

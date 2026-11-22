@@ -32,6 +32,10 @@ export default function AppLayout() {
           options={{ headerShown: false, presentation: 'fullScreenModal' }}
         />
         <Stack.Screen name="katil/[token]" options={{ title: t('invite.title') }} />
+        <Stack.Screen
+          name="kod-okut"
+          options={{ headerShown: false, presentation: 'fullScreenModal' }}
+        />
       </Stack>
     </>
   );

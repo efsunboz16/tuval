@@ -11,7 +11,16 @@ import { colors, spacing, walls } from '@/theme';
 import { PortfolioView } from './portfolio-view';
 
 /** A portfolio page with loading, error and offline states; shared by /u/:username and Profil. */
-export function PortfolioScreen({ username, footer }: { username: string; footer?: ReactNode }) {
+export function PortfolioScreen({
+  username,
+  header,
+  footer,
+}: {
+  username: string;
+  /** Above the page (the owner's edit buttons on the Profil tab). */
+  header?: ReactNode;
+  footer?: ReactNode;
+}) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const profile = useProfile(username);
@@ -68,6 +77,7 @@ export function PortfolioScreen({ username, footer }: { username: string; footer
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
+      {header}
       {body}
     </ScrollView>
   );

@@ -1,15 +1,46 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { router, type Href } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { PortfolioScreen } from '@/components/portfolio/portfolio-screen';
-import { t } from '@/i18n';
+import { t, type MessageKey } from '@/i18n';
 import { useSession } from '@/lib/session';
-import { spacing, walls } from '@/theme';
+import { radius, spacing, type, walls, type WallTheme } from '@/theme';
 
-/** Profil: your own portfolio as visitors see it, and sign-out. Editing comes in 8.6. */
+const ACTIONS: { icon: ComponentProps<typeof Feather>['name']; label: MessageKey; href: Href }[] = [
+  { icon: 'user', label: 'manage.entry.profile', href: '/duzenle/profil' },
+  { icon: 'list', label: 'manage.entry.artworks', href: '/duzenle/eserler' },
+  { icon: 'layout', label: 'manage.entry.wall', href: '/duzenle/duvar' },
+];
+
+/** The owner's way into editing (ROADMAP 8.6), above the page as visitors see it. */
+function EditBar({ theme }: { theme: WallTheme }) {
+  return (
+    <View style={styles.bar}>
+      {ACTIONS.map((action) => (
+        <Pressable
+          key={action.label}
+          accessibilityRole="button"
+          onPress={() => router.push(action.href)}
+          style={({ pressed }) => [
+            styles.action,
+            { borderColor: theme.text },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Feather name={action.icon} size={16} color={theme.text} />
+          <Text style={[styles.actionText, { color: theme.text }]}>{t(action.label)}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Profil: your own portfolio as visitors see it, the ways into editing it, and sign-out. */
 export default function OwnProfileScreen() {
   const { me, signOut } = useSession();
   const [leaving, setLeaving] = useState(false);
@@ -38,7 +69,11 @@ export default function OwnProfileScreen() {
       edges={['top']}
     >
       {me ? (
-        <PortfolioScreen username={me.profile.username} footer={footer} />
+        <PortfolioScreen
+          username={me.profile.username}
+          header={<EditBar theme={walls[me.portfolio.wall]} />}
+          footer={footer}
+        />
       ) : (
         <View style={styles.footer}>{footer}</View>
       )}
@@ -49,4 +84,22 @@ export default function OwnProfileScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   footer: { gap: spacing[2] },
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
+    paddingHorizontal: spacing[3],
+    paddingTop: spacing[3],
+  },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+    minHeight: 44,
+    paddingHorizontal: spacing[3],
+    borderWidth: 1,
+    borderRadius: radius.control,
+  },
+  actionText: { ...type('label') },
+  pressed: { opacity: 0.7 },
 });

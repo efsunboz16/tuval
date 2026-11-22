@@ -375,12 +375,159 @@
       "admin": "Yönetici",
       "editor": "Editör",
       "member": "Üye"
+    },
+    "scan": {
+      "button": "QR ile katıl",
+      "buttonHint": "Kulübün davet QR kodunu kamerayla okut.",
+      "title": "Davet kodunu okut",
+      "lead": "Kulüp yöneticisinin gösterdiği davet QR kodunu çerçeveye al.",
+      "notOurs": "Bu bir Tuval kodu değil. Kulübün davet QR kodunu okut."
     }
   },
   "profile": {
     "signOut": "Çıkış yap",
     "signingOut": "Çıkış yapılıyor…",
     "draftNote": "Portfolyon henüz herkese açık değil."
+  },
+  "manage": {
+    "entry": {
+      "profile": "Profili düzenle",
+      "artworks": "Eserlerim",
+      "wall": "Duvar ve asma"
+    },
+    "profile": {
+      "title": "Profili düzenle",
+      "avatar": "Profil fotoğrafı",
+      "avatarChange": "Fotoğrafı değiştir",
+      "avatarAdd": "Fotoğraf ekle",
+      "avatarUploading": "Fotoğraf yükleniyor…",
+      "avatarSaved": "Profil fotoğrafın güncellendi.",
+      "avatarFailed": "Fotoğraf yüklenemedi. Başka bir fotoğraf seç ya da yeniden dene.",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "titleField": "Unvan",
+      "titleHint": "Örneğin: Resim öğrencisi, İllüstratör.",
+      "bio": "Hakkında",
+      "bioHint": "Kendini ve işini birkaç cümleyle anlat. {count}/{max}",
+      "city": "Şehir",
+      "school": "Okul",
+      "minorNote": "18 yaşından küçük olduğunu belirttiğin için şehir, okul ve bağlantıların sayfanda gösterilmez.",
+      "links": {
+        "legend": "Bağlantılar",
+        "hint": "Web siten ya da sosyal medya hesapların; en fazla {max} bağlantı, https:// ile.",
+        "label": "Bağlantı {number} adı",
+        "url": "Bağlantı {number} adresi",
+        "remove": "Bağlantı {number}: kaldır",
+        "add": "Bağlantı ekle"
+      },
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Profilin kaydedildi.",
+      "errors": {
+        "firstName": "Adını yaz; en fazla 60 karakter.",
+        "lastName": "Soyad en fazla 60 karakter olabilir.",
+        "title": "Unvan en fazla 80 karakter olabilir.",
+        "bio": "Hakkında yazısı en fazla 600 karakter olabilir.",
+        "city": "Şehir en fazla 80 karakter olabilir.",
+        "school": "Okul adı en fazla 120 karakter olabilir.",
+        "linkLabel": "Bağlantıya 1 ile 40 karakter arasında bir ad ver.",
+        "linkUrl": "Adres https:// ile başlamalı: https://ornek.com",
+        "invalid": "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzelt.",
+        "tooMany": "Kısa sürede çok fazla değişiklik yapıldı. Bir dakika bekleyip yeniden dene.",
+        "generic": "Profil kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "artworks": {
+      "title": "Eserlerim",
+      "intro": "Eserlerin portfolyonda bu sırayla asılır. Sırasını değiştirmek için tutamacı basılı tutup sürükle; düzenlemek için esere dokun.",
+      "empty": "Henüz eser yok. İlk eserini ekle.",
+      "add": "Eser ekle",
+      "handle": "{title}: sırasını değiştir",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "edit": "{title} eserini düzenle",
+      "moved": "“{title}” taşındı.",
+      "moveFailed": "Sıra kaydedilemedi; eser eski yerine döndü. Bağlantını kontrol edip yeniden dene.",
+      "status": {
+        "processing": "İşleniyor",
+        "failed": "İşlenemedi",
+        "draft": "Taslak",
+        "uploading": "Yükleniyor",
+        "ready": "Hazır"
+      },
+      "visibility": {
+        "private": "Yalnızca ben",
+        "profile": "Portfolyomda",
+        "public": "Herkese açık"
+      }
+    },
+    "artwork": {
+      "title": "Eseri düzenle",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "delete": "Eseri sil",
+      "deleteTitle": "“{title}” silinsin mi?",
+      "deleteBody": "Eser portfolyondan ve galeriden hemen kalkar, dosyaları silinir. Bu geri alınamaz.",
+      "deleteCancel": "Vazgeç",
+      "deleteConfirm": "Eseri sil",
+      "errors": {
+        "notFound": "Bu eser artık yok.",
+        "inCompetition": "Bu eser bir yarışmaya katılıyor. Silmeden önce yarışma sayfasından katılımını geri çek.",
+        "publicConsent": "Herkese açık galeride göstermek için izin kutusunu işaretle.",
+        "tooMany": "Kısa sürede çok fazla değişiklik yapıldı. Bir dakika bekleyip yeniden dene.",
+        "generic": "Değişiklikler kaydedilemedi. Bağlantını kontrol edip yeniden dene.",
+        "deleteFailed": "Eser silinemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "wall": {
+      "title": "Duvar ve asma",
+      "intro": "Sayfanın duvarını ve eserlerin nasıl asılacağını seç. Kaydedince sayfan hemen güncellenir.",
+      "hanging": {
+        "legend": "Asma düzeni",
+        "hint": "Eserler bölümündeki eserler bu düzende asılır.",
+        "options": {
+          "salon": {
+            "label": "Salon",
+            "hint": "Farklı boyutlarda, duvarı dolduran sıkı bir düzen."
+          },
+          "line": {
+            "label": "Göz hizası",
+            "hint": "Tek sıra, ortak bir çizgide; yatay kaydırılır."
+          },
+          "grid": {
+            "label": "Izgara",
+            "hint": "Eşit hücreler, katalog gibi sakin bir düzen."
+          }
+        }
+      },
+      "label": {
+        "legend": "Künye",
+        "hint": "Eserlerin yanında ne kadar bilgi görüneceği.",
+        "options": {
+          "kunye": {
+            "label": "Tam künye",
+            "hint": "Ad, yıl, teknik ve ölçü."
+          },
+          "fis": {
+            "label": "Envanter fişi",
+            "hint": "Bilgiler çizgili bir kartta."
+          },
+          "minimal": {
+            "label": "Sade",
+            "hint": "Yalnızca eser adı ve yılı."
+          },
+          "none": {
+            "label": "Künyesiz",
+            "hint": "Yalnızca eserler; bilgiler eserin sayfasında."
+          }
+        }
+      },
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Sayfan güncellendi.",
+      "failed": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+    },
+    "editArtwork": "Düzenle"
   },
   "portfolio": {
     "artworks": "Eserler",

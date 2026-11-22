@@ -67,7 +67,7 @@ function ClubCard({ invite }: { invite: InvitePreview }) {
  */
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
-  const { reload } = useSession();
+  const { refreshMe } = useSession();
   const invite = useInvite(token);
   const [joining, setJoining] = useState(false);
   const [joined, setJoined] = useState<Joined | null>(null);
@@ -83,7 +83,7 @@ export default function InviteScreen() {
         const body = (await res.json()) as Joined;
         setJoined(body);
         // Memberships show in /me and on the club screens.
-        reload();
+        void refreshMe();
         void queryClient.invalidateQueries();
       } else {
         setFailure(failureOf(status, await errorCodeOf(res)));
