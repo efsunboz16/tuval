@@ -1,0 +1,230 @@
+import type { ClubDetail, CompetitionSummary } from '@tuval/shared';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { SalonColumns } from '@/components/art/hangings';
+import { Button } from '@/components/button';
+import { PostRow } from '@/components/post/post-row';
+import { EmptyState, LoadError, Skeleton } from '@/components/states';
+import { t } from '@/i18n';
+import { formatDay } from '@/lib/dates';
+import { artworkHref } from '@/lib/navigation';
+import { useClubArtworks, useClubCompetitions, useClubMembers, useClubPosts } from '@/lib/queries';
+import { colors, lines, spacing, type, walls } from '@/theme';
+
+// The club page's four tabs (ROADMAP 8.7), each read a page at a time with "Daha fazla".
+
+const GUTTER = spacing[3];
+
+interface Paged {
+  isError: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+  refetch: () => Promise<unknown>;
+}
+
+/** Loading, failure, the list, and "Daha fazla" while there is more. */
+function PagedList({
+  query,
+  loaded,
+  empty,
+  children,
+}: {
+  query: Paged;
+  loaded: boolean;
+  empty: string | null;
+  children: React.ReactNode;
+}) {
+  if (!loaded) {
+    return query.isError ? (
+      <LoadError onRetry={() => void query.refetch()} />
+    ) : (
+      <Skeleton rows={2} />
+    );
+  }
+  return (
+    <View style={styles.list}>
+      {empty ? <EmptyState>{empty}</EmptyState> : children}
+      {query.hasNextPage ? (
+        <Button
+          variant="outline"
+          disabled={query.isFetchingNextPage}
+          onPress={() => void query.fetchNextPage()}
+        >
+          {t('clubs.page.more')}
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+export function ClubPosts({ slug }: { slug: string }) {
+  const posts = useClubPosts(slug);
+  const items = posts.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <PagedList
+      query={posts}
+      loaded={Boolean(posts.data)}
+      empty={items.length === 0 ? t('clubs.page.postsEmpty') : null}
+    >
+      {items.map((post) => (
+        <PostRow key={post.id} post={post} />
+      ))}
+    </PagedList>
+  );
+}
+
+export function ClubGallery({ club }: { club: ClubDetail }) {
+  const { width } = useWindowDimensions();
+  const gallery = useClubArtworks(club.slug);
+  const artworks =
+    gallery.data?.pages.flatMap((page) => page.items.map((item) => item.artwork)) ?? [];
+  const member = club.viewer.role !== null && club.status !== 'suspended';
+  return (
+    <View style={styles.list}>
+      {member ? (
+        <View style={styles.list}>
+          <Text style={styles.body}>{t('clubs.gallery.intro')}</Text>
+          <Button
+            variant="outline"
+            onPress={() =>
+              router.push({ pathname: '/kulupler/galeri/[slug]', params: { slug: club.slug } })
+            }
+          >
+            {t('clubs.gallery.add')}
+          </Button>
+        </View>
+      ) : null}
+      <PagedList
+        query={gallery}
+        loaded={Boolean(gallery.data)}
+        empty={
+          artworks.length === 0
+            ? t(member ? 'clubs.gallery.emptyMember' : 'clubs.gallery.empty')
+            : null
+        }
+      >
+        <SalonColumns
+          artworks={artworks}
+          width={width - GUTTER * 2}
+          theme={walls.gesso}
+          label="minimal"
+          onOpen={(artwork) => router.push(artworkHref(artwork))}
+        />
+      </PagedList>
+    </View>
+  );
+}
+
+/** A competition in a list: cover, phase, title, deadline. */
+export function CompetitionRow({ competition }: { competition: CompetitionSummary }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() =>
+        router.push({ pathname: '/yarismalar/[slug]', params: { slug: competition.slug } })
+      }
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.kind}>{t(`competitions.phase.${competition.phase}`)}</Text>
+        <Text style={styles.title}>{competition.title}</Text>
+        {competition.submissionDeadline ? (
+          <Text style={styles.meta}>
+            {t('competitions.page.deadline')}: {formatDay(competition.submissionDeadline)}
+          </Text>
+        ) : null}
+      </View>
+      {competition.coverUrl ? (
+        <Image
+          source={{ uri: competition.coverUrl }}
+          contentFit="cover"
+          cachePolicy="disk"
+          accessibilityIgnoresInvertColors
+          style={styles.thumb}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function ClubCompetitions({ slug }: { slug: string }) {
+  const competitions = useClubCompetitions(slug);
+  const items = competitions.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <PagedList
+      query={competitions}
+      loaded={Boolean(competitions.data)}
+      empty={items.length === 0 ? t('clubs.page.competitionsEmpty') : null}
+    >
+      {items.map((competition) => (
+        <CompetitionRow key={competition.id} competition={competition} />
+      ))}
+    </PagedList>
+  );
+}
+
+export function ClubMembers({ club }: { club: ClubDetail }) {
+  const member = club.viewer.role !== null;
+  const members = useClubMembers(club.slug, member);
+  if (!member) return <EmptyState>{t('clubs.page.membersHidden')}</EmptyState>;
+  const items = members.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <PagedList query={members} loaded={Boolean(members.data)} empty={null}>
+      {items.map((person) => (
+        <Pressable
+          key={person.userId}
+          accessibilityRole="link"
+          onPress={() =>
+            router.push({ pathname: '/u/[username]', params: { username: person.username } })
+          }
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          {person.avatarUrl ? (
+            <Image
+              source={{ uri: person.avatarUrl }}
+              contentFit="cover"
+              cachePolicy="disk"
+              accessibilityIgnoresInvertColors
+              style={styles.avatar}
+            />
+          ) : (
+            <View style={[styles.avatar, styles.avatarBlank]} />
+          )}
+          <View style={styles.rowText}>
+            <Text style={styles.title}>
+              {person.firstName} {person.lastName}
+            </Text>
+            <Text style={styles.meta}>
+              {[t(`clubs.roles.${person.role}`), person.title].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
+    </PagedList>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: spacing[2] },
+  body: { ...type('body'), color: colors.payne },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    minHeight: 56,
+    paddingVertical: spacing[2],
+    borderTopWidth: 1,
+    borderColor: lines.cetvel,
+  },
+  pressed: { opacity: 0.7 },
+  rowText: { flex: 1, gap: 2 },
+  kind: { ...type('meta'), color: colors.grafit },
+  title: { ...type('title'), fontSize: 18, color: colors.payne },
+  meta: { ...type('small'), color: colors.grafit },
+  thumb: { width: 72, height: 72 },
+  avatar: { width: 44, height: 44, borderRadius: 22 },
+  avatarBlank: { backgroundColor: colors.gesso },
+});

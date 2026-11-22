@@ -363,7 +363,6 @@
     "verified": "Onaylı kulüp",
     "empty": "Henüz kulüp yok.",
     "noneMine": "Henüz bir kulübe üye değilsin. Kulüpler davet bağlantısıyla katılır.",
-    "soon": "Kulüp sayfası, paylaşımlar ve katılma bir sonraki adımlarda uygulamaya gelecek.",
     "schoolType": {
       "ortaokul": "Ortaokul",
       "lise": "Lise",
@@ -382,6 +381,80 @@
       "title": "Davet kodunu okut",
       "lead": "Kulüp yöneticisinin gösterdiği davet QR kodunu çerçeveye al.",
       "notOurs": "Bu bir Tuval kodu değil. Kulübün davet QR kodunu okut."
+    },
+    "page": {
+      "status": {
+        "pending": "Onay bekliyor",
+        "suspended": "Askıda",
+        "private": "Gizli kulüp"
+      },
+      "pendingNotice": "Bu kulüp platform onayı bekliyor. Onaylanana kadar dizinde görünmez; kulübü yine de yönetebilirsin.",
+      "suspendedNotice": "Bu kulüp platform tarafından askıya alındı. Askı sürerken yeni bir şey paylaşılamaz.",
+      "joinPolicy": {
+        "invite_only": "Yalnızca davetle katılınır",
+        "request": "Katılma isteğiyle katılınır",
+        "open": "Herkes katılabilir"
+      },
+      "yourRole": "Bu kulüpte: {role}",
+      "manage": "Kulübü yönet",
+      "about": "Hakkında",
+      "school": "Okul",
+      "city": "Şehir",
+      "founded": "Kuruluş",
+      "tabs": {
+        "paylasimlar": "Paylaşımlar",
+        "galeri": "Galeri",
+        "yarismalar": "Yarışmalar",
+        "uyeler": "Üyeler"
+      },
+      "postsEmpty": "Bu kulüp henüz bir şey paylaşmadı.",
+      "membersHidden": "Üye listesini yalnızca kulübün üyeleri görür.",
+      "competitionsEmpty": "Kulübün henüz yayınlanmış yarışması yok.",
+      "more": "Daha fazla göster",
+      "notFound": "Bu kulüp bulunamadı ya da görme iznin yok.",
+      "inviteOnlyHint": "Bu kulübe yöneticinin paylaştığı davet bağlantısı ya da QR koduyla katılırsın."
+    },
+    "join": {
+      "join": "Kulübe katıl",
+      "joining": "Katılıyorsun…",
+      "joined": "Kulübe katıldın.",
+      "ask": "Katılma isteği gönder",
+      "message": "Yöneticilere notun (isteğe bağlı)",
+      "messageHint": "Kendini kısaca tanıt; en çok {max} karakter.",
+      "send": "İsteği gönder",
+      "sending": "Gönderiliyor…",
+      "sent": "İsteğin yöneticilere gönderildi.",
+      "pending": "İsteğin onay bekliyor.",
+      "withdraw": "İsteği geri çek",
+      "withdrawing": "Geri çekiliyor…",
+      "leave": "Kulüpten ayrıl",
+      "leaving": "Ayrılıyorsun…",
+      "leaveTitle": "Kulüpten ayrılıyor musun?",
+      "leaveConfirm": "Kulüpten ayrılınca üyelere özel paylaşımları göremezsin. Yeniden katılmak için davet ya da onay gerekebilir.",
+      "cancel": "Vazgeç",
+      "errors": {
+        "banned": "Bu kulübe katılamazsın.",
+        "pending": "Bu kulübe zaten katılma isteği gönderdin.",
+        "tooMany": "Çok sık denedin. Biraz sonra yeniden dene.",
+        "generic": "İşlem tamamlanamadı. Yeniden dene."
+      }
+    },
+    "gallery": {
+      "intro": "Kendi eserlerini kulübün galerisine ekleyebilirsin. Gizlediğin eser galeriden de düşer.",
+      "add": "Eserlerini ekle",
+      "pickerTitle": "Galeriye eser ekle",
+      "pickerHint": "Eklemek ya da çıkarmak için esere dokun. Yalnızca portfolyonda görünen, hazır eserlerin listelenir.",
+      "noCandidates": "Eklenebilecek eserin yok. Portfolyonda görünen bir eser yüklediğinde burada çıkar.",
+      "inGallery": "Galeride",
+      "notInGallery": "Galeride değil",
+      "putInName": "{title} eserini galeriye ekle",
+      "takeOutName": "{title} eserini galeriden çıkar",
+      "empty": "Kulübün galerisinde henüz eser yok.",
+      "emptyMember": "Galeride henüz eser yok. İlk eseri sen ekle.",
+      "errors": {
+        "tooMany": "Bu galeriye ekleyebileceğin eser sınırına ulaştın ya da çok hızlı denedin. Biraz sonra tekrar dene.",
+        "generic": "Bir şey ters gitti. Tekrar dene."
+      }
     }
   },
   "profile": {
@@ -601,5 +674,558 @@
   "permissions": {
     "camera": "{app}, eserlerini fotoğraflamak için kamerayı kullanır.",
     "photos": "{app}, eserlerinin fotoğraflarını galerinden seçebilmen için fotoğraflarına erişir."
+  },
+  "competitions": {
+    "phase": {
+      "draft": "Taslak",
+      "upcoming": "Yakında",
+      "open": "Başvuru açık",
+      "judging": "Jüride",
+      "results": "Sonuçlandı",
+      "cancelled": "İptal edildi"
+    },
+    "page": {
+      "title": "Yarışma",
+      "organizer": "Düzenleyen",
+      "deadline": "Son başvuru",
+      "startsAt": "Başvuruların açılışı",
+      "resultsAt": "Sonuç tarihi",
+      "remaining": "Kalan süre",
+      "remainingValue": "{days} gün {hours} saat {minutes} dakika",
+      "about": "Yarışma hakkında",
+      "rules": "Kurallar",
+      "prizes": "Ödül",
+      "who": "Kimler katılabilir",
+      "eligibility": {
+        "club_members": "Yalnızca kulüp üyeleri",
+        "all_users": "Tüm kullanıcılar"
+      },
+      "media": "Teknikler",
+      "anyMedium": "Her teknik",
+      "perUserLabel": "Kişi başı en çok eser",
+      "judges": "Jüri",
+      "entryCount": "{count} katılım",
+      "noEntries": "Henüz katılım yok",
+      "announcement": "Duyuruyu magazinde oku",
+      "resultsPost": "Sonuç yazısını oku",
+      "entries": "Katılımlar",
+      "entriesHidden": {
+        "after_deadline": "Katılımlar son başvuru tarihinden sonra görünür.",
+        "admins_only": "Katılımları yalnızca kulüp yöneticileri görür.",
+        "always": "Katılımlar başvurular açılınca görünür."
+      },
+      "entriesEmpty": "Henüz katılım yok.",
+      "winners": "Sonuçlar",
+      "yourEntries": "Katılımların",
+      "blocked": {
+        "sign_in": "Katılmak için giriş yap.",
+        "not_eligible": "Bu yarışmaya yalnızca kulüp üyeleri katılabilir.",
+        "judge": "Jüri üyeleri yarışmaya katılamaz.",
+        "admin": "Kulüp yöneticileri bu yarışmaya katılamaz.",
+        "limit": "Bu yarışmaya gönderebileceğin kadar eser gönderdin."
+      },
+      "upcomingNote": "Başvurular {date} tarihinde açılıyor.",
+      "closedNote": "Başvurular kapandı; jüri değerlendiriyor.",
+      "cancelledNote": "Bu yarışma iptal edildi.",
+      "disqualified": "Diskalifiye",
+      "notFound": "Bu yarışma bulunamadı."
+    },
+    "enter": {
+      "button": "Yarışmaya katıl",
+      "title": "Yarışmaya katıl",
+      "hint": "Kendi eserlerinden birini seç; istersen birkaç cümleyle anlat.",
+      "noCandidates": "Katılabilecek eserin yok. Yarışmanın kabul ettiği teknikte, gizli olmayan bir eser ekle.",
+      "pickName": "{title} eserini seç",
+      "entered": "Katıldı",
+      "statement": "Açıklama (isteğe bağlı)",
+      "statementHint": "Eserini birkaç cümleyle anlat. En çok {max} karakter.",
+      "submit": "Gönder",
+      "sending": "Gönderiliyor…",
+      "done": "Katılımın alındı.",
+      "errors": {
+        "pick": "Önce bir eser seç.",
+        "limit": "Bu yarışmaya gönderebileceğin kadar eser gönderdin.",
+        "closed": "Başvurular kapandı.",
+        "notEligible": "Bu eser bu yarışmaya katılamaz.",
+        "generic": "Katılım gönderilemedi. Tekrar dene."
+      }
+    },
+    "withdraw": {
+      "button": "Geri çek",
+      "name": "{title} katılımını geri çek",
+      "title": "Katılımı geri çekiyor musun?",
+      "body": "{title} yarışmadan çıkar. Başvurular açıkken yeniden gönderebilirsin.",
+      "confirm": "Geri çek",
+      "cancel": "Vazgeç",
+      "done": "Katılımın geri çekildi.",
+      "error": "Katılım geri çekilemedi. Tekrar dene."
+    }
+  },
+  "clubManage": {
+    "form": {
+      "name": "Kulübün adı",
+      "nameHint": "Kulübün adresi değişmez; yalnızca görünen ad değişir.",
+      "schoolName": "Okul ya da topluluk",
+      "schoolNameHint": "Kulübün bağlı olduğu okul. Bağımsız bir topluluksa öyle yaz.",
+      "schoolType": "Okul türü",
+      "city": "Şehir",
+      "description": "Açıklama",
+      "descriptionHint": "Kulüp ne yapar, ne zaman buluşur? En fazla {max} karakter.",
+      "visibility": {
+        "legend": "Kimler görebilir?",
+        "public": "Herkese açık",
+        "publicHint": "Kulüp dizinde ve aramada görünür, herkese açık paylaşımları magazine düşer.",
+        "private": "Gizli",
+        "privateHint": "Kulübü yalnızca üyeleri görür. Dizinde ve aramada yer almaz."
+      },
+      "joinPolicy": {
+        "legend": "Nasıl katılınır?",
+        "invite_only": "Yalnızca davetle",
+        "invite_onlyHint": "Yöneticilerin oluşturduğu davet bağlantısıyla katılınır.",
+        "request": "Katılma isteğiyle",
+        "requestHint": "İsteyen başvurur, yöneticiler onaylar.",
+        "open": "Herkes katılabilir",
+        "openHint": "Giriş yapan herkes tek dokunuşla katılır."
+      },
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kulübün bilgileri kaydedildi.",
+      "errors": {
+        "name": "Kulübün adı 2 ile 80 karakter arasında olmalı.",
+        "schoolName": "Okul adı 2 ile 120 karakter arasında olmalı.",
+        "schoolType": "Bir okul türü seç.",
+        "city": "Şehir en fazla 80 karakter olabilir.",
+        "description": "Açıklama en fazla {max} karakter olabilir.",
+        "invalid": "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzelt.",
+        "tooManySaves": "Kısa sürede çok fazla kayıt yapıldı. Biraz sonra yeniden dene.",
+        "generic": "Kaydedilemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "media": {
+      "logo": "Logo",
+      "logoHint": "JPEG, PNG ya da WebP; en fazla 10 MB. Kare olarak kırpılır.",
+      "cover": "Kapak görseli",
+      "coverHint": "JPEG, PNG ya da WebP; en fazla 10 MB. 3:1 oranında kırpılır.",
+      "choose": "Görsel seç",
+      "change": "Görseli değiştir",
+      "uploading": "Görsel yükleniyor…",
+      "saved": "Görsel kaydedildi.",
+      "previewAlt": "Şu anki görsel",
+      "errors": {
+        "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP bir görsel seç.",
+        "tooLarge": "Bu dosya 10 MB'tan büyük. Daha küçük bir görsel seç.",
+        "unreadable": "Bu dosya okunamadı. Başka bir görsel seç.",
+        "tooMany": "Kısa sürede çok fazla yükleme yapıldı. Biraz sonra yeniden dene.",
+        "failed": "Görsel yüklenemedi. Bağlantını kontrol edip yeniden dene."
+      }
+    },
+    "invites": {
+      "title": "Davet bağlantıları",
+      "intro": "Bağlantıyı açan herkes kulübün adını, okulunu ve üye sayısını görür; giriş yapınca tek tıkla katılır. Bağlantıyı yalnızca davet etmek istediğin kişilerle paylaş.",
+      "create": "Yeni bağlantı",
+      "form": {
+        "label": "Etiket",
+        "labelHint": "Yalnızca yöneticiler görür; örneğin “2026 Güz dönemi”.",
+        "role": "Katılanın rolü",
+        "roleHint": {
+          "member": "Paylaşımları okur, kulüp galerisine eser ekler.",
+          "editor": "Bunlara ek olarak paylaşım yazar ve yayınlar."
+        },
+        "duration": "Geçerlilik",
+        "durations": {
+          "1": "1 gün",
+          "7": "7 gün",
+          "30": "30 gün",
+          "none": "Süresiz"
+        },
+        "maxUses": "Kullanım limiti",
+        "maxUsesHint": "Boş bırakırsan sınırsız; en çok {max}.",
+        "submit": "Bağlantı oluştur",
+        "submitting": "Oluşturuluyor…",
+        "created": "Bağlantı hazır; listenin başında.",
+        "errors": {
+          "label": "Etiket en çok {max} karakter olabilir.",
+          "maxUses": "Kullanım limiti 1 ile {max} arasında bir tam sayı olmalı.",
+          "tooMany": "Çok sık bağlantı oluşturdun. Biraz bekleyip yeniden dene.",
+          "generic": "Bağlantı oluşturulamadı. Yeniden dene."
+        }
+      },
+      "list": {
+        "title": "Bağlantılar",
+        "empty": "Henüz davet bağlantısı yok. Yukarıdan ilkini oluştur.",
+        "untitled": "Etiketsiz bağlantı",
+        "link": "Davet bağlantısı",
+        "role": "Rol",
+        "uses": "Kullanım",
+        "usesOf": "{count} / {max}",
+        "expires": "Son tarih",
+        "noExpiry": "Süresiz",
+        "created": "Oluşturma"
+      },
+      "state": {
+        "active": "Etkin",
+        "expired": "Süresi doldu",
+        "exhausted": "Limit doldu",
+        "revoked": "İptal edildi"
+      },
+      "qr": "QR kodu",
+      "qrAlt": "Davet bağlantısının QR kodu",
+      "qrHint": "Telefon kamerasıyla okutulunca davet sayfası açılır.",
+      "revoke": "İptal et",
+      "revokeConfirm": "Bu bağlantı hemen çalışmaz olur; geri alınamaz. İptal edilsin mi?",
+      "revoking": "İptal ediliyor…",
+      "revokeFailed": "Bağlantı iptal edilemedi. Yeniden dene.",
+      "cancel": "Vazgeç",
+      "share": "Paylaş",
+      "shareMessage": "{club} kulübüne katıl: {url}",
+      "showQr": "QR kodunu göster",
+      "hideQr": "QR kodunu gizle",
+      "noLimit": "Sınırsız"
+    },
+    "manageMembers": {
+      "title": "Üyeler",
+      "intro": {
+        "invite_only": "Kulübe yalnızca davet bağlantısıyla katılınıyor. Üyelerin rolünü buradan değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin.",
+        "request": "Katılmak isteyenler aşağıda seni bekler; onayladığın kişi üye olarak katılır. Üyelerin rolünü değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin.",
+        "open": "Kulübe herkes katılabiliyor. Üyelerin rolünü buradan değiştirebilir, gerekirse birini çıkarabilir ya da engelleyebilirsin."
+      },
+      "requests": "Katılma istekleri",
+      "noRequests": "Bekleyen katılma isteği yok.",
+      "asked": "{date} tarihinde istedi",
+      "approve": "Onayla",
+      "approving": "Onaylanıyor…",
+      "reject": "Reddet",
+      "rejecting": "Reddediliyor…",
+      "members": "Üye listesi",
+      "role": "{name} için rol",
+      "remove": "Çıkar",
+      "removeConfirm": "{name} kulüpten çıkarılsın mı? Davetle ya da istekle yeniden katılabilir.",
+      "ban": "Engelle",
+      "banConfirm": "{name} kulüpten çıkarılıp engellensin mi? Engeli kaldırana kadar davetle de istekle de katılamaz.",
+      "cancel": "Vazgeç",
+      "banned": "Engellenenler",
+      "noBanned": "Engellenen kimse yok.",
+      "unban": "Engeli kaldır",
+      "unbanName": "{name} için engeli kaldır",
+      "unbanning": "Kaldırılıyor…",
+      "failed": "İşlem tamamlanamadı. Sayfayı yenileyip yeniden dene.",
+      "actions": "{name} için işlemler",
+      "makeRole": "Rolü: {role}",
+      "transfer": "Kulübü devret",
+      "transferConfirm": "Kulüp {name} kişisine devredilsin mi? Sen yönetici olarak kalırsın; bu işlemi yalnızca yeni kurucu geri alabilir.",
+      "you": "Sen"
+    },
+    "managePosts": {
+      "title": "Paylaşımlar",
+      "intro": "Kulübün haberleri, duyuruları ve etkinlikleri. Taslakları yalnızca kulübün yazarları görür; yayınlanan paylaşım kulüp sayfasına, herkese açıksa magazine de düşer.",
+      "create": "Yeni paylaşım",
+      "form": {
+        "type": "Tür",
+        "typeHint": {
+          "news": "Kulüpten bir gelişme, bir sergi, bir başarı.",
+          "announcement": "Üyelerin ve izleyenlerin bilmesi gereken bir şey.",
+          "event": "Tarihi ve yeri olan bir buluşma."
+        },
+        "title": "Başlık",
+        "titleRequired": "Paylaşıma bir başlık ver.",
+        "start": "Taslağı başlat",
+        "starting": "Başlatılıyor…"
+      },
+      "list": {
+        "title": "Tüm paylaşımlar",
+        "empty": "Henüz paylaşım yok. İlk taslağı yukarıdan başlat.",
+        "updated": "Son değişiklik {date}",
+        "publishAt": "{date} tarihinde yayınlanacak",
+        "publishedAt": "{date} tarihinde yayınlandı",
+        "membersOnly": "Yalnızca üyelere",
+        "pinned": "Sabitlendi",
+        "edit": "Düzenle",
+        "editName": "{title} paylaşımını düzenle"
+      },
+      "status": {
+        "draft": "Taslak",
+        "scheduled": "Zamanlandı",
+        "published": "Yayında",
+        "archived": "Arşivde"
+      },
+      "errors": {
+        "tooMany": "Çok fazla deneme. Biraz sonra tekrar dene.",
+        "generic": "Bir şey ters gitti. Tekrar dene."
+      }
+    },
+    "postEditor": {
+      "title": "Paylaşımı düzenle",
+      "details": "Paylaşım bilgileri",
+      "type": "Tür",
+      "postTitle": "Başlık",
+      "titleRequired": "Başlık boş kalamaz; boşken kaydedilmez.",
+      "excerpt": "Özet (isteğe bağlı)",
+      "excerptHint": "Listelerde başlığın altında görünür. {count} / {max} karakter.",
+      "content": "Paylaşımın metni",
+      "conflict": "Bu paylaşımı sen yazarken başka biri kaydetti. Üzerine yazmamak için kaydetmeyi durdurduk; sayfayı yenileyip son hâlinden devam et.",
+      "save": {
+        "saved": "Kaydedildi",
+        "pending": "Kaydedilmemiş değişiklikler",
+        "saving": "Kaydediliyor…",
+        "error": "Kaydedilemedi; birazdan yeniden denenecek",
+        "invalid": "Kaydedilemedi; işaretli alanları düzelt",
+        "conflict": "Kaydetme durduruldu"
+      },
+      "cover": {
+        "label": "Kapak görseli",
+        "hint": "JPEG, PNG ya da WebP; en fazla 10 MB. 16:10 olarak kırpılır.",
+        "previewAlt": "Paylaşımın kapağı",
+        "choose": "Görsel seç",
+        "change": "Değiştir",
+        "remove": "Kapağı kaldır",
+        "uploading": "Yükleniyor…",
+        "errors": {
+          "wrongType": "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP seç.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Dosya okunamadı. Başka bir görsel dene.",
+          "tooMany": "Çok fazla yükleme. Biraz sonra tekrar dene.",
+          "failed": "Görsel kaydedilemedi. Tekrar dene."
+        }
+      },
+      "event": {
+        "title": "Etkinlik",
+        "startsAt": "Başlangıç",
+        "startsAtHint": "İstanbul saatiyle. Etkinlik başlangıcı olmadan yayınlanmaz.",
+        "endsAt": "Bitiş (isteğe bağlı)",
+        "endsBeforeStart": "Bitiş, başlangıçtan önce olamaz.",
+        "location": "Yer (isteğe bağlı)"
+      },
+      "visibility": {
+        "title": "Kimler okuyabilir",
+        "public": "Herkes",
+        "publicHint": "Kulüp sayfasında ve magazinde görünür.",
+        "members": "Yalnızca üyeler",
+        "membersHint": "Yalnızca kulübün sayfasında, üyelere görünür."
+      },
+      "publishing": {
+        "title": "Yayın",
+        "state": {
+          "draft": "Taslak: yalnızca kulübün yazarları görüyor.",
+          "scheduled": "{date} tarihinde yayınlanacak.",
+          "published": "{date} tarihinden beri yayında."
+        },
+        "livePublic": "Kaydettiğin her değişiklik okuyuculara hemen yansır.",
+        "liveMembers": "Yalnızca üyeler görüyor. Kaydettiğin her değişiklik hemen yansır.",
+        "publishNow": "Şimdi yayınla",
+        "schedule": "Zamanla",
+        "reschedule": "Zamanı değiştir",
+        "cancelSchedule": "Zamanlamayı iptal et",
+        "unpublish": "Yayından kaldır",
+        "scheduleForm": "Yayın zamanı",
+        "publishAt": "Yayın zamanı",
+        "publishAtHint": "İstanbul saatiyle; en fazla bir yıl sonrası.",
+        "scheduleConfirm": "Zamanla",
+        "cancel": "Vazgeç",
+        "pin": {
+          "title": "Sabitle",
+          "none": "Sabit değil.",
+          "until": "{date} tarihine kadar listelerin başında.",
+          "days": "{days} gün",
+          "lift": "Sabitlemeyi kaldır"
+        },
+        "delete": "Paylaşımı sil",
+        "deleteConfirm": "Paylaşım silinsin mi? Okuyucular ona artık ulaşamaz.",
+        "errors": {
+          "incomplete": "Yayınlamadan önce eksikleri tamamla: etkinliğin başlangıcı gerekli.",
+          "schedule": "İleri bir zaman seç; en fazla bir yıl sonrası.",
+          "conflict": "Bu arada başka biri değiştirdi. Sayfayı yenileyip tekrar dene.",
+          "tooMany": "Çok fazla deneme. Biraz sonra tekrar dene.",
+          "generic": "Bir şey ters gitti. Değişiklikler kaydedildikten sonra tekrar dene."
+        },
+        "unsaved": "Önce değişiklikleri kaydet."
+      },
+      "textOnly": "Metni satır satır yaz. Paragrafları boş bir satırla ayır; ara başlık için satıra \"## \", küçük başlık için \"### \" ile başla.",
+      "richText": "Bu paylaşımın metni kalın yazı, bağlantı, görsel ya da eser gibi biçimler içeriyor. Biçimler kaybolmasın diye metni web'de düzenle; diğer bilgileri buradan değiştirebilirsin.",
+      "saveButton": "Kaydet",
+      "savedNote": "Kaydedildi.",
+      "dateHint": "GG.AA.YYYY SS:DD biçiminde, İstanbul saatiyle. Örn. 29.11.2026 18:30",
+      "dateInvalid": "Tarihi GG.AA.YYYY SS:DD biçiminde yaz.",
+      "view": "Paylaşımı aç"
+    },
+    "manageCompetitions": {
+      "title": "Yarışmalar",
+      "intro": "Yarışmayı taslak olarak başlat, adım adım doldur ve yayınla. Yayınlanınca magazine bir duyuru düşer.",
+      "create": "Yeni yarışma",
+      "form": {
+        "title": "Yarışmanın adı",
+        "titleRequired": "Bir ad yaz.",
+        "start": "Taslağı başlat",
+        "starting": "Başlatılıyor…"
+      },
+      "errors": {
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Taslak başlatılamadı. Tekrar dene."
+      },
+      "list": {
+        "title": "Kulübün yarışmaları",
+        "empty": "Henüz yarışma yok.",
+        "edit": "Düzenle",
+        "editName": "{title} yarışmasını düzenle",
+        "jury": "Jüri",
+        "juryName": "{title} jürisi",
+        "deadline": "Son başvuru {date}",
+        "noDeadline": "Tarih seçilmedi",
+        "entries": "{count} katılım"
+      }
+    },
+    "competitionWizard": {
+      "fields": {
+        "title": "Yarışmanın adı",
+        "description": "Açıklama",
+        "descriptionHint": "Paragrafları boş bir satırla ayır.",
+        "prizes": "Ödül",
+        "prizesHint": "İsteğe bağlı. Örneğin: Dönem sonu sergisinde tek kişilik duvar.",
+        "rules": "Kurallar",
+        "rulesHint": "Her satıra bir kural yaz. En çok 20 kural.",
+        "startsAt": "Başvuruların açılışı",
+        "deadline": "Son başvuru",
+        "resultsAt": "Sonuç tarihi (isteğe bağlı)",
+        "timezone": "Saatler İstanbul saatiyle.",
+        "eligibility": "Kimler katılabilir?",
+        "eligibilityOptions": {
+          "club_members": "Yalnızca kulüp üyeleri",
+          "all_users": "Tüm kullanıcılar (kulüp herkese açıksa)"
+        },
+        "media": "Kabul edilen teknikler",
+        "anyMedium": "Her teknik kabul edilir",
+        "perUser": "Kişi başı en çok eser",
+        "entriesVisibility": "Katılımları kimler görebilir?",
+        "visibilityOptions": {
+          "after_deadline": "Herkes, son başvurudan sonra",
+          "always": "Herkes, başvurular açılınca",
+          "admins_only": "Yalnızca kulüp yöneticileri"
+        },
+        "adminsCanEnter": "Kulüp yöneticileri de katılabilsin",
+        "judges": "Jüri",
+        "judgesHint": "Kulübün yöneticileri arasından seç. Jüri üyeleri yarışmaya katılamaz."
+      },
+      "save": "Kaydet",
+      "saveOnly": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kaydedildi",
+      "lockedNote": "Yarışma yayında: katılım koşulları ve jüri değişmez, son başvuru yalnızca ileri alınabilir.",
+      "finishedNote": "Bu yarışma bitti; artık değiştirilemez.",
+      "publish": "Yayınla",
+      "publishing": "Yayınlanıyor…",
+      "published": "Yayınlandı",
+      "view": "Yarışma sayfasını aç",
+      "cancel": "Yarışmayı iptal et",
+      "cancelConfirm": "Yarışma iptal edilsin mi? Duyurusu magazinden kalkar; bu işlem geri alınmaz.",
+      "cancelling": "İptal ediliyor…",
+      "delete": "Taslağı sil",
+      "deleteConfirm": "Taslak silinsin mi?",
+      "deleting": "Siliniyor…",
+      "cover": {
+        "label": "Kapak",
+        "choose": "Kapak seç",
+        "change": "Kapağı değiştir",
+        "remove": "Kapağı kaldır",
+        "uploading": "Yükleniyor…",
+        "hint": "JPEG, PNG ya da WebP, en çok 10 MB. 16:10 oranında kırpılır.",
+        "previewAlt": "Yarışma kapağı",
+        "errors": {
+          "wrongType": "Bu dosya türü kabul edilmiyor. JPEG, PNG ya da WebP seç.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Görsel okunamadı. Başka bir dosya dene.",
+          "tooMany": "Çok sık yükleme yaptın; biraz sonra tekrar dene.",
+          "failed": "Kapak yüklenemedi. Tekrar dene."
+        }
+      },
+      "errors": {
+        "COMPETITION_DATES_INVALID": "Tarihler sırasız: son başvuru açılıştan, sonuç tarihi son başvurudan sonra olmalı; hepsi bir yıl içinde.",
+        "COMPETITION_LOCKED": "Bu alan yarışma yayınlandıktan sonra değişmez.",
+        "COMPETITION_INCOMPLETE": "Yayınlamadan önce eksikleri doldur.",
+        "CONFLICT": "Bu yarışmayı başka biri kaydetti. Sayfayı yenile.",
+        "VALIDATION_ERROR": "Bazı alanlar geçersiz; kontrol et.",
+        "generic": "Kaydedilemedi. Tekrar dene."
+      },
+      "keep": "Vazgeç",
+      "dateHint": "GG.AA.YYYY SS:DD biçiminde. Örn. 29.11.2026 23:59",
+      "fieldErrors": {
+        "title": "Yarışmaya 1–140 karakterlik bir ad ver.",
+        "description": "Açıklama en çok 4000 karakter olabilir.",
+        "rules": "En çok 20 kural; her biri en çok 300 karakter.",
+        "prizes": "Ödül en çok 300 karakter olabilir.",
+        "startsAt": "Açılış tarihini GG.AA.YYYY SS:DD biçiminde yaz.",
+        "submissionDeadline": "Son başvuruyu GG.AA.YYYY SS:DD biçiminde yaz; açılıştan sonra olmalı.",
+        "resultsAt": "Sonuç tarihini GG.AA.YYYY SS:DD biçiminde yaz.",
+        "allowedMedia": "En az bir teknik seç ya da her tekniği kabul et.",
+        "judges": "En çok 5 jüri üyesi seçebilirsin."
+      },
+      "noJudgesYet": "Jüri seçmek için kulübün yöneticisi ya da kurucusu olan üyeler gerekir.",
+      "jury": "Jüri ekranı",
+      "status": {
+        "draft": "Taslak",
+        "published": "Yayında",
+        "judging": "Jüride",
+        "results_published": "Sonuçlandı",
+        "cancelled": "İptal edildi"
+      }
+    },
+    "jury": {
+      "title": "Jüri: {title}",
+      "intro": "Katılımları büyük görüntüle, kısa listeye al, sıra ve ödül ver; hazır olunca sonuçları yayınla.",
+      "back": "Yarışmaya dön",
+      "notYet": "Jüri değerlendirmesi son başvurudan sonra başlar ({date}).",
+      "done": "Sonuçlar yayınlandı.",
+      "count": "{count} katılım",
+      "shortlistCount": "Kısa listede {count}",
+      "filter": {
+        "label": "Göster",
+        "all": "Tümü",
+        "shortlist": "Kısa liste"
+      },
+      "view": "Büyük görüntüle",
+      "viewName": "{title} eserini büyük görüntüle",
+      "shortlist": "Kısa listeye al",
+      "unshortlist": "Kısa listeden çıkar",
+      "shortlisted": "Kısa listede",
+      "disqualify": "Diskalifiye et",
+      "requalify": "Diskalifiyeyi kaldır",
+      "disqualified": "Diskalifiye",
+      "rank": "Sıra",
+      "award": "Ödül",
+      "awardPlaceholder": "Birincilik",
+      "place": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "statement": "Sanatçının açıklaması",
+      "previousEntry": "Önceki katılım",
+      "nextEntry": "Sonraki katılım",
+      "position": "{index} / {total}",
+      "publish": "Sonuçları yayınla",
+      "publishing": "Yayınlanıyor…",
+      "publishHint": "Sıra ve ödül verilen katılımlar kazanan olarak yayınlanır; magazine bir sonuç yazısı düşer.",
+      "noWinners": "Önce en az bir katılıma sıra ve ödül ver.",
+      "confirm": "Sonuçlar yayınlansın mı? Bu işlem geri alınmaz.",
+      "winners": "{count} kazanan",
+      "empty": "Bu yarışmaya katılım olmadı.",
+      "errors": {
+        "generic": "Kaydedilemedi. Tekrar dene.",
+        "rankAward": "Sıra ve ödülü birlikte ver.",
+        "duplicateRank": "İki katılım aynı sırayı alamaz."
+      },
+      "keep": "Vazgeç",
+      "countEmpty": "Katılım yok",
+      "shortlistEmpty": "Kısa liste boş",
+      "rankLabel": "{title} için sıra",
+      "awardLabel": "{title} için ödül",
+      "by": "{name}"
+    },
+    "hub": {
+      "title": "Kulübü yönet",
+      "intro": "Kulübün üyelerini, davetlerini, paylaşımlarını ve yarışmalarını buradan yönetirsin.",
+      "editorIntro": "Editör olarak kulübün paylaşımlarını yazıp yayınlayabilirsin.",
+      "settings": "Ayarlar",
+      "invites": "Davetler",
+      "members": "Üyeler",
+      "pending": "{count} bekleyen istek",
+      "posts": "Paylaşımlar",
+      "competitions": "Yarışmalar"
+    }
   }
 }

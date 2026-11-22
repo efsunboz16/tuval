@@ -32,6 +32,19 @@ export default function AppLayout() {
           options={{ headerShown: false, presentation: 'fullScreenModal' }}
         />
         <Stack.Screen name="katil/[token]" options={{ title: t('invite.title') }} />
+        {/* Picking one's own works opens over the club or competition page. */}
+        <Stack.Screen
+          name="kulupler/galeri/[slug]"
+          options={{ presentation: 'modal', title: t('clubs.gallery.pickerTitle') }}
+        />
+        <Stack.Screen
+          name="kulupler/yonetim/[slug]"
+          options={{ title: t('clubManage.hub.title') }}
+        />
+        <Stack.Screen
+          name="yarismalar/katil/[id]"
+          options={{ presentation: 'modal', title: t('competitions.enter.title') }}
+        />
         <Stack.Screen
           name="kod-okut"
           options={{ headerShown: false, presentation: 'fullScreenModal' }}

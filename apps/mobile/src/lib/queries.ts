@@ -1,4 +1,12 @@
-import type { ArtworkSummary, GallerySort, Medium, OwnArtwork } from '@tuval/shared';
+import {
+  PAGE_LIMIT_MAX,
+  type ArtworkSummary,
+  type ClubMember,
+  type ClubMembersPage,
+  type GallerySort,
+  type Medium,
+  type OwnArtwork,
+} from '@tuval/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { ClientResponse } from 'hono/client';
 
@@ -212,5 +220,300 @@ export function useClubs() {
         'GET /clubs',
       ),
     getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+// ── Clubs and competitions (ROADMAP 8.7) ──────────────────────────────────────────────
+
+/** Next page number of a `page` / `pageCount` list; null after the last one. */
+const nextPage = (last: { page: number; pageCount: number }) =>
+  last.page < last.pageCount ? last.page + 1 : null;
+
+/** GET /clubs/:slug: null when the viewer may not see it (private, pending, gone). */
+export function useClub(slug: string) {
+  return useQuery({
+    queryKey: ['club', slug],
+    queryFn: async () =>
+      readOrNull(await api.clubs[':slug'].$get({ param: { slug } }), 'GET /clubs/:slug'),
+  });
+}
+
+export function useClubPosts(slug: string) {
+  return useInfiniteQuery({
+    queryKey: ['club-posts', slug],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.clubs[':slug'].posts.$get({
+          param: { slug },
+          query: { page: String(pageParam) },
+        }),
+        'GET /clubs/:slug/posts',
+      ),
+    getNextPageParam: nextPage,
+  });
+}
+
+export function useClubArtworks(slug: string) {
+  return useInfiniteQuery({
+    queryKey: ['club-artworks', slug],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.clubs[':slug'].artworks.$get({
+          param: { slug },
+          query: { page: String(pageParam) },
+        }),
+        'GET /clubs/:slug/artworks',
+      ),
+    getNextPageParam: nextPage,
+  });
+}
+
+/** My works that may go in the club's gallery; fresh each time, never on the device. */
+export function useClubArtworkCandidates(slug: string) {
+  return useQuery({
+    queryKey: ['club-artwork-candidates', slug],
+    meta: { persist: false },
+    staleTime: 0,
+    queryFn: async () =>
+      read(
+        await api.clubs[':slug'].artworks.candidates.$get({ param: { slug } }),
+        'GET /clubs/:slug/artworks/candidates',
+      ),
+  });
+}
+
+export function useClubCompetitions(slug: string) {
+  return useInfiniteQuery({
+    queryKey: ['club-competitions', slug],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.clubs[':slug'].competitions.$get({
+          param: { slug },
+          query: { page: String(pageParam) },
+        }),
+        'GET /clubs/:slug/competitions',
+      ),
+    getNextPageParam: nextPage,
+  });
+}
+
+/** The members, for members only (the API answers others 403). */
+export function useClubMembers(slug: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['club-members', slug],
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.clubs[':slug'].members.$get({
+          param: { slug },
+          query: { limit: String(PAGE), ...(pageParam ? { cursor: pageParam } : {}) },
+        }),
+        'GET /clubs/:slug/members',
+      ),
+    getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/** After joining, leaving or a gallery change: the club's screens and lists read again. */
+export function refreshClub(slug: string): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) =>
+      (String(query.queryKey[0]).startsWith('club') && query.queryKey[1] === slug) ||
+      query.queryKey[0] === 'clubs',
+  });
+}
+
+export function useCompetition(slug: string) {
+  return useQuery({
+    queryKey: ['competition', slug],
+    queryFn: async () =>
+      readOrNull(
+        await api.competitions[':slug'].$get({ param: { slug } }),
+        'GET /competitions/:slug',
+      ),
+  });
+}
+
+export function useCompetitionEntries(id: string | undefined, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['competition-entries', id],
+    enabled: enabled && Boolean(id),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.competitions[':id'].entries.$get({
+          param: { id: id ?? '' },
+          query: { page: String(pageParam) },
+        }),
+        'GET /competitions/:id/entries',
+      ),
+    getNextPageParam: nextPage,
+  });
+}
+
+/** My works that may be entered; fresh each time, never on the device. */
+export function useCompetitionCandidates(id: string) {
+  return useQuery({
+    queryKey: ['competition-candidates', id],
+    meta: { persist: false },
+    staleTime: 0,
+    queryFn: async () =>
+      read(
+        await api.competitions[':id'].candidates.$get({ param: { id } }),
+        'GET /competitions/:id/candidates',
+      ),
+  });
+}
+
+/** After entering or withdrawing: the competition and its lists read again. */
+export function refreshCompetitions(): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) =>
+      [
+        'competition',
+        'competition-entries',
+        'competition-candidates',
+        'club-competitions',
+      ].includes(String(query.queryKey[0])),
+  });
+}
+
+// ── Running a club (ROADMAP 8.7): fresh each time, never kept on the device ───────────
+
+const fresh = { meta: { persist: false }, staleTime: 0 } as const;
+
+export function useJoinRequests(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: ['club-manage-requests', slug],
+    enabled,
+    ...fresh,
+    queryFn: async () =>
+      read(
+        await api.clubs[':slug']['join-requests'].$get({ param: { slug } }),
+        'GET /clubs/:slug/join-requests',
+      ),
+  });
+}
+
+/** Every active (or banned) member, up to 500, for the management list. */
+export function useManagedMembers(slug: string, status: 'active' | 'banned') {
+  return useQuery({
+    queryKey: ['club-manage-members', slug, status],
+    ...fresh,
+    queryFn: async () => {
+      const items: ClubMember[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: ClubMembersPage = await read(
+          await api.clubs[':slug'].members.$get({
+            param: { slug },
+            query: { status, limit: String(PAGE_LIMIT_MAX), ...(cursor ? { cursor } : {}) },
+          }),
+          'GET /clubs/:slug/members',
+        );
+        items.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor && items.length < 500);
+      return items;
+    },
+  });
+}
+
+export function useClubInvites(slug: string) {
+  return useQuery({
+    queryKey: ['club-manage-invites', slug],
+    ...fresh,
+    queryFn: async () =>
+      read(await api.clubs[':slug'].invites.$get({ param: { slug } }), 'GET /clubs/:slug/invites'),
+  });
+}
+
+export function useManagedPosts(slug: string) {
+  return useQuery({
+    queryKey: ['club-manage-posts', slug],
+    ...fresh,
+    queryFn: async () =>
+      read(
+        await api.clubs[':slug'].posts.manage.$get({ param: { slug } }),
+        'GET /clubs/:slug/posts/manage',
+      ),
+  });
+}
+
+export function useManagedPost(id: string) {
+  return useQuery({
+    queryKey: ['club-manage-post', id],
+    ...fresh,
+    queryFn: async () =>
+      readOrNull(await api.posts[':id'].edit.$get({ param: { id } }), 'GET /posts/:id/edit'),
+  });
+}
+
+export function useManagedCompetitions(slug: string) {
+  return useQuery({
+    queryKey: ['club-manage-competitions', slug],
+    ...fresh,
+    queryFn: async () =>
+      read(
+        await api.clubs[':slug'].competitions.manage.$get({ param: { slug } }),
+        'GET /clubs/:slug/competitions/manage',
+      ),
+  });
+}
+
+export function useManagedCompetition(id: string) {
+  return useQuery({
+    queryKey: ['club-manage-competition', id],
+    ...fresh,
+    queryFn: async () =>
+      readOrNull(
+        await api.competitions[':id'].manage.$get({ param: { id } }),
+        'GET /competitions/:id/manage',
+      ),
+  });
+}
+
+/** Every entry, up to 20 pages, for the jury. */
+export function useJuryEntries(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['club-manage-entries', id],
+    enabled,
+    ...fresh,
+    queryFn: async () => {
+      const first = await read(
+        await api.competitions[':id'].entries.$get({ param: { id }, query: { page: '1' } }),
+        'GET /competitions/:id/entries',
+      );
+      const items = [...first.items];
+      for (let page = 2; page <= Math.min(first.pageCount, 20); page += 1) {
+        const next = await read(
+          await api.competitions[':id'].entries.$get({
+            param: { id },
+            query: { page: String(page) },
+          }),
+          'GET /competitions/:id/entries',
+        );
+        items.push(...next.items);
+      }
+      return items;
+    },
+  });
+}
+
+/** After any change in a club's management: its screens, and the pages that show it. */
+export function refreshClubManagement(): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) => {
+      const key = String(query.queryKey[0]);
+      return (
+        key.startsWith('club') ||
+        key.startsWith('competition') ||
+        ['clubs', 'posts', 'post', 'home'].includes(key)
+      );
+    },
   });
 }
