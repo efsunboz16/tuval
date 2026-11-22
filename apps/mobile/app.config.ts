@@ -109,6 +109,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-system-ui',
+    // Immersive: the Android navigation bar stays hidden and a swipe from the bottom edge
+    // shows it for a moment (set before JS starts, so it does not flash on launch).
+    ['expo-navigation-bar', { hidden: true, style: 'dark' }],
     'expo-secure-store',
     'expo-web-browser',
     // Permission prompts in the app's words (tr.json); no microphone: photos only.

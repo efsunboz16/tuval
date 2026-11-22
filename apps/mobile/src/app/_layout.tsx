@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -57,6 +58,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
+        {/* Hidden until a swipe from the bottom edge brings it back for a moment. */}
+        <NavigationBar hidden style="dark" />
         <QueryProvider>
           <SessionProvider>
             <RootStack />

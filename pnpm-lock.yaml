@@ -365,6 +365,9 @@ importers:
       expo-linking:
         specifier: ~58.0.17
         version: 58.0.17(5192ca205ad7515b94ed8c0a0b7b86eb)
+      expo-navigation-bar:
+        specifier: ~58.0.4
+        version: 58.0.4(521bbc28c5f09fb4c1b7b489e93cc9ae)
       expo-network:
         specifier: ~58.0.5
         version: 58.0.5(78f23d0afec306ef33a2bc45c88fa9d3)
@@ -5610,6 +5613,13 @@ packages:
 
   expo-modules-macros@0.33.0:
     resolution: {integrity: sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==}
+
+  expo-navigation-bar@58.0.4:
+    resolution: {integrity: sha512-XO1Ljy9MlmVLYlmIGUNHxTCcHN8TjlbYQnf+jqjoxpbPxDCXDCSaX0+F7rKh0G4CUehKsfoebbMO/VIy87qSqg==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   expo-network@58.0.5:
     resolution: {integrity: sha512-/0F4WsFgJK9/wBzVd8ai/tUHpOROG3dbI4Azu89PQZnC7uohmm7/ruwK5VaTBumPh3hBMANXnww3WFAaMA1gOA==}
@@ -14536,6 +14546,27 @@ snapshots:
       '@expo/modules-macros-linux-x64': 0.33.0
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
+
+  expo-navigation-bar@58.0.4(521bbc28c5f09fb4c1b7b489e93cc9ae):
+    dependencies:
+      debug: 4.4.3(supports-color@8.1.1)
+      expo: 58.0.26(494aa2be0e3ea7047495220a861c7be8)
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-constants
+      - expo-linking
+      - expo-router
+      - react-dom
+      - react-native-gesture-handler
+      - react-native-reanimated
+      - react-native-safe-area-context
+      - react-native-screens
+      - react-native-worklets
+      - supports-color
 
   expo-network@58.0.5(5bffd5b2c62dffb2f7307c6ec0479122):
     dependencies:
