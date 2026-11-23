@@ -42,6 +42,11 @@ def test_run_and_report(tmp_path, pattern):
     assert "KÖTÜ" in text  # ΔE got worse than the made-up earlier 0.0
     assert "## Koşula göre: cast" in text
 
+    paired = run.report_markdown(rows, meta, None, [("v0_manual", "v0_default"), ("x", "y")])
+    section = paired.split("## Temele göre")[1].split("##")[0]
+    assert "`v0_manual` ↔ `v0_default`" in section and "iyi" in section
+    assert "`x`" not in section  # pairs of methods that did not run are left out
+
 
 def test_failed_sample_is_reported_not_fatal(tmp_path, pattern):
     make_dataset(tmp_path / "set", pattern, count=1)

@@ -162,9 +162,9 @@ tuval/
 │  │  └─ Dockerfile
 │  └─ digitizer/                # Faz 9 — Python
 │     ├─ app/                   # 9.2: FastAPI (main, config, security = HMAC + issuedAt, schemas, storage = presigned GET/PUT, errors)
-│     ├─ pipeline/              # S0–S8 (9.3); şimdilik v0: ingest, geometry (perspektif + oran), output
+│     ├─ pipeline/              # 9.3 klasik v1: ingest, detect (S1), geometry (S2), light (S3), colour (S4), detail (S6), output (S7), quality (S8); params/<sürüm>.json
 │     ├─ Dockerfile             # python:3.12-slim + uv, root olmayan kullanıcı, :8000
-│     └─ eval/                  # 9.1: dataset.py (format), synth.py, metrics.py, methods/, run.py → reports/
+│     └─ eval/                  # 9.1: dataset.py (format, a/b yarıları), synth.py (v1, v2), metrics.py, methods/, run.py → reports/
 └─ packages/
    ├─ shared/src/
    │  ├─ schemas/               # zod: profile, artwork, portfolio, club, post, competition...

@@ -24,6 +24,8 @@ class DigitizeHints(Model):
     physical_size: PhysicalSize | None = None
     surface: Literal["paper", "canvas", "glass"] = "paper"
     calibration_card: bool = False
+    # The person's "automatic enhancement" switch: off keeps geometry only (S1, S2).
+    enhance: bool = True
 
 
 class DigitizeOutput(Model):
@@ -42,20 +44,29 @@ class DigitizeRequest(Model):
     output: DigitizeOutput
 
 
+IssueCode = Literal[
+    "GLARE", "BLUR", "UNDEREXPOSED", "OVEREXPOSED", "CORNERS_UNCERTAIN", "LOW_RESOLUTION"
+]
+
+
 class QualityIssue(Model):
-    code: str
+    code: IssueCode
+    # [x0, y0, x1, y1] as fractions of the result, where the issue is; None: everywhere.
     region: list[float] | None = None
+    # For developers and logs; the app shows its own words for each code.
     tip: str
 
 
 class Quality(Model):
-    # None until S8 (ROADMAP 9.3) scores the result.
-    score: int | None = None
+    score: int = Field(ge=0, le=100)
+    verdict: Literal["good", "retake"]
     issues: list[QualityIssue] = Field(default_factory=list)
 
 
 class DigitizeResponse(Model):
     corners: list[Point]
+    # 1 when the person placed the corners; from detection otherwise (0: not found).
+    corner_confidence: float
     aspect_source: Literal["user", "camera", "quad"]
     width: int
     height: int

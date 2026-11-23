@@ -1,78 +1,77 @@
+import io
+
 import numpy as np
 import pytest
+from PIL import Image
 
-from pipeline import Hints, digitize
-from pipeline.geometry import QuadInvalidError, check_quad, frame_quad, sized_output
-from pipeline.ingest import FrameInvalidError, decode
-from pipeline.output import encode_jpeg
-from tests.images import decode_jpeg, jpeg_bytes, with_orientation
+from pipeline import PIPELINE_VERSION, Hints, QuadInvalidError, digitize, process
+from pipeline.params import load_params
+from tests.images import jpeg_bytes
+from tests.scenes import QUAD, scene
 
-
-def test_decode_turns_the_photo_upright(pattern):
-    # Orientation 6: the stored pixels are turned 90° anticlockwise; viewers turn them back.
-    stored = np.rot90(pattern, k=1).copy()
-    upright = decode(with_orientation(jpeg_bytes(stored), 6))
-    assert upright.shape == pattern.shape
-    assert np.abs(upright.astype(int) - pattern.astype(int)).mean() < 6
+LAMP = (1.25, 1.0, 0.62)
 
 
-@pytest.mark.parametrize("data", [b"", b"not an image", b"\xff\xd8\xff\xe0garbage"])
-def test_decode_refuses_non_images(data):
-    with pytest.raises(FrameInvalidError):
-        decode(data)
+@pytest.fixture
+def photo(pattern) -> np.ndarray:
+    return scene(pattern, wall=(200, 200, 200), gradient=(0.4, 0.0), cast=LAMP, noise=1.0)
 
 
-def test_encode_jpeg_has_no_exif(pattern):
-    data = encode_jpeg(pattern)
-    assert data[:2] == b"\xff\xd8"
-    assert b"Exif" not in data[:4096]
+def test_the_persons_corners_win(photo):
+    hint = QUAD + np.array([2.0, -1.0])
+    result = process(photo, Hints(corners=hint), 4096)
+    assert result.corners.tolist() == hint.tolist()
+    assert result.corner_confidence == 1.0
+    assert result.params["S1"] == {"source": "hint"}
 
 
-def test_check_quad_accepts_a_convex_quad_in_the_photo():
-    check_quad(np.array([[10, 10], [390, 20], [380, 290], [5, 280]]), 400, 300)
-    check_quad(frame_quad(400, 300), 400, 300)
+def test_finds_the_corners_without_a_hint(photo):
+    result = process(photo, Hints(), 4096)
+    assert np.linalg.norm(result.corners - QUAD, axis=1).max() < 4
+    assert result.params["S1"]["source"] == "detected"
+    assert result.corner_confidence > 0.5
 
 
-@pytest.mark.parametrize(
-    "quad",
-    [
-        [[10, 10], [380, 290], [390, 20], [5, 280]],  # crossed
-        [[10, 10], [5, 280], [380, 290], [390, 20]],  # anticlockwise
-        [[10, 10], [500, 20], [380, 290], [5, 280]],  # outside
-        [[10, 10], [20, 10], [20, 20], [10, 20]],  # tiny
-        [[10, 10], [390, 20], [380, 290]],  # three corners
-    ],
-)
-def test_check_quad_refuses_bad_corners(quad):
+def test_records_every_stage(photo):
+    result = process(photo, Hints(physical_size=(30.0, 40.0)), 4096)
+    record = result.params
+    assert record["version"] == PIPELINE_VERSION
+    assert {"S1", "S2", "S3", "S4", "S6", "S7", "input"} <= set(record)
+    assert record["S2"]["aspectSource"] == result.aspect_source == "user"
+    assert result.width / result.height == pytest.approx(40 / 30, rel=0.01)
+    assert set(result.timings_ms) == {"S1", "S2", "S3", "S4", "S6", "S8"}
+    assert 0 <= result.quality["score"] <= 100
+
+
+def test_enhancement_off_keeps_geometry_only(photo):
+    plain = process(photo, Hints(corners=QUAD, enhance=False), 4096)
+    full = process(photo, Hints(corners=QUAD), 4096)
+    assert plain.params["enhance"] is False
+    assert "S3" not in plain.params and "S4" not in plain.params
+    assert set(plain.timings_ms) == {"S1", "S2", "S8"}
+    assert plain.image.shape == full.image.shape
+    # The lamp's cast stays without enhancement and mostly goes with it.
+    r_over_b = lambda image: image[..., 0].mean() / image[..., 2].mean()  # noqa: E731
+    assert r_over_b(plain.image) > r_over_b(full.image) * 1.1
+
+
+def test_bad_corners_are_refused(photo):
     with pytest.raises(QuadInvalidError):
-        check_quad(np.array(quad, dtype=float), 400, 300)
+        process(photo, Hints(corners=QUAD[[0, 2, 1, 3]]), 4096)
 
 
-def test_sized_output_prefers_the_typed_size():
-    quad = frame_quad(400, 300)
-    assert sized_output(quad, 4096, None) == ((400, 300), "quad")
-    assert sized_output(quad, 4096, (30.0, 60.0)) == ((400, 200), "user")
-    assert sized_output(quad, 4096, (60.0, 30.0)) == ((200, 400), "user")
-    assert sized_output(quad * 20, 4096, (30.0, 60.0)) == ((4096, 2048), "user")
+def test_params_can_be_overridden(photo):
+    params = load_params(PIPELINE_VERSION)
+    params["S3"]["enabled"] = False
+    result = process(photo, Hints(corners=QUAD), 4096, params)
+    assert result.params["S3"] == {"applied": False, "reason": "off"}
 
 
-def test_digitize_flattens_the_marked_quad(pattern):
-    # The pattern pasted into a bigger photo; the hint marks exactly where.
-    photo = np.full((500, 700, 3), 90, np.uint8)
-    photo[100:400, 150:550] = pattern
-    corners = np.array([[150, 100], [550, 100], [550, 400], [150, 400]], dtype=float)
-    result = digitize([jpeg_bytes(photo)], Hints(corners=corners), 4096)
-    out = decode_jpeg(result.jpeg)
-    assert (result.width, result.height) == (400, 300) == (out.shape[1], out.shape[0])
-    assert result.aspect_source == "quad"
-    assert np.abs(out.astype(int) - pattern.astype(int)).mean() < 8
-    assert result.params["S1"]["source"] == "hint"
-    assert set(result.timings_ms) == {"S0", "S1", "S2", "S7"}
-
-
-def test_digitize_without_corners_keeps_the_frame_and_caps_the_long_edge(pattern):
-    result = digitize([jpeg_bytes(pattern)], Hints(physical_size=(30, 30)), 256)
-    assert (result.width, result.height) == (256, 256)
-    assert result.aspect_source == "user"
-    assert result.params["S1"]["source"] == "frame"
-    assert result.corners.tolist() == frame_quad(400, 300).tolist()
+def test_digitize_decodes_and_encodes(photo):
+    result = digitize([jpeg_bytes(photo)], Hints(corners=QUAD), 256)
+    assert max(result.width, result.height) == 256
+    assert result.params["framesUsed"] == 1
+    assert {"S0", "S7"} <= set(result.timings_ms)
+    image = Image.open(io.BytesIO(result.jpeg))
+    assert image.size == (result.width, result.height)
+    assert "icc_profile" in image.info

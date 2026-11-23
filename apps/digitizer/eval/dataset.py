@@ -26,6 +26,8 @@ Corners are the edges of the work itself, not the frame or mount.
 from __future__ import annotations
 
 import json
+import re
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -130,11 +132,28 @@ def write_rgb(path: Path, image: np.ndarray, jpeg_quality: int = 92) -> None:
     encoded.tofile(str(path))
 
 
-def load_dataset(folder: Path) -> Iterator[Sample]:
-    """Every sample folder with a label.json, sorted by id."""
+SPLITS = ("a", "b")
+
+
+def work_key(sample_id: str) -> str:
+    """The work a sample shows: synthetic ids end in -<n> (one or two digits), one per
+    rendering of a work. Other ids (commons-001) are a work each."""
+    return re.sub(r"-\d{1,2}$", "", sample_id)
+
+
+def split_of(sample_id: str) -> str:
+    """'a' (parameters are tuned on it) or 'b' (reported on it), fixed by the work, so two
+    photos of one work never sit on both sides."""
+    return SPLITS[zlib.crc32(work_key(sample_id).encode()) % 2]
+
+
+def load_dataset(folder: Path, split: str | None = None) -> Iterator[Sample]:
+    """Every sample folder with a label.json, sorted by id; with `split`, only that half."""
     for label_path in sorted(folder.glob("*/label.json")):
         data = json.loads(label_path.read_text(encoding="utf-8"))
-        yield Sample(folder=label_path.parent, label=Label.from_json(data))
+        sample = Sample(folder=label_path.parent, label=Label.from_json(data))
+        if split is None or split_of(sample.label.id) == split:
+            yield sample
 
 
 def save_label(folder: Path, label: Label) -> None:

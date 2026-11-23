@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from eval.dataset import Sample, read_rgb
+from pipeline import Hints, process
 from pipeline.geometry import output_size, warp_quad
 
 # Same as the app (apps/mobile/src/features/upload/render.ts, duzenle.tsx).
@@ -53,6 +54,23 @@ def v0_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(quad, warp_quad(photo, quad, output_size(quad, OUTPUT_MAX_EDGE)))
 
 
+def _hints(sample: Sample, corners: np.ndarray | None) -> Hints:
+    size = sample.label.physical_size
+    return Hints(corners=corners, physical_size=size, surface=sample.label.surface)
+
+
+def v1_auto(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v1: corners found by the pipeline, with the size and surface a person would type."""
+    result = process(photo, _hints(sample, None), OUTPUT_MAX_EDGE)
+    return MethodResult(result.corners, result.image)
+
+
+def v1_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v1 with the handles on the true corners: what light, colour and detail add."""
+    result = process(photo, _hints(sample, sample.label.corners), OUTPUT_MAX_EDGE)
+    return MethodResult(result.corners, result.image)
+
+
 def external(results_dir: Path) -> Method:
     """Outputs made elsewhere, such as the phone's document scanner: `<id>.jpg` per sample."""
 
@@ -66,7 +84,12 @@ def external(results_dir: Path) -> Method:
     return method
 
 
-METHODS: dict[str, Method] = {"v0_default": v0_default, "v0_manual": v0_manual}
+METHODS: dict[str, Method] = {
+    "v0_default": v0_default,
+    "v0_manual": v0_manual,
+    "v1_auto": v1_auto,
+    "v1_manual": v1_manual,
+}
 
 
 def resolve(name: str) -> Method:

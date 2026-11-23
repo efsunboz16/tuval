@@ -635,6 +635,7 @@ dependencies = [
     { name = "httpx2" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
+    { name = "pillow" },
     { name = "scikit-image" },
     { name = "uvicorn" },
 ]
@@ -660,6 +661,7 @@ requires-dist = [
     { name = "lpips", marker = "extra == 'lpips'", specifier = ">=0.1.4" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
+    { name = "pillow", specifier = ">=13.0.0" },
     { name = "scikit-image", specifier = ">=0.26.0" },
     { name = "torch", marker = "extra == 'lpips'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "uvicorn", specifier = ">=0.54.0" },

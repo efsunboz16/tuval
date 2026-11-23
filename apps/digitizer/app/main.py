@@ -116,7 +116,7 @@ def issues(error: ValidationError) -> list[dict[str, str]]:
 
 def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> DigitizeResponse:
     """The blocking part, on a worker thread: fetch, process, upload."""
-    # v0 uses the first frame only; the others are fetched by S5 (ROADMAP 9.6).
+    # One frame for now; the others are fetched by S5 (ROADMAP 9.6).
     frames = [fetch_frame(client, job.frames[0], settings, 0)]
     hints = job.hints
     try:
@@ -129,6 +129,7 @@ def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> Digi
                 else None,
                 surface=hints.surface,
                 calibration_card=hints.calibration_card,
+                enhance=hints.enhance,
             ),
             job.output.max_long_edge,
         )
@@ -142,11 +143,16 @@ def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> Digi
     log.info("digitized %s in %s", job.artwork_id, result.timings_ms)
     return DigitizeResponse(
         corners=result.corners.tolist(),
+        corner_confidence=result.corner_confidence,
         aspect_source=result.aspect_source,
         width=result.width,
         height=result.height,
         params=result.params,
-        quality=Quality(),
+        quality=Quality(
+            score=result.quality["score"],
+            verdict=result.quality["verdict"],
+            issues=result.quality["issues"],
+        ),
         timings_ms=result.timings_ms,
         pipeline_version=PIPELINE_VERSION,
     )

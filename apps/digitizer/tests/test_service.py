@@ -114,8 +114,12 @@ def test_digitize_round_trip(client, storage, pattern):
     assert (body["width"], body["height"]) == (400, 300)
     assert body["corners"] == [[150, 100], [550, 100], [550, 400], [150, 400]]
     assert body["pipelineVersion"] == PIPELINE_VERSION
-    assert body["quality"] == {"score": None, "issues": []}
-    assert set(body["timingsMs"]) == {"S0", "S1", "S2", "S7"}
+    assert body["cornerConfidence"] == 1.0
+    quality = body["quality"]
+    assert 0 <= quality["score"] <= 100 and quality["verdict"] in {"good", "retake"}
+    # A 400 × 300 work is small: the score says so, with a code the app can word.
+    assert [issue["code"] for issue in quality["issues"]] == ["LOW_RESOLUTION"]
+    assert {"S0", "S1", "S2", "S3", "S4", "S6", "S7", "S8"} == set(body["timingsMs"])
     out = decode_jpeg(storage.objects["/tuval-private/digitized/1.jpg"])
     assert out.shape == (300, 400, 3)
     assert np.abs(out.astype(int) - pattern.astype(int)).mean() < 8
@@ -123,10 +127,28 @@ def test_digitize_round_trip(client, storage, pattern):
 
 
 def test_digitize_uses_the_typed_size(client):
-    hints = {"corners": None, "physicalSize": {"h": 50, "w": 100}}
+    corners = [[150, 100], [550, 100], [550, 400], [150, 400]]
+    hints = {"corners": corners, "physicalSize": {"h": 50, "w": 100}}
     body = post(client, job(hints=hints)).json()
     assert body["aspectSource"] == "user"
-    assert (body["width"], body["height"]) == (700, 350)
+    assert (body["width"], body["height"]) == (400, 200)
+
+
+def test_digitize_finds_the_corners_itself(client):
+    body = post(client, job(hints={"corners": None})).json()
+    corners = np.array(body["corners"])
+    assert np.abs(corners - [[150, 100], [550, 100], [550, 400], [150, 400]]).max() < 3
+    assert body["params"]["S1"]["source"] == "detected"
+    assert body["cornerConfidence"] > 0.5
+
+
+def test_digitize_without_enhancement(client, storage, pattern):
+    body = post(
+        client,
+        job(hints={"corners": [[150, 100], [550, 100], [550, 400], [150, 400]], "enhance": False}),
+    ).json()
+    assert body["params"]["enhance"] is False
+    assert "S3" not in body["timingsMs"]
 
 
 @pytest.mark.parametrize("signature", [None, "", "00" * 32, "not-hex"])

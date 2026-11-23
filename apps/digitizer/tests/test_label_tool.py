@@ -16,3 +16,13 @@ def test_parse_size(text, size):
 def test_parse_size_rejects(text):
     with pytest.raises(ValueError):
         parse_size(text)
+
+
+def test_sources_per_photo(tmp_path):
+    import json
+
+    from eval.label_tool import load_sources
+
+    assert load_sources(tmp_path) == {}
+    (tmp_path / "sources.json").write_text(json.dumps({"a.jpg": "Commons, CC BY 4.0"}), "utf-8")
+    assert load_sources(tmp_path) == {"a.jpg": "Commons, CC BY 4.0"}

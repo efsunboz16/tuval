@@ -24,7 +24,7 @@ from typing import Any
 
 import numpy as np
 
-from eval.dataset import DATA_DIR, Sample, load_dataset
+from eval.dataset import DATA_DIR, SPLITS, Sample, load_dataset
 from eval.methods import resolve, warp_quad
 from eval.metrics import (
     corner_error_pct,
@@ -167,17 +167,39 @@ def git_commit() -> str:
         return "?"
 
 
+def pair_lines(
+    summary: dict[str, dict[str, float | None]], pairs: list[tuple[str, str]]
+) -> list[str]:
+    """New method against its baseline, on the same samples: the merge rule in one table."""
+    headings = ["Yöntem ↔ temel"] + [title for _, title, *_ in SUMMARY]
+    body = []
+    for new, base in pairs:
+        if new not in summary or base not in summary:
+            continue
+        body.append(
+            [f"`{new}` ↔ `{base}`"]
+            + [
+                fmt_delta(summary[new][key], summary[base][key], lower, decimals)
+                for key, _, lower, decimals in SUMMARY
+            ]
+        )
+    return table(headings, body)
+
+
 def report_markdown(
     rows: list[Row],
     meta: dict[str, Any],
     previous: dict[str, dict[str, float | None]] | None,
+    pairs: list[tuple[str, str]] | None = None,
 ) -> str:
     summary = summarise(rows)
     lines = [
         f"# Dijitalleştirme ölçümü — {meta['version']}",
         "",
         f"- Tarih: {meta['date']} · commit `{meta['commit']}`",
-        f"- Veri seti: `{meta['dataset']}` ({meta['samples']} örnek)",
+        f"- Veri seti: `{meta['dataset']}` ({meta['samples']} örnek"
+        + (f", yarı `{meta['split']}`" if meta.get("split") else "")
+        + ")",
         "- Yöntemler:",
         *(f"  - `{m}`: {method_summary(m)}" for m in meta["methods"]),
         f"- LPIPS: {'var (AlexNet)' if meta['lpips'] else 'yok (`uv sync --extra lpips`)'}",
@@ -205,6 +227,10 @@ def report_markdown(
             ]
         )
     lines += table(headings, body)
+
+    if pairs:
+        lines += ["", "## Temele göre", ""]
+        lines += pair_lines(summary, pairs)
 
     glare_in = mean_of((r for r in rows if r.error is None), "glare_in_pct")
     if glare_in is not None:
@@ -253,8 +279,9 @@ def run(
     dataset: Path,
     methods: list[str],
     progress: Callable[[str], None] = print,
+    split: str | None = None,
 ) -> list[Row]:
-    samples = list(load_dataset(dataset))
+    samples = list(load_dataset(dataset, split))
     if not samples:
         raise SystemExit(f"no samples in {dataset}")
     rows = []
@@ -272,12 +299,20 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="pipeline version, e.g. v0 or 1.0.0")
     parser.add_argument("--compare", type=Path, help="an earlier report .json")
     parser.add_argument("--out", type=Path, default=REPORTS_DIR)
+    parser.add_argument(
+        "--split", choices=SPLITS, help="a: the half parameters are tuned on; b: held out"
+    )
+    parser.add_argument(
+        "--pair", action="append", default=[], metavar="NEW:BASE",
+        help="compare two methods of this run, e.g. v1_auto:v0_default",
+    )  # fmt: skip
     args = parser.parse_args()
 
     dataset = Path(args.dataset)
     if not dataset.is_absolute() and not dataset.exists():
         dataset = DATA_DIR / args.dataset
-    rows = run(dataset, args.methods)
+    rows = run(dataset, args.methods, split=args.split)
+    pairs = [tuple(p.split(":", 1)) for p in args.pair]
 
     previous = None
     if args.compare:
@@ -291,10 +326,13 @@ def main() -> None:
         "methods": args.methods,
         "lpips": lpips_available(),
         "compare": str(args.compare.name) if args.compare else None,
+        "split": args.split,
     }
     args.out.mkdir(parents=True, exist_ok=True)
-    stem = f"{meta['date']}-{args.version}"
-    markdown = report_markdown(rows, meta, previous)
+    stem = f"{meta['date']}-{args.version}-{dataset.name}" + (
+        f"-{args.split}" if args.split else ""
+    )
+    markdown = report_markdown(rows, meta, previous, pairs)
     (args.out / f"{stem}.md").write_text(markdown, encoding="utf-8", newline="\n")
     data = {"meta": meta, "summary": summarise(rows), "rows": [asdict(r) for r in rows]}
     text = json.dumps(data, ensure_ascii=False, indent=1, default=_json_default)

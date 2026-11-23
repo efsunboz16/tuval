@@ -2,7 +2,9 @@
 
     uv run python -m eval.label_tool <folder of photos> [--out eval/data/real-v1]
 
-Click the work's four corners (any order; the edge of the work, not the frame). Keys:
+Click the work's four corners (any order; the edge of the work, not the frame). A
+`sources.json` in the photo folder ({"file.jpg": "who, where, licence"}) gives each photo
+its own source; otherwise `--source` applies to all. Keys:
 Enter saves and goes on, Backspace removes the last point, S skips the photo, Esc stops.
 After the corners, the size (if known) and the surface are asked. Photos already labelled
 in the output folder are skipped, so the tool can be stopped and resumed.
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import json
 import shutil
 import tkinter as tk
 from pathlib import Path
@@ -40,6 +43,15 @@ def parse_size(text: str | None) -> tuple[float, float] | None:
     if h <= 0 or w <= 0:
         raise ValueError("size must be positive")
     return h, w
+
+
+def load_sources(folder: Path) -> dict[str, str]:
+    """Per-photo sources (licence, author) from `sources.json`, if the folder has one."""
+    path = folder / "sources.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in data.items()}
 
 
 class Labeller:
@@ -124,6 +136,7 @@ def main() -> None:
     args = parser.parse_args()
 
     photos = sorted(p for p in args.photos.iterdir() if p.suffix.lower() in PHOTO_SUFFIXES)
+    sources = load_sources(args.photos)
     for path in photos:
         sample_id = path.stem
         folder = args.out / sample_id
@@ -148,7 +161,7 @@ def main() -> None:
                 "physicalSize": None if size is None else {"h": size[0], "w": size[1]},
                 "surface": surface,
                 "conditions": {},
-                "source": args.source,
+                "source": sources.get(path.name, args.source),
             }),
         )  # fmt: skip
         print(f"saved {sample_id}")

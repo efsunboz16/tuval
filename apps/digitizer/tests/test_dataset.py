@@ -48,3 +48,21 @@ def test_read_rgb_keeps_channel_order(tmp_path):
     red[..., 0] = 255
     write_rgb(tmp_path / "r.png", red)
     assert read_rgb(tmp_path / "r.png")[0, 0].tolist() == [255, 0, 0]
+
+
+def test_splits_keep_a_works_photos_together(tmp_path, pattern):
+    from eval.dataset import split_of, work_key
+
+    assert work_key("aic-100829-1") == "aic-100829"
+    assert work_key("real-photo") == "real-photo"
+    assert work_key("commons-001") == "commons-001"
+    assert split_of("aic-100829-0") == split_of("aic-100829-1")
+    assert {split_of(f"w{i}-0") for i in range(20)} == {"a", "b"}
+
+    for sample_id in ("w1-0", "w1-1", "w2-0", "w3-0"):
+        save_label(tmp_path / sample_id, Label(sample_id, "photo.jpg", None,
+                                               np.zeros((4, 2)), None, "paper"))  # fmt: skip
+    a = [s.label.id for s in load_dataset(tmp_path, "a")]
+    b = [s.label.id for s in load_dataset(tmp_path, "b")]
+    assert sorted(a + b) == ["w1-0", "w1-1", "w2-0", "w3-0"]
+    assert ("w1-0" in a) == ("w1-1" in a)

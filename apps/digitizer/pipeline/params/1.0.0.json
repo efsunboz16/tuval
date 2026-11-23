@@ -1,0 +1,121 @@
+{
+  "S1": {
+    "workLongEdge": 1000,
+    "bilateralSigmaColor": 20,
+    "cannyLow": 20,
+    "approxEpsilons": [
+      0.01,
+      0.02,
+      0.035,
+      0.05
+    ],
+    "minSegmentShare": 0.06,
+    "linesPerGroup": 6,
+    "minAreaShare": 0.08,
+    "maxAreaShare": 0.995,
+    "minCornerAngle": 45,
+    "areaWeight": 0.5,
+    "minScore": 0.25,
+    "refine": true,
+    "refineReach": 0.004,
+    "refineMinGradient": 20,
+    "cannyHigh": 50,
+    "labWeights": [
+      1.0,
+      2.0,
+      2.0
+    ],
+    "borderSideCredit": 0.25,
+    "insideFrameSurfaces": [],
+    "maxFrameSteps": 3,
+    "innerMinSupport": 0.6,
+    "innerMinShare": 0.45,
+    "innerMaxShare": 0.97,
+    "frameMinGap": 0.005,
+    "frameEvenness": 0.25
+  },
+  "S2": {
+    "focalRange": [
+      0.4,
+      3.0
+    ]
+  },
+  "S3": {
+    "enabled": true,
+    "strength": 0.6,
+    "degree": 2,
+    "minSidesForFullDegree": 4,
+    "maxResidual": 0.08,
+    "maxGain": 2.0
+  },
+  "S4": {
+    "enabled": true,
+    "minGain": 0.5,
+    "maxGain": 2.0,
+    "paperBand": 0.04,
+    "paperSkip": 0.008,
+    "paperMinBrightness": 0.8,
+    "paperMaxSpread": 0.06,
+    "paperMinSides": 3,
+    "paperStrength": 0.5,
+    "greyStride": 4,
+    "greyMinLuminance": 0.03,
+    "greyMaxLuminance": 0.9,
+    "greyRounds": 5,
+    "greyMaxChroma": 0.15,
+    "greyMinShare": 0.02,
+    "greyFullShare": 0.2,
+    "greyStrength": 0.0,
+    "surroundMinSides": 2,
+    "surroundMaxSpread": 0.08,
+    "surroundStrength": 0.4,
+    "warmSlope": -2.1,
+    "coolSlope": -1.1,
+    "maxCast": 0.5,
+    "maxOffLine": 0.35,
+    "surroundMaxResidual": 0.1
+  },
+  "S6": {
+    "enabled": true,
+    "denoiseFromSigma": 4.0,
+    "denoiseColourPerSigma": 6,
+    "denoiseMaxColour": 30,
+    "denoiseDiameter": 5,
+    "denoiseSpace": 3,
+    "sharpenRadius": 1.0,
+    "sharpenAmount": 0.3
+  },
+  "S7": {
+    "jpegQuality": 92
+  },
+  "S8": {
+    "glareMinBlob": 0.0005,
+    "glareWarnPct": 0.3,
+    "glarePenaltyPerPct": 15,
+    "glareMaxPenalty": 45,
+    "sharpnessLongEdge": 1024,
+    "blurBelow": 60,
+    "blurPenalty": 40,
+    "clipWarnPct": 2,
+    "clipPenalty": 15,
+    "cornersUncertainBelow": 0.5,
+    "cornersPenalty": 30,
+    "lowResolutionBelow": 1200,
+    "lowResolutionPenalty": 15,
+    "retakeBelow": 60,
+    "tips": {
+      "GLARE": "Reflection on the work: tilt the phone a little away from the light and retake.",
+      "BLUR": "The photo is not sharp: hold still, or rest the phone, and retake.",
+      "UNDEREXPOSED": "Parts are too dark to see: add light or move to a window.",
+      "OVEREXPOSED": "Parts are burnt out: move away from direct light.",
+      "CORNERS_UNCERTAIN": "The work's edge was hard to find: check the corners.",
+      "LOW_RESOLUTION": "The work is small in the photo: move closer so it fills the frame."
+    }
+  },
+  "surround": {
+    "fieldLongEdge": 192,
+    "marginShare": 0.1,
+    "gapShare": 0.02,
+    "minSideCoverage": 0.3
+  }
+}

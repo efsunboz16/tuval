@@ -1,29 +1,41 @@
-"""The digitization pipeline (docs/DIGITIZATION.md §4).
+"""The digitization pipeline (docs/DIGITIZATION.md §4), classic v1.
 
-0.2.x is v0 on the server: the person's corners (or the whole frame) and perspective
-correction, nothing else. ROADMAP 9.3 brings S1 detection, light, colour and the score.
+    S0 decode → S1 edge → S2 perspective → S3 light → S4 colour → S6 detail → S7 JPEG → S8 score
+
+S5 (multi-frame glare removal) is ROADMAP 9.6; until then glare is reported by S8.
+Each stage reads its parameters from params/<version>.json and writes what it did into
+`params` of the result. Colour stages run in linear light on the rectified work, which is
+far smaller than the photo.
 """
 
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
+from pipeline.colour import balance
+from pipeline.detail import enhance_detail
+from pipeline.detect import detect
 from pipeline.geometry import (
     AspectSource,
     QuadInvalidError,
     check_quad,
-    frame_quad,
     sized_output,
     warp_quad,
 )
 from pipeline.ingest import FrameInvalidError, decode
-from pipeline.output import JPEG_QUALITY, encode_jpeg
+from pipeline.light import flatten_light, sample_surround
+from pipeline.output import encode_jpeg
+from pipeline.params import Params, load_params
+from pipeline.quality import assess
+from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "0.2.0"
+PIPELINE_VERSION = "1.0.0"
 
 
 @dataclass(frozen=True)
@@ -34,56 +46,101 @@ class Hints:
     physical_size: tuple[float, float] | None = None  # height, width in cm
     surface: str = "paper"
     calibration_card: bool = False
+    # Off: geometry only (S1, S2), as the person's "automatic enhancement" switch.
+    enhance: bool = True
 
 
 @dataclass
 class Result:
-    jpeg: bytes
-    width: int
-    height: int
+    image: np.ndarray  # the final work, sRGB uint8
     corners: np.ndarray
+    corner_confidence: float
     aspect_source: AspectSource
+    quality: dict[str, Any]
     params: dict[str, Any]
     timings_ms: dict[str, float] = field(default_factory=dict)
+    jpeg: bytes = b""
+
+    @property
+    def width(self) -> int:
+        return int(self.image.shape[1])
+
+    @property
+    def height(self) -> int:
+        return int(self.image.shape[0])
 
 
-def digitize(frames: list[bytes], hints: Hints, max_long_edge: int) -> Result:
-    """Run the pipeline over the frames. v0 uses the first frame only (S5 is ROADMAP 9.6)."""
+def process(
+    photo: np.ndarray, hints: Hints, max_long_edge: int, params: Params | None = None
+) -> Result:
+    """Run S1 to S6 and S8 over an upright RGB uint8 photo (no encoding)."""
+    p = params or load_params(PIPELINE_VERSION)
     timings: dict[str, float] = {}
+    record: dict[str, Any] = {"version": PIPELINE_VERSION}
 
-    def timed(stage: str, started: float) -> None:
-        timings[stage] = round((time.perf_counter() - started) * 1000, 1)
+    @contextmanager
+    def stage(name: str) -> Iterator[None]:
+        started = time.perf_counter()
+        yield
+        timings[name] = round((time.perf_counter() - started) * 1000, 1)
 
+    h, w = photo.shape[:2]
+    record["input"] = {"width": w, "height": h}
+
+    with stage("S1"):
+        if hints.corners is not None:
+            check_quad(hints.corners, w, h)
+            corners = np.asarray(hints.corners, dtype=np.float64)
+            confidence = 1.0
+            record["S1"] = {"source": "hint"}
+        else:
+            found = detect(photo, p["S1"], hints.surface)
+            corners, confidence = found.corners, found.confidence
+            record["S1"] = {"source": "detected", "method": found.method, "confidence": confidence}
+
+    with stage("S2"):
+        size, aspect_source, notes = sized_output(
+            corners, max_long_edge, hints.physical_size, (w, h), p["S2"]
+        )
+        work = warp_quad(photo, corners, size)
+        record["S2"] = {"aspectSource": aspect_source, "width": size[0], "height": size[1], **notes}
+
+    result = work
+    if hints.enhance:
+        linear = to_linear(work)
+        with stage("S3"):
+            surround = sample_surround(photo, corners, size, p["surround"])
+            linear, record["S3"] = flatten_light(linear, surround, p["S3"])
+        with stage("S4"):
+            linear, record["S4"] = balance(linear, p["S4"], hints.calibration_card, surround)
+        with stage("S6"):
+            result, record["S6"] = enhance_detail(to_srgb(linear), p["S6"])
+    else:
+        record["enhance"] = False
+
+    with stage("S8"):
+        quality = assess(work, result, confidence, p["S8"])
+
+    record["S7"] = {"format": "jpeg", "quality": p["S7"]["jpegQuality"], "icc": "sRGB"}
+    return Result(result, corners, confidence, aspect_source, quality, record, timings)
+
+
+def digitize(
+    frames: list[bytes], hints: Hints, max_long_edge: int, params: Params | None = None
+) -> Result:
+    """Decode, process and encode. v0/v1 use the first frame only (S5 is ROADMAP 9.6)."""
+    p = params or load_params(PIPELINE_VERSION)
     started = time.perf_counter()
     photo = decode(frames[0])
-    timed("S0", started)
-    h, w = photo.shape[:2]
+    decode_ms = round((time.perf_counter() - started) * 1000, 1)
 
+    result = process(photo, hints, max_long_edge, p)
     started = time.perf_counter()
-    if hints.corners is not None:
-        check_quad(hints.corners, w, h)
-        corners = np.asarray(hints.corners, dtype=np.float64)
-    else:
-        corners = frame_quad(w, h)
-    timed("S1", started)
-
-    started = time.perf_counter()
-    size, aspect_source = sized_output(corners, max_long_edge, hints.physical_size)
-    image = warp_quad(photo, corners, size)
-    timed("S2", started)
-
-    started = time.perf_counter()
-    jpeg = encode_jpeg(image)
-    timed("S7", started)
-
-    params = {
-        "framesUsed": 1,
-        "input": {"width": w, "height": h},
-        "S1": {"source": "hint" if hints.corners is not None else "frame"},
-        "S2": {"aspectSource": aspect_source, "interpolation": "lanczos4"},
-        "S7": {"format": "jpeg", "quality": JPEG_QUALITY, "width": size[0], "height": size[1]},
-    }
-    return Result(jpeg, size[0], size[1], corners, aspect_source, params, timings)
+    result.jpeg = encode_jpeg(result.image, p["S7"]["jpegQuality"])
+    result.timings_ms = {"S0": decode_ms, **result.timings_ms}
+    result.timings_ms["S7"] = round((time.perf_counter() - started) * 1000, 1)
+    result.params["framesUsed"] = 1
+    return result
 
 
 __all__ = [
@@ -93,4 +150,5 @@ __all__ = [
     "QuadInvalidError",
     "Result",
     "digitize",
+    "process",
 ]

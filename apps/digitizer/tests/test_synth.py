@@ -75,3 +75,40 @@ def test_panorama_at_a_steep_angle_still_fits():
     assert quad[:, 0].min() >= 0 and quad[:, 0].max() <= w
     assert quad[:, 1].min() >= 0 and quad[:, 1].max() <= h
     assert used.coverage <= cond.coverage
+
+
+def test_v2_breaks_the_pipelines_assumptions(pattern):
+    seen: dict[str, set] = {"wall": set(), "pattern": set(), "special": set(), "mat": set()}
+    for seed in range(40):
+        rng = np.random.default_rng(seed)
+        cond = synth.draw_v2(rng, synth.draw_conditions(np.random.default_rng(seed), "paper"))
+        seen["wall"].add(cond.wall_rgb is not None)
+        seen["pattern"].add(cond.pattern)
+        seen["special"].add(cond.special_cast)
+        seen["mat"].add(cond.mat is not None)
+        if cond.background == "table":
+            assert cond.pattern in {"tiles", "cloth"}
+    assert seen["special"] == {None, "fluorescent", "mixed"}
+    assert seen["mat"] == {True, False}
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"wall_rgb": (64, 84, 120)},
+        {"background": "table", "pattern": "tiles"},
+        {"mat": (0.1, (244, 242, 236))},
+        {"spotlight": (0.3, 0.4, 0.2, 1.2)},
+        {"special_cast": "mixed"},
+        {"special_cast": "fluorescent", "cast_strength": 1.0},
+    ],
+)
+def test_v2_conditions_render(pattern, changes):
+    plain, quad, _ = synth.render(pattern, (30.0, 40.0), neutral(), np.random.default_rng(3))
+    photo, quad2, cond = synth.render(
+        pattern, (30.0, 40.0), neutral(**changes), np.random.default_rng(3)
+    )
+    assert photo.shape == plain.shape
+    assert np.allclose(quad, quad2)  # the work is where it was; only its surroundings change
+    assert not np.array_equal(photo, plain)
+    assert set(cond.to_json()) > set(neutral().to_json())

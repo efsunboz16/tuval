@@ -64,6 +64,8 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 
 **S1 — Eser sınırı tespiti**
 - Klasik (v1): küçült → bilateral filtre → Canny + morfolojik kapama → `findContours` → `approxPolyDP` ile en büyük dışbükey dörtgen; olmazsa LSD çizgi segmentleri + Hough + dörtgen puanlama (alan, dik açıya yakınlık, kenar gücü).
+  - Uygulama notu (1.0.0): kenar haritası Lab kanallarının piksel başına en güçlü gradyanından, sabit eşikle (eserin kendi fırça izleri eşiği yükseltmesin; gri duvarda gri çizim gibi yalnız renkte ayrışan kenarlar kaçmasın). Aday dörtgenler kontur ve LSD çizgilerinden (açıklık ve sarı-mavi kanalı) gelir; puan = kenar üzerinde kalan çevre payı × alan^0,5. Kazanan, tam çözünürlükte her kenara dik en güçlü gradyana çizgi oturtularak incelir.
+  - Bilinen belirsizlik: paspartu ile kâğıt kenarı fotoğrafta aynı görünür (ikisi de düz bir şerit); dış kenar seçilebilir. Köşe düzeltme ekranı bunun için var.
 - ML (v3): hafif bir segmentasyon modeli (ör. MobileNet tabanlı U-Net/DeepLab, belge hizalama modelleri veya merkez noktası ipucuyla MobileSAM) → maske → en iyi uyan dörtgen.
 - **Kullanıcı her zaman köşeleri düzeltebilir** (düzenle ekranı, Skia ile büyüteçli tutamaçlar).
 
@@ -79,7 +81,9 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 **S4 — Renk ve beyaz dengesi** (öncelik sırası)
 1. Kalibrasyon kartı bulunduysa (ör. `colour-checker-detection`): doğrusal RGB'de en küçük kareler ile 3×3 renk düzeltme matrisi.
 2. Eserin boş kâğıt kenarı veya paspartu varsa: o bölgeyi nötr kabul eden beyaz nokta.
-3. Yoksa: yalnızca nötre yakın piksellerle kısıtlı gri-dünya, sınırlı güçte.
+3. Yoksa eserin çevresindeki duvar: düzgünse (parlaklık artığı küçük; ahşap, fayans, dağınıklık değil) ve rengi bir ışık kaynağının beyaz duvara verebileceği renkse. Işık kaynakları log(R/G)–log(B/G) düzleminde sıcak–soğuk doğrusu üzerindedir; çevre rengi bu doğruya izdüşürülür, doğru boyunca kalan kısım ışığın rengi, dik kalan kısım duvarın kendi tonu sayılır. Doğrudan çok uzak (yeşil, lacivert, kiremit boya) ya da aşırı sıcak (ahşap) çevre kullanılmaz. Sınırlı güçte (1.0.0'da %40).
+4. Yoksa: yalnızca nötre yakın piksellerle kısıtlı gri-dünya. **1.0.0'da varsayılan gücü 0 (kapalı):** müze eserlerinde gri-dünya tahmini ortalama (0,23; −0,34) sıcak yöne kayık ve bu kayma düşülse bile saçılması (0,19) gölge ışığının kendisi kadar; ölçümde gün ışığı ve gölgedeki eserleri bozdu. Güvenilir referans yoksa renk olduğu gibi kalır.
+- Bilinen belirsizlik: krem rengi duvar, sıcak ışık altındaki beyaz duvardan renkle ayırt edilemez; duvar adımının gücü bu yüzden sınırlı tutulur (`synthetic-v2` raporu).
 - Doygunluk asla artırılmaz. Çıktı sRGB + gömülü ICC profili (Display P3 Backlog).
 
 **S5 — Parlama**
@@ -88,11 +92,11 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 - v2: çoklu kare birleştirme — kareleri düzeltilmiş referansa hizala (ORB/AKAZE + homografi, ardından ECC ince hizalama); yansıma bakış açısıyla yer değiştirir, eserin kendisi değiştirmez → parlama bölgelerinde piksel bazında kareler arası minimum/medyan parlaklık → Laplasyen piramit ile kenarsız harmanlama.
 - v3: öğrenilmiş yansıma giderme modeli (yalnızca çoklu kare yetmediğinde).
 
-**S6 — Gürültü ve keskinlik:** düşük güçlü `fastNlMeansDenoisingColored` veya bilateral; küçük yarıçaplı unsharp mask, hale kontrolü. Doku (fırça izi, kâğıt lifi) içeriktir — agresif yumuşatma yok.
+**S6 — Gürültü ve keskinlik:** düşük güçlü `fastNlMeansDenoisingColored` veya bilateral; küçük yarıçaplı unsharp mask, hale kontrolü. Doku (fırça izi, kâğıt lifi) içeriktir — agresif yumuşatma yok. 1.0.0: gürültü (Immerkær tahmini) σ ≥ 4 ise bilateral; keskinleştirme yarıçap 1, miktar 0,3, sonuç her pikselin 3×3 komşuluk aralığında tutulur (hale olmaz).
 
 **S7 — Çıktı:** isteğe bağlı kenar kırpma; uzun kenar ≤ 4096 px JPEG kalite 92 (arşiv için ≤ 6000 px, Backlog), sRGB. `digitization` JSON'una: pipeline sürümü, köşeler, oran kaynağı, her aşamanın parametresi ve süresi.
 
-**S8 — Kalite skoru (0–100):** keskinlik, parlama alanı, pozlama kırpılması, köşe güveni, hizalama artığı. Skor < 60 ise somut ipucuyla yeniden çekim önerilir. Skor kullanıcıya rakam olarak değil "İyi / Tekrar çekmeyi düşün" ve ipucu olarak gösterilir.
+**S8 — Kalite skoru (0–100):** keskinlik, parlama alanı, pozlama kırpılması, köşe güveni, hizalama artığı. Skor < 60 ise somut ipucuyla yeniden çekim önerilir. Skor kullanıcıya rakam olarak değil "İyi / Tekrar çekmeyi düşün" ve ipucu olarak gösterilir. Sorun kodları sabittir (`GLARE`, `BLUR`, `UNDEREXPOSED`, `OVEREXPOSED`, `CORNERS_UNCERTAIN`, `LOW_RESOLUTION`; parlama için bölge kutusu); uygulama metni koda göre kendi `tr.json`'ından gösterir.
 
 ---
 
@@ -120,14 +124,18 @@ Digitizer servis sözleşmesi:
 POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, DIGITIZER_SECRET))
 {
   "artworkId": "…",
+  "issuedAt": "2026-11-23T10:00:00Z",          // 5 dk'dan eskisi reddedilir (tekrar oynatma)
   "frames": ["<presigned GET>", "..."],
   "hints": { "corners": [[x,y]×4] | null, "physicalSize": { "h": 42, "w": 30 } | null,
-             "surface": "paper|canvas|glass", "calibrationCard": true|false },
+             "surface": "paper|canvas|glass", "calibrationCard": true|false,
+             "enhance": true },                // false: yalnızca S1+S2 ("otomatik iyileştirme" kapalı)
   "output": { "putUrl": "<presigned PUT>", "maxLongEdge": 4096 }
 }
-→ 200 { "corners": [...], "aspectSource": "user|camera|quad", "params": {...},
-        "quality": { "score": 78, "issues": [{ "code": "GLARE", "region": [...], "tip": "..." }] },
-        "timingsMs": { "S1": 120, ... }, "pipelineVersion": "2.0.0" }
+→ 200 { "corners": [...], "cornerConfidence": 0.93, "aspectSource": "user|camera|quad",
+        "width": 3000, "height": 2200, "params": {...},
+        "quality": { "score": 78, "verdict": "good|retake",
+                     "issues": [{ "code": "GLARE", "region": [x0,y0,x1,y1], "tip": "..." }] },
+        "timingsMs": { "S1": 120, ... }, "pipelineVersion": "1.0.0" }
 ```
 Barındırma: geliştirmede lokal (`uvicorn`, port 8000); yayında ücretsiz CPU seçenekleri (Hugging Face Spaces, Render) veya API ile aynı VPS. ML eğitimi lokal NVIDIA GPU'da yapılabilir (RTX 50 serisi için CUDA 12.8+ destekli PyTorch sürümü gerekir); çıkarım için model ONNX'e çevrilir.
 

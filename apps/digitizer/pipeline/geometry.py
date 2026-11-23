@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import cv2
 import numpy as np
@@ -56,22 +56,107 @@ def output_size(quad: np.ndarray, max_edge: int) -> tuple[int, int]:
     return max(1, round(width * scale)), max(1, round(height * scale))
 
 
-def sized_output(
-    quad: np.ndarray, max_edge: int, physical_size: tuple[float, float] | None
-) -> tuple[tuple[int, int], AspectSource]:
-    """Output (width, height) and where its aspect ratio came from.
+def order_corners(points: np.ndarray) -> np.ndarray:
+    """Any four points as TL TR BR BL: sorted by angle around the centre, TL nearest the origin."""
+    p = np.asarray(points, dtype=np.float64).reshape(4, 2)
+    centre = p.mean(axis=0)
+    p = p[np.argsort(np.arctan2(p[:, 1] - centre[1], p[:, 0] - centre[0]))]
+    start = int(np.argmin(p.sum(axis=1)))
+    return np.roll(p, -start, axis=0)
 
-    A size the person typed (height, width in cm) wins: a photo taken at an angle cannot
-    show the true ratio. The long edge stays what the quad gives, capped at `max_edge`.
+
+def quad_area(quad: np.ndarray) -> float:
+    q = np.asarray(quad, dtype=np.float64)
+    return 0.5 * abs(
+        float(np.dot(q[:, 0], np.roll(q[:, 1], -1)) - np.dot(q[:, 1], np.roll(q[:, 0], -1)))
+    )
+
+
+def quad_is_convex(quad: np.ndarray) -> bool:
+    q = np.asarray(quad, dtype=np.float64)
+    edges = np.roll(q, -1, axis=0) - q
+    nxt = np.roll(edges, -1, axis=0)
+    turns = edges[:, 0] * nxt[:, 1] - edges[:, 1] * nxt[:, 0]
+    return bool((turns > 0).all())
+
+
+def camera_aspect(
+    quad: np.ndarray, width: int, height: int, focal_range: tuple[float, float]
+) -> tuple[float, float] | None:
+    """(width / height of the real rectangle, focal length in pixels), or None.
+
+    Zhang & He, "Whiteboard scanning and image enhancement" (2007): a rectangle seen by a
+    pinhole camera (principal point at the photo's centre, square pixels) fixes both the
+    focal length and its own aspect ratio, unless two sides are parallel in the photo.
+    """
+    u0, v0 = width / 2, height / 2
+    tl, tr, br, bl = np.asarray(quad, dtype=np.float64)
+    m1, m2, m3, m4 = (np.array([x - u0, y - v0, 1.0]) for x, y in (tl, tr, bl, br))
+    k2 = np.dot(np.cross(m1, m4), m3) / np.dot(np.cross(m2, m4), m3)
+    k3 = np.dot(np.cross(m1, m4), m2) / np.dot(np.cross(m3, m4), m2)
+    n2 = k2 * m2 - m1
+    n3 = k3 * m3 - m1
+    denominator = n2[2] * n3[2]
+    if abs(denominator) < 1e-9:
+        return None  # sides parallel: the photo was taken straight on
+    f2 = -(n2[0] * n3[0] + n2[1] * n3[1]) / denominator
+    if not np.isfinite(f2) or f2 <= 0:
+        return None
+    f = float(np.sqrt(f2))
+    long_side = max(width, height)
+    if not focal_range[0] * long_side <= f <= focal_range[1] * long_side:
+        return None  # an implausible lens: the quad is too noisy to trust
+    a_inv = np.diag([1 / f, 1 / f, 1.0])
+    ratio2 = np.sum((a_inv @ n2) ** 2) / np.sum((a_inv @ n3) ** 2)
+    return float(np.sqrt(ratio2)), f
+
+
+def sized_output(
+    quad: np.ndarray,
+    max_edge: int,
+    physical_size: tuple[float, float] | None,
+    photo_size: tuple[int, int] | None = None,
+    params: dict[str, Any] | None = None,
+) -> tuple[tuple[int, int], AspectSource, dict[str, Any]]:
+    """Output (width, height), where its aspect ratio came from, and notes for the record.
+
+    Priority (docs/DIGITIZATION.md §4 S2): the size the person typed (height, width in cm),
+    then the ratio the camera geometry gives, then the quad's own sides. The long edge
+    stays what the quad gives, capped at `max_edge`.
     """
     width, height = output_size(quad, max_edge)
-    if physical_size is None:
-        return (width, height), "quad"
-    h_cm, w_cm = physical_size
     long_edge = max(width, height)
-    if w_cm >= h_cm:
-        return (long_edge, max(1, round(long_edge * h_cm / w_cm))), "user"
-    return (max(1, round(long_edge * w_cm / h_cm)), long_edge), "user"
+    quad_ratio = width / height
+    notes: dict[str, Any] = {"quadRatio": round(quad_ratio, 4)}
+
+    camera = None
+    if photo_size is not None and params is not None:
+        camera = camera_aspect(quad, *photo_size, tuple(params["focalRange"]))
+        if camera is not None:
+            notes["cameraRatio"] = round(camera[0], 4)
+            notes["focalPx"] = round(camera[1], 1)
+
+    ratio: float
+    source: AspectSource
+    if physical_size is not None:
+        h_cm, w_cm = physical_size
+        ratio, source = w_cm / h_cm, "user"
+        seen = camera[0] if camera is not None else quad_ratio
+        # Height and width typed the wrong way round: the photo clearly shows the other one.
+        swapped = 1 / ratio
+        if (ratio - 1) * (seen - 1) < 0 and abs(np.log(swapped / seen)) < np.log(1.2):
+            ratio = swapped
+            notes["sizeSwapped"] = True
+    elif camera is not None:
+        ratio, source = camera[0], "camera"
+    else:
+        return (width, height), "quad", notes
+
+    if ratio >= 1:
+        size = (long_edge, max(1, round(long_edge / ratio)))
+    else:
+        size = (max(1, round(long_edge * ratio)), long_edge)
+    return size, source, notes
 
 
 def warp_quad(photo: np.ndarray, quad: np.ndarray, size: tuple[int, int]) -> np.ndarray:

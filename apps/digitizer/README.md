@@ -3,8 +3,21 @@
 The Python side of digitization ([docs/DIGITIZATION.md](../../docs/DIGITIZATION.md)):
 
 - `app/`: the HTTP service the API calls (ROADMAP 9.2).
-- `pipeline/`: the processing stages. For now this is v0: the person's corners and
-  perspective correction. The full classic pipeline is ROADMAP 9.3.
+- `pipeline/`: the classic pipeline (ROADMAP 9.3), one module per stage. Each stage reads
+  its settings from `pipeline/params/<version>.json`, and every result records what each
+  stage did.
+
+  | Stage | Module     | What it does                                                                             |
+  | ----- | ---------- | ---------------------------------------------------------------------------------------- |
+  | S0    | `ingest`   | Decode and turn the photo upright                                                        |
+  | S1    | `detect`   | Find the work's edge                                                                     |
+  | S2    | `geometry` | Perspective correction; aspect ratio from the typed size, then the camera, then the quad |
+  | S3    | `light`    | Flatten uneven light, read from the wall around the work                                 |
+  | S4    | `colour`   | White balance from a paper edge or a wall that could be white                            |
+  | S6    | `detail`   | Light denoising and halo-free sharpening                                                 |
+  | S7    | `output`   | JPEG with an sRGB profile                                                                |
+  | S8    | `quality`  | Score and issue codes                                                                    |
+
 - `eval/`: the measurement setup (9.1). Every pipeline change is judged by its reports.
 
 ## Setup
@@ -69,18 +82,38 @@ with corners, size, surface and conditions. The format is described in `eval/dat
   uv run python -m eval.synth                     # 55 works × 2 → 110 samples
   ```
 
-- **real-v1**: your own photos. Mark the corners with
-  `uv run python -m eval.label_tool <photo folder> --source "Pixel 8, window light"`.
-  Without a scanner there is no reference image yet, so real samples measure corners and
-  glare, not colour.
+- **synthetic-v2**: the same works, but the photos break the pipeline's assumptions on
+  purpose:
+
+  - coloured walls (sage, terracotta, navy, cream);
+  - tiled or striped tables;
+  - a passepartout;
+  - a spotlight;
+  - a green fluorescent cast;
+  - mixed light, warm on one side and cool on the other.
+
+  A stage tuned on v1 must not do harm here (`uv run python -m eval.synth --variant v2`).
+
+- **real-v1**: real camera photos. Mark the corners with
+  `uv run python -m eval.label_tool <photo folder> --source "Pixel 8, window light"`. A
+  `sources.json` in the folder gives each photo its own source and licence; the openly
+  licensed Wikimedia Commons photos are recorded this way. There is no scanner, so real
+  samples have no reference image yet: they measure corners and glare, not colour.
+
+**Splits.** Every sample belongs to half `a` or half `b`, decided by its work, so the two
+photos of one work are never split up. Parameters are tuned on `a` only, and reports use
+`--split b`, so a number is never measured on the data it was tuned on.
 
 ## Reports (`eval/reports/`, in git)
 
 ```bash
 uv run python -m eval.run --dataset synthetic-v1 \
   --method v0_default --method v0_manual --version v0
-uv run python -m eval.run ... --version 1.0.0 --compare eval/reports/2026-11-23-v0.json
+uv run python -m eval.run --dataset synthetic-v1 --split b   --method v0_default --method v0_manual --method v1_auto --method v1_manual   --pair v1_auto:v0_default --pair v1_manual:v0_manual --version 1.0.0
 ```
+
+- `--pair new:base` adds a table comparing two methods on the same samples.
+- `--compare <report.json>` compares this run against an earlier report.
 
 These metrics are reported:
 
@@ -99,5 +132,9 @@ Methods:
 - `v0_default`: the app's starting handles, left untouched.
 - `v0_manual`: handles on the true corners, perspective correction only. This is today's
   app at its best.
+- `v1_auto`: the pipeline finds the corners itself. It is given the size and surface,
+  which a person types in the app anyway.
+- `v1_manual`: the pipeline with the true corners. It shows what the light, colour and
+  detail stages add.
 - `external:<folder>`: outputs made elsewhere, as `<sample id>.jpg`. Use it for the phone's
   document scanner.

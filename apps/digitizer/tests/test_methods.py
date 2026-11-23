@@ -61,3 +61,17 @@ def test_resolve():
     assert resolve("v0_manual") is v0_manual
     with pytest.raises(KeyError):
         resolve("nope")
+
+
+def test_v1_methods_run_the_pipeline(pattern):
+    from tests.scenes import QUAD, scene
+
+    photo = scene(pattern, wall=(200, 200, 200))
+    label = Label("s", "photo.jpg", None, QUAD, (30.0, 40.0), "paper")
+    sample = Sample(folder=None, label=label)  # type: ignore[arg-type]
+    manual = resolve("v1_manual")(sample, photo)
+    assert manual.corners.tolist() == QUAD.tolist()
+    auto = resolve("v1_auto")(sample, photo)
+    assert np.linalg.norm(auto.corners - QUAD, axis=1).max() < 4
+    # The typed size sets the shape: 40 wide, 30 high.
+    assert auto.image.shape[1] / auto.image.shape[0] == pytest.approx(4 / 3, rel=0.01)

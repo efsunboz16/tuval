@@ -7,7 +7,13 @@ glare spot, and saved as JPEG. The truth (corners, colours) is known exactly, so
 run is comparable. Real photos keep the same format (eval/dataset.py) and are reported
 apart: a simulation does not have a real phone's HDR or sharpening.
 
-    uv run python -m eval.synth            # → eval/data/synthetic-v1
+    uv run python -m eval.synth                       # → eval/data/synthetic-v1
+    uv run python -m eval.synth --variant v2          # → eval/data/synthetic-v2
+
+v1 follows the pipeline's own assumptions (smooth light, near-white walls, one cast).
+v2 breaks them on purpose, so a stage tuned on v1 shows whether it does harm elsewhere:
+coloured walls, tiled or striped tables, a passepartout, a spotlight, a green fluorescent
+cast and mixed light (warm on one side, cool on the other).
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from eval.dataset import DATA_DIR, Label, save_label, write_rgb
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SEED_ASSETS = REPO_ROOT / "seed" / "assets"
 SYNTH_VERSION = "synthetic-v1"
+VARIANTS = ("v1", "v2")
 
 REFERENCE_LONG_EDGE = 1600
 PHOTO_LONG, PHOTO_SHORT = 2000, 1500
@@ -40,6 +47,11 @@ CASTS: dict[str, tuple[float, float, float]] = {
     "lamp": (1.25, 1.0, 0.62),  # warm tungsten-like
     "shade": (0.86, 1.0, 1.18),  # blue window shade
 }
+# v2 only: lights the pipeline's warm-cool line does not describe.
+FLUORESCENT = (0.9, 1.0, 0.86)  # greenish tube
+# v2 walls, sRGB: coloured paint, not tinted white.
+WALL_COLOURS = [(176, 196, 168), (196, 120, 96), (64, 84, 120), (220, 200, 150), (150, 150, 158)]
+MAT_COLOURS = [(244, 242, 236), (236, 228, 210), (40, 40, 42)]
 
 
 # --- colour ---------------------------------------------------------------------------
@@ -75,9 +87,26 @@ class Conditions:
     blur_sigma: float  # pixels
     glare: bool
     jpeg_quality: int
+    # v2 (None / False in v1):
+    wall_rgb: tuple[int, int, int] | None = None
+    pattern: str | None = None  # tiles | cloth, replaces the table
+    mat: tuple[float, tuple[int, int, int]] | None = None  # width share, sRGB colour
+    spotlight: tuple[float, float, float, float] | None = None  # x, y, radius, gain
+    special_cast: str | None = None  # fluorescent | mixed
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        extra: dict[str, Any] = {}
+        if self.wall_rgb is not None:
+            extra["wallRgb"] = list(self.wall_rgb)
+        if self.pattern is not None:
+            extra["pattern"] = self.pattern
+        if self.mat is not None:
+            extra["mat"] = {"share": round(self.mat[0], 3), "rgb": list(self.mat[1])}
+        if self.spotlight is not None:
+            extra["spotlight"] = [round(v, 3) for v in self.spotlight]
+        if self.special_cast is not None:
+            extra["specialCast"] = self.special_cast
+        return extra | {
             "background": self.background,
             "pitch": round(self.pitch, 2),
             "yaw": round(self.yaw, 2),
@@ -92,7 +121,7 @@ class Conditions:
             "blurSigma": round(self.blur_sigma, 2),
             "glare": self.glare,
             "jpegQuality": self.jpeg_quality,
-        }
+        }  # fmt: skip
 
 
 def draw_conditions(rng: np.random.Generator, surface: str) -> Conditions:
@@ -113,6 +142,34 @@ def draw_conditions(rng: np.random.Generator, surface: str) -> Conditions:
         glare=surface == "glass",
         jpeg_quality=int(rng.integers(86, 95)),
     )
+
+
+def draw_v2(rng: np.random.Generator, cond: Conditions) -> Conditions:
+    """v2's extra conditions, from their own random stream (v1 draws stay as they were)."""
+    wall_rgb = pattern = mat = spotlight = special = None
+    if cond.background == "wall":
+        if rng.random() < 0.7:
+            wall_rgb = tuple(int(v) for v in WALL_COLOURS[rng.integers(len(WALL_COLOURS))])
+    else:
+        pattern = str(rng.choice(["tiles", "cloth"]))
+    if rng.random() < 0.35:
+        mat = (float(rng.uniform(0.06, 0.15)), MAT_COLOURS[rng.integers(len(MAT_COLOURS))])
+    if rng.random() < 0.6:
+        spotlight = (
+            float(rng.uniform(0.2, 0.8)),
+            float(rng.uniform(0.2, 0.8)),
+            float(rng.uniform(0.12, 0.3)),
+            float(rng.uniform(0.6, 1.5)),
+        )
+    roll = rng.random()
+    if roll < 0.2:
+        special = "fluorescent"
+    elif roll < 0.4:
+        special = "mixed"
+    return replace(
+        cond, wall_rgb=wall_rgb, pattern=pattern, mat=mat, spotlight=spotlight,
+        special_cast=special,
+    )  # fmt: skip
 
 
 # --- geometry -------------------------------------------------------------------------
@@ -236,7 +293,32 @@ def light_field(cond: Conditions, size: tuple[int, int]) -> np.ndarray:
     gx, gy = cond.light_gradient
     gradient = 1 + gx * x + gy * y
     r2 = (x**2 + y**2) / 0.5
-    return np.clip(cond.exposure * gradient * (1 - cond.vignette * r2), 0.05, None)
+    field = cond.exposure * gradient * (1 - cond.vignette * r2)
+    if cond.spotlight is not None:
+        sx, sy, radius, gain = cond.spotlight
+        d2 = ((x + 0.5 - sx) * w / max(w, h)) ** 2 + ((y + 0.5 - sy) * h / max(w, h)) ** 2
+        field = field * (1 + gain * np.exp(-d2 / (2 * radius**2))) / (1 + gain / 2)
+    return np.clip(field, 0.05, None)
+
+
+def pattern_background(rng: np.random.Generator, kind: str, size: tuple[int, int]) -> np.ndarray:
+    """v2 tables: ceramic tiles with grout, or a striped cloth, in linear RGB."""
+    w, h = size
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    if kind == "tiles":
+        step = rng.uniform(90, 180)
+        a = np.array(rng.integers(150, 235, 3), np.float32)
+        b = np.array(rng.integers(60, 200, 3), np.float32)
+        checker = ((xx // step + yy // step) % 2)[..., None]
+        srgb = a * checker + b * (1 - checker)
+        grout = ((xx % step) < 4) | ((yy % step) < 4)
+        srgb[grout] = (210, 205, 195)
+    else:
+        colours = rng.integers(30, 230, (4, 3)).astype(np.float32)
+        band = ((xx + 0.3 * yy) // rng.uniform(25, 60) % 4).astype(int)
+        srgb = colours[band]
+    srgb = np.clip(srgb + rng.normal(0, 3, srgb.shape), 0, 255).astype(np.uint8)
+    return srgb_to_linear(srgb)
 
 
 def glare_spot(rng: np.random.Generator, quad: np.ndarray, size: tuple[int, int]) -> np.ndarray:
@@ -275,11 +357,41 @@ def render(
     mask = cv2.warpPerspective(
         np.ones((ref_h, ref_w), np.float32), homography, size, flags=cv2.INTER_LINEAR
     )[..., None]
-    scene = work * mask + background(rng, cond.background, size) * (1 - mask)
+    back = background(rng, cond.background, size)
+    # v2: its own random stream, so v1 renders exactly as before.
+    extra = np.random.default_rng(rng.integers(2**63)) if cond.wall_rgb or cond.pattern else None
+    if cond.wall_rgb is not None:
+        back = (
+            back
+            / np.maximum(back.mean(axis=(0, 1)), 1e-6)
+            * srgb_to_linear(np.array([[cond.wall_rgb]], np.uint8))[0, 0]
+        )
+    if cond.pattern is not None and extra is not None:
+        back = pattern_background(extra, cond.pattern, size)
+    if cond.mat is not None:
+        share, colour = cond.mat
+        pad = share * max(ref_w, ref_h)
+        shift = np.array([[1, 0, pad], [0, 1, pad], [0, 0, 1]], np.float64)
+        mat_size = (round(ref_w + 2 * pad), round(ref_h + 2 * pad))
+        mat_mask = cv2.warpPerspective(
+            np.ones(mat_size[::-1], np.float32), homography @ np.linalg.inv(shift), size,
+            flags=cv2.INTER_LINEAR,
+        )[..., None]  # fmt: skip
+        mat_rgb = srgb_to_linear(np.array([[colour]], np.uint8))[0, 0]
+        back = mat_rgb * mat_mask + back * (1 - mat_mask)
+    scene = work * mask + back * (1 - mask)
 
     scene *= light_field(cond, size)[..., None]
     gains = np.array(CASTS[cond.cast], np.float32)
-    scene *= 1 + cond.cast_strength * (gains - 1)
+    if cond.special_cast == "fluorescent":
+        gains = np.array(FLUORESCENT, np.float32)
+    cast = 1 + cond.cast_strength * (gains - 1)
+    if cond.special_cast == "mixed":
+        t = np.linspace(0, 1, size[0], dtype=np.float32)[None, :, None]
+        warm = np.array(CASTS["lamp"], np.float32)
+        cool = np.array(CASTS["shade"], np.float32)
+        cast = (1 - t) * warm + t * cool
+    scene *= cast
     if cond.glare:
         scene += glare_spot(rng, quad, size)[..., None] * mask
 
@@ -305,7 +417,9 @@ def load_reference(path: Path) -> np.ndarray:
     return resize_long_edge(read_rgb(path), REFERENCE_LONG_EDGE)
 
 
-def generate(source: Path, out: Path, per_work: int, seed: int, limit: int | None) -> int:
+def generate(
+    source: Path, out: Path, per_work: int, seed: int, limit: int | None, variant: str = "v1"
+) -> int:
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     entries = sorted(manifest["artworks"].values(), key=lambda e: e["key"])
     if limit is not None:
@@ -321,6 +435,9 @@ def generate(source: Path, out: Path, per_work: int, seed: int, limit: int | Non
             physical = (float(np.round(width_cm * ref_h / ref_w, 1)), width_cm)
             surface = str(rng.choice(["paper", "canvas", "glass"], p=[0.55, 0.25, 0.2]))
             cond = draw_conditions(rng, surface)
+            if variant == "v2":
+                v2_rng = np.random.default_rng(sample_seed(entry["key"], index, seed + 1000))
+                cond = draw_v2(v2_rng, cond)
             photo, quad, cond = render(reference, physical, cond, rng)
 
             sample_id = f"{entry['key']}-{index}"
@@ -337,7 +454,11 @@ def generate(source: Path, out: Path, per_work: int, seed: int, limit: int | Non
                     corners=quad,
                     physical_size=physical,
                     surface=surface,  # type: ignore[arg-type]
-                    conditions={"synthetic": SYNTH_VERSION, "seed": seed, **cond.to_json()},
+                    conditions={
+                        "synthetic": f"synthetic-{variant}",
+                        "seed": seed,
+                        **cond.to_json(),
+                    },
                     source=f"{src['museum']} {src['objectId']}, {src['license']}",
                 ),
             )
@@ -349,15 +470,17 @@ def generate(source: Path, out: Path, per_work: int, seed: int, limit: int | Non
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=SEED_ASSETS)
-    parser.add_argument("--out", type=Path, default=DATA_DIR / SYNTH_VERSION)
+    parser.add_argument("--variant", choices=VARIANTS, default="v1")
+    parser.add_argument("--out", type=Path, help="default: eval/data/synthetic-<variant>")
     parser.add_argument("--per-work", type=int, default=2)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--limit", type=int, default=None, help="only the first N works")
     args = parser.parse_args()
     if not (args.source / "manifest.json").exists():
         raise SystemExit(f"no seed images in {args.source}; run `pnpm db:seed` first")
-    count = generate(args.source, args.out, args.per_work, args.seed, args.limit)
-    print(f"{count} samples -> {args.out}")
+    out = args.out or DATA_DIR / f"synthetic-{args.variant}"
+    count = generate(args.source, out, args.per_work, args.seed, args.limit, args.variant)
+    print(f"{count} samples -> {out}")
 
 
 if __name__ == "__main__":
