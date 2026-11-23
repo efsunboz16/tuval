@@ -136,17 +136,26 @@ def sized_output(
             notes["cameraRatio"] = round(camera[0], 4)
             notes["focalPx"] = round(camera[1], 1)
 
-    ratio: float
-    source: AspectSource
+    typed = None
     if physical_size is not None:
         h_cm, w_cm = physical_size
-        ratio, source = w_cm / h_cm, "user"
+        typed = w_cm / h_cm
         seen = camera[0] if camera is not None else quad_ratio
         # Height and width typed the wrong way round: the photo clearly shows the other one.
-        swapped = 1 / ratio
-        if (ratio - 1) * (seen - 1) < 0 and abs(np.log(swapped / seen)) < np.log(1.2):
-            ratio = swapped
+        if (typed - 1) * (seen - 1) < 0 and abs(np.log(1 / typed / seen)) < np.log(1.2):
+            typed = 1 / typed
             notes["sizeSwapped"] = True
+        # A typed size far from what the photo shows is a typo or a wrong quad: forcing it
+        # would squash the work. The photo's own ratio is used, and the record says why.
+        limit = (params or {}).get("userMaxDeviation")
+        if limit is not None and abs(np.log(typed / seen)) > np.log(limit):
+            notes["sizeIgnored"] = round(typed, 4)
+            typed = None
+
+    ratio: float
+    source: AspectSource
+    if typed is not None:
+        ratio, source = typed, "user"
     elif camera is not None:
         ratio, source = camera[0], "camera"
     else:

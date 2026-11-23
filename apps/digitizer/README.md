@@ -109,7 +109,7 @@ photos of one work are never split up. Parameters are tuned on `a` only, and rep
 ```bash
 uv run python -m eval.run --dataset synthetic-v1 \
   --method v0_default --method v0_manual --version v0
-uv run python -m eval.run --dataset synthetic-v1 --split b   --method v0_default --method v0_manual --method v1_auto --method v1_manual   --pair v1_auto:v0_default --pair v1_manual:v0_manual --version 1.0.0
+uv run python -m eval.run --dataset synthetic-v1 --split b   --method v0_default --method v0_manual --method v1_auto --method v1_auto_margin --method v1_manual   --pair v1_auto:v0_default --pair v1_auto_margin:v0_default --pair v1_manual:v0_manual --version 1.1.0
 ```
 
 - `--pair new:base` adds a table comparing two methods on the same samples.
@@ -134,6 +134,8 @@ Methods:
   app at its best.
 - `v1_auto`: the pipeline finds the corners itself. It is given the size and surface,
   which a person types in the app anyway.
+- `v1_auto_margin`: as `v1_auto`, with "Kenar boşluğunu dahil et" on. Where the pipeline cut away
+  a blank margin (a sheet, a mat, a plain backdrop), the second run keeps it.
 - `v1_manual`: the pipeline with the true corners. It shows what the light, colour and
   detail stages add.
 - `external:<folder>`: outputs made elsewhere, as `<sample id>.jpg`. Use it for the phone's

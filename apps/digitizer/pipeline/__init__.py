@@ -35,7 +35,7 @@ from pipeline.params import Params, load_params
 from pipeline.quality import assess
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.0.0"
+PIPELINE_VERSION = "1.1.0"
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,8 @@ class Result:
     image: np.ndarray  # the final work, sRGB uint8
     corners: np.ndarray
     corner_confidence: float
+    # Detected corners with the plain margin round the work included, when there is one.
+    alternate_corners: np.ndarray | None
     aspect_source: AspectSource
     quality: dict[str, Any]
     params: dict[str, Any]
@@ -92,10 +94,11 @@ def process(
             check_quad(hints.corners, w, h)
             corners = np.asarray(hints.corners, dtype=np.float64)
             confidence = 1.0
+            alternate = None
             record["S1"] = {"source": "hint"}
         else:
             found = detect(photo, p["S1"], hints.surface)
-            corners, confidence = found.corners, found.confidence
+            corners, confidence, alternate = found.corners, found.confidence, found.outer
             record["S1"] = {"source": "detected", "method": found.method, "confidence": confidence}
 
     with stage("S2"):
@@ -122,7 +125,7 @@ def process(
         quality = assess(work, result, confidence, p["S8"])
 
     record["S7"] = {"format": "jpeg", "quality": p["S7"]["jpegQuality"], "icc": "sRGB"}
-    return Result(result, corners, confidence, aspect_source, quality, record, timings)
+    return Result(result, corners, confidence, alternate, aspect_source, quality, record, timings)
 
 
 def digitize(

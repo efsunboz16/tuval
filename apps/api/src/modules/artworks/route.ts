@@ -7,6 +7,9 @@ import {
   artworkOrderSchema,
   artworkUploadSchema,
   artworkUpdateSchema,
+  digitizationStateSchema,
+  digitizeAcceptSchema,
+  digitizeRunSchema,
   errorBodySchema,
   galleryPageSchema,
   galleryQuerySchema,
@@ -37,6 +40,7 @@ import {
   setArtworkLike,
   updateArtwork,
 } from './service';
+import { acceptDigitization, getDigitization, startDigitization } from '../digitize/service';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -81,6 +85,36 @@ const uploadUrlRoute = createRoute({
     200: json(artworkUploadSchema, 'Upload ticket for the declared file'),
     404: notFound,
     409: json(errorBodySchema, 'Not waiting for an upload'),
+    ...errorResponses,
+  },
+});
+
+const digitizeRoute = createRoute({
+  method: 'post',
+  path: '/{id}/digitize',
+  tags: ['Artworks'],
+  summary: "Digitize a draft's raw photo on the server (a new run each time)",
+  request: { params: idParam, ...body(digitizeRunSchema) },
+  responses: {
+    202: json(digitizationStateSchema, 'Run queued; poll GET /me/artworks/{id}/digitization'),
+    404: json(errorBodySchema, 'NOT_FOUND or UPLOAD_NOT_FOUND'),
+    409: json(errorBodySchema, 'Not a raw draft waiting for review'),
+    422: json(errorBodySchema, 'UPLOAD_INVALID: the photo is not the declared one'),
+    503: json(errorBodySchema, 'DIGITIZER_UNAVAILABLE: digitize on the phone instead'),
+    ...errorResponses,
+  },
+});
+
+const acceptDigitizationRoute = createRoute({
+  method: 'post',
+  path: '/{id}/digitization/accept',
+  tags: ['Artworks'],
+  summary: 'Keep the latest finished run: its result is processed like an upload',
+  request: { params: idParam, ...body(digitizeAcceptSchema) },
+  responses: {
+    200: json(ownArtworkSchema, 'Artwork, now processing'),
+    404: notFound,
+    409: json(errorBodySchema, 'DIGITIZE_RUN_STALE or not waiting for review'),
     ...errorResponses,
   },
 });
@@ -155,6 +189,8 @@ export interface ArtworkRouteDeps {
   storage: Storage;
   jobs: JobQueue;
   revalidator: Revalidator;
+  /** Server digitization is set up (ROADMAP 9.4). */
+  digitizer: boolean;
 }
 
 const byUser = (c: Context<AppEnv>) => c.get('actor').userId;
@@ -172,6 +208,7 @@ export function createArtworkRoutes({
   storage,
   jobs,
   revalidator,
+  digitizer,
 }: ArtworkRouteDeps) {
   const router = createRouter();
 
@@ -180,6 +217,8 @@ export function createArtworkRoutes({
   const uploadUrlLimit = rateLimit({ limit: 30, windowMs: HOUR, key: byUser });
   router.post('/drafts', uploadUrlLimit);
   router.post('/:id/upload-url', uploadUrlLimit);
+  // Each run is a few seconds of the digitizer's CPU.
+  router.post('/:id/digitize', rateLimit({ limit: 60, windowMs: HOUR, key: byUser }));
   const writeLimit = rateLimit({ limit: 60, windowMs: MINUTE, key: byUser });
   router.on(['POST', 'PATCH', 'DELETE'], '/:id', writeLimit);
   router.on(['POST', 'DELETE'], '/:id/*', writeLimit);
@@ -191,7 +230,39 @@ export function createArtworkRoutes({
       return c.json(await listGallery(db, storage, c.req.valid('query')), 200);
     })
     .openapi(draftRoute, async (c) =>
-      c.json(await createArtworkDraft(db, storage, c.get('actor'), c.req.valid('json')), 201),
+      c.json(
+        await createArtworkDraft(db, storage, c.get('actor'), c.req.valid('json'), new Date(), {
+          digitizer,
+        }),
+        201,
+      ),
+    )
+    .openapi(digitizeRoute, async (c) =>
+      c.json(
+        await startDigitization(
+          db,
+          storage,
+          jobs,
+          { digitizer },
+          c.get('actor'),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+        ),
+        202,
+      ),
+    )
+    .openapi(acceptDigitizationRoute, async (c) =>
+      c.json(
+        await acceptDigitization(
+          db,
+          storage,
+          jobs,
+          c.get('actor'),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+        ),
+        200,
+      ),
     )
     .openapi(completeRoute, async (c) =>
       c.json(
@@ -263,13 +334,27 @@ const ownArtworkRoute = createRoute({
   responses: { 200: json(ownArtworkSchema, 'Artwork'), 404: notFound, ...errorResponses },
 });
 
+const digitizationRoute = createRoute({
+  method: 'get',
+  path: '/{id}/digitization',
+  tags: ['Me'],
+  summary: 'The latest server digitization run of my draft, with a link to its result',
+  request: { params: idParam },
+  responses: {
+    200: json(digitizationStateSchema, 'Run'),
+    404: notFound,
+    409: json(errorBodySchema, 'Not a raw draft'),
+    ...errorResponses,
+  },
+});
+
 /** /api/v1/me/artworks */
 export function createMeArtworkRoutes({
   db,
   getSession,
   storage,
   revalidator,
-}: Omit<ArtworkRouteDeps, 'jobs'>) {
+}: Omit<ArtworkRouteDeps, 'jobs' | 'digitizer'>) {
   const router = createRouter();
   router.use(requireSession(getSession));
   router.put('/order', rateLimit({ limit: 60, windowMs: MINUTE, key: byUser }));
@@ -282,6 +367,9 @@ export function createMeArtworkRoutes({
       await reorderArtworks(db, revalidator, c.get('actor'), c.req.valid('json'));
       return c.body(null, 204);
     })
+    .openapi(digitizationRoute, async (c) =>
+      c.json(await getDigitization(db, storage, c.get('actor'), c.req.valid('param').id), 200),
+    )
     .openapi(ownArtworkRoute, async (c) =>
       c.json(await getOwnArtwork(db, storage, c.get('actor'), c.req.valid('param').id), 200),
     );

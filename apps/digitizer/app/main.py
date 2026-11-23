@@ -5,6 +5,7 @@ uv run uvicorn app.main:create_app --factory --port 8000
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -144,9 +145,14 @@ def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> Digi
     return DigitizeResponse(
         corners=result.corners.tolist(),
         corner_confidence=result.corner_confidence,
+        alternate_corners=None
+        if result.alternate_corners is None
+        else result.alternate_corners.tolist(),
         aspect_source=result.aspect_source,
         width=result.width,
         height=result.height,
+        bytes=len(result.jpeg),
+        sha256=hashlib.sha256(result.jpeg).hexdigest(),
         params=result.params,
         quality=Quality(
             score=result.quality["score"],

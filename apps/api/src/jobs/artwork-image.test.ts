@@ -68,6 +68,14 @@ describe('renderArtwork', () => {
     expect(shown.at(-1)?.width).toBe(1200);
   });
 
+  it('applies quarter turns after the EXIF orientation', async () => {
+    const input = await testJpeg(1600, 1200, { orientation: 6 });
+    expect([(await renderArtwork(input, { quarterTurns: 1 })).width]).toEqual([1600]);
+    const turned = await renderArtwork(await testJpeg(800, 600), { quarterTurns: 3 });
+    expect([turned.width, turned.height]).toEqual([600, 800]);
+    expect((await renderArtwork(await testJpeg(800, 600), { quarterTurns: 2 })).width).toBe(800);
+  });
+
   it('derives the palette, dominant colour, wall tint and thumbhash', async () => {
     const out = await renderArtwork(await testJpeg(800, 600));
 

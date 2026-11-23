@@ -1,6 +1,6 @@
 import { Canvas, Path, Skia } from '@shopify/react-native-skia';
 import { Image } from 'expo-image';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -22,8 +22,10 @@ import {
   type Point,
   type Quad,
 } from '@/features/upload/homography';
+import { enqueue } from '@/features/upload/queue';
 import { previewArtwork, renderArtwork } from '@/features/upload/render';
 import { t } from '@/i18n';
+import { useSession } from '@/lib/session';
 import { pigments, spacing, studio, type } from '@/theme';
 
 /** Touch target ≥ 44 pt (DESIGN.md §5.4); the visible dot is smaller. */
@@ -111,17 +113,23 @@ function Outline({ corners }: { corners: SharedValue<number[]> }) {
 }
 
 /**
- * v0 digitization (DIGITIZATION.md §7): four corner handles on the photo, perspective
- * correction and quarter turns. "Önizle" shows the result before it is made full size.
+ * Four corner handles on the photo, perspective correction and quarter turns. "Önizle"
+ * shows the result before it is made full size.
+ *
+ * Two uses (ROADMAP 9.4): `?mod=sunucu` fine-tunes the server's corners and hands them
+ * back to the review screen for a new run; otherwise the phone digitizes on its own (v0,
+ * DIGITIZATION.md §7: no server, or the artist chose it) and the work goes to the queue.
  */
 export default function EditScreen() {
   const flow = useUploadFlow();
-  const { source } = flow;
+  const { source, draft } = flow;
+  const { user } = useSession();
+  const forServer = useLocalSearchParams<{ mod?: string }>().mod === 'sunucu';
   const [fit, setFit] = useState<Fit | null>(null);
   const [turns, setTurns] = useState(flow.turns);
   const [preview, setPreview] = useState<{ uri: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<'invalid' | 'failed' | null>(null);
+  const [error, setError] = useState<'invalid' | 'failed' | 'saveFailed' | null>(null);
   const corners = useSharedValue<number[]>([0, 0, 0, 0, 0, 0, 0, 0]);
 
   const startQuad = (): Quad | null =>
@@ -135,7 +143,7 @@ export default function EditScreen() {
     // Only when the layout changes: later moves belong to the handles.
   }, [fit]);
 
-  if (!source) return <Redirect href="/yukle" />;
+  if (!source || !draft || !user) return <Redirect href="/yukle" />;
 
   function onLayout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
@@ -186,20 +194,35 @@ export default function EditScreen() {
 
   async function next() {
     const quad = currentQuad();
-    if (!quad || !source) return;
+    if (!quad || !source || !draft || !user) return;
     setError(null);
-    setBusy(true);
-    try {
-      const rendered = await renderArtwork(source, quad, turns);
-      if (!rendered) {
-        setError('invalid');
-        return;
-      }
+    if (forServer) {
+      // The review screen sees the new corners and starts a run with them.
       flow.setEdit(quad, turns);
-      flow.setRendered(rendered);
-      router.push('/yukle/bilgiler');
+      router.back();
+      return;
+    }
+    setBusy(true);
+    let rendered;
+    try {
+      rendered = await renderArtwork(source, quad, turns);
     } catch {
       setError('failed');
+      setBusy(false);
+      return;
+    }
+    if (!rendered) {
+      setError('invalid');
+      setBusy(false);
+      return;
+    }
+    try {
+      flow.setEdit(quad, turns);
+      flow.setRendered(rendered);
+      const item = enqueue({ ownerId: user.id, image: rendered, draft });
+      router.replace({ pathname: '/yukle/gonder', params: { id: item.id } });
+    } catch {
+      setError('saveFailed');
     } finally {
       setBusy(false);
     }
@@ -247,7 +270,9 @@ export default function EditScreen() {
 
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="assertive">
-          {t(`upload.edit.${error}`)}
+          {error === 'saveFailed'
+            ? t('upload.details.errors.saveFailed')
+            : t(`upload.edit.${error}`)}
         </Text>
       ) : null}
 
@@ -274,7 +299,7 @@ export default function EditScreen() {
       </View>
       <View style={styles.footer}>
         <Button disabled={busy || !fit} onPress={() => void next()}>
-          {t('upload.edit.next')}
+          {forServer ? t('upload.edit.apply') : t('upload.edit.next')}
         </Button>
       </View>
     </SafeAreaView>

@@ -46,7 +46,7 @@ export function createMemoryStorage(): MemoryStorage {
     presignPut: ({ bucket, key, contentType, contentLength, expiresInSeconds }) =>
       Promise.resolve(
         `https://storage.test/${bucket}/${key}?type=${encodeURIComponent(contentType)}` +
-          `&length=${contentLength}&expires=${expiresInSeconds}`,
+          `&length=${contentLength ?? 'any'}&expires=${expiresInSeconds}`,
       ),
     presignGet: ({ bucket, key, expiresInSeconds }) =>
       Promise.resolve(`https://storage.test/${bucket}/${key}?expires=${expiresInSeconds}`),

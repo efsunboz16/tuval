@@ -93,6 +93,10 @@ export const ERROR_STATUS = {
   DIGITIZE_FRAME_UNAVAILABLE: 502,
   /** The digitizer could not upload its result (presigned PUT refused). */
   DIGITIZE_OUTPUT_FAILED: 502,
+  /** Server digitization is not set up here, or the digitizer cannot be reached; the app digitizes on the phone. */
+  DIGITIZER_UNAVAILABLE: 503,
+  /** The accepted result is not the latest run (corners or settings changed since). */
+  DIGITIZE_RUN_STALE: 409,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 } as const satisfies Record<string, number>;

@@ -65,6 +65,15 @@ def v1_auto(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(result.corners, result.image)
 
 
+def v1_auto_margin(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v1 with "Kenar boşluğunu dahil et" on: where the pipeline cut a blank margin away
+    (paper, mat, backdrop), the person keeps it, as the app's second run does."""
+    result = process(photo, _hints(sample, None), OUTPUT_MAX_EDGE)
+    if result.alternate_corners is not None:
+        result = process(photo, _hints(sample, result.alternate_corners), OUTPUT_MAX_EDGE)
+    return MethodResult(result.corners, result.image)
+
+
 def v1_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
     """v1 with the handles on the true corners: what light, colour and detail add."""
     result = process(photo, _hints(sample, sample.label.corners), OUTPUT_MAX_EDGE)
@@ -88,6 +97,7 @@ METHODS: dict[str, Method] = {
     "v0_default": v0_default,
     "v0_manual": v0_manual,
     "v1_auto": v1_auto,
+    "v1_auto_margin": v1_auto_margin,
     "v1_manual": v1_manual,
 }
 

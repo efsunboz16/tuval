@@ -1,3 +1,4 @@
+import hashlib
 import json
 import threading
 from datetime import UTC, datetime, timedelta
@@ -115,6 +116,10 @@ def test_digitize_round_trip(client, storage, pattern):
     assert body["corners"] == [[150, 100], [550, 100], [550, 400], [150, 400]]
     assert body["pipelineVersion"] == PIPELINE_VERSION
     assert body["cornerConfidence"] == 1.0
+    assert body["alternateCorners"] is None  # the person's corners: nothing to offer
+    stored = storage.objects["/tuval-private/digitized/1.jpg"]
+    assert body["bytes"] == len(stored)
+    assert body["sha256"] == hashlib.sha256(stored).hexdigest()
     quality = body["quality"]
     assert 0 <= quality["score"] <= 100 and quality["verdict"] in {"good", "retake"}
     # A 400 × 300 work is small: the score says so, with a code the app can word.
@@ -128,10 +133,19 @@ def test_digitize_round_trip(client, storage, pattern):
 
 def test_digitize_uses_the_typed_size(client):
     corners = [[150, 100], [550, 100], [550, 400], [150, 400]]
-    hints = {"corners": corners, "physicalSize": {"h": 50, "w": 100}}
+    hints = {"corners": corners, "physicalSize": {"h": 50, "w": 60}}
     body = post(client, job(hints=hints)).json()
     assert body["aspectSource"] == "user"
-    assert (body["width"], body["height"]) == (400, 200)
+    assert (body["width"], body["height"]) == (400, 333)
+
+
+def test_digitize_ignores_a_typed_size_far_from_the_photo(client):
+    corners = [[150, 100], [550, 100], [550, 400], [150, 400]]
+    hints = {"corners": corners, "physicalSize": {"h": 50, "w": 100}}
+    body = post(client, job(hints=hints)).json()
+    assert body["aspectSource"] != "user"
+    assert (body["width"], body["height"]) == (400, 300)
+    assert body["params"]["S2"]["sizeIgnored"] == 2.0
 
 
 def test_digitize_finds_the_corners_itself(client):
@@ -328,3 +342,11 @@ def test_unexpected_errors_keep_the_error_shape(storage, monkeypatch):
     assert response.status_code == 500
     assert error_code(response) == "INTERNAL_ERROR"
     assert "secret internals" not in response.text
+
+
+def test_signature_matches_the_api_vector():
+    # The same vector is in apps/api/src/lib/digitizer.test.ts: both sides must agree.
+    body = b'{"artworkId":"a","issuedAt":"2026-11-23T10:00:00Z"}'
+    assert sign(body, b"s" * 32) == (
+        "4bca44678eb67fe313c9ba3d004e517a9387c028e7721cb73f96359a62e05caf"
+    )

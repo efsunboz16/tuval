@@ -69,6 +69,19 @@ const envSchema = z.object({
    */
   EXPO_ACCESS_TOKEN: optional,
 
+  /**
+   * The digitizer service (ROADMAP 9.2–9.4) and the secret both sides sign with. Without
+   * them server digitization is off and the app digitizes on the phone (DIGITIZATION.md §5).
+   */
+  DIGITIZER_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  DIGITIZER_SECRET: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(32).optional(),
+  ),
+
   /** New clubs wait for a platform admin's approval before they are listed (ROADMAP 6.1). */
   CLUB_REQUIRES_APPROVAL: flag(true),
 

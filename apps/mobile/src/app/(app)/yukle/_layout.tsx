@@ -23,8 +23,9 @@ function CloseButton({ color }: { color: string }) {
 export const unstable_settings = { anchor: 'index' };
 
 /**
- * The upload flow (ARCHITECTURE.md §9): source → camera → corners → details → send.
- * Camera and corner screens are dark, the studio (DESIGN.md §5.4); the rest is paper.
+ * The upload flow (ARCHITECTURE.md §9): source → camera → details → the server's review
+ * (or corners on the phone) → send. Camera, review and corner screens are dark, the
+ * studio (DESIGN.md §5.4); the rest is paper.
  */
 export default function UploadLayout() {
   const c = useColors();
@@ -56,6 +57,15 @@ export default function UploadLayout() {
           name="duzenle"
           options={{
             title: t('upload.edit.title'),
+            headerTintColor: studio.text,
+            headerStyle: { backgroundColor: studio.background },
+            contentStyle: { backgroundColor: studio.background },
+          }}
+        />
+        <Stack.Screen
+          name="incele"
+          options={{
+            title: t('upload.review.title'),
             headerTintColor: studio.text,
             headerStyle: { backgroundColor: studio.background },
             contentStyle: { backgroundColor: studio.background },

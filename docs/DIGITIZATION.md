@@ -65,7 +65,8 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 **S1 — Eser sınırı tespiti**
 - Klasik (v1): küçült → bilateral filtre → Canny + morfolojik kapama → `findContours` → `approxPolyDP` ile en büyük dışbükey dörtgen; olmazsa LSD çizgi segmentleri + Hough + dörtgen puanlama (alan, dik açıya yakınlık, kenar gücü).
   - Uygulama notu (1.0.0): kenar haritası Lab kanallarının piksel başına en güçlü gradyanından, sabit eşikle (eserin kendi fırça izleri eşiği yükseltmesin; gri duvarda gri çizim gibi yalnız renkte ayrışan kenarlar kaçmasın). Aday dörtgenler kontur ve LSD çizgilerinden (açıklık ve sarı-mavi kanalı) gelir; puan = kenar üzerinde kalan çevre payı × alan^0,5. Kazanan, tam çözünürlükte her kenara dik en güçlü gradyana çizgi oturtularak incelir.
-  - Bilinen belirsizlik: paspartu ile kâğıt kenarı fotoğrafta aynı görünür (ikisi de düz bir şerit); dış kenar seçilebilir. Köşe düzeltme ekranı bunun için var.
+  - Uygulama notu (1.1.0): eser çoğu zaman düz bir zemin üstünde çekilir (beyaz karton, paspartu, duvar, ekrandaki sayfa) ve en güçlü dörtgen o zemindir. Kazanan dörtgenin kenar şeridi tek renkse bu renk içeri doğru komşudan komşuya doldurulur (yumuşak ışık geçişi geçer, eserin keskin kenarı durdurur). Geriye dörtgen biçimli bir bölge kalırsa eser odur; serbest bir çizim gibi dörtgen olmayan bir bölgede kâğıt kenarı korunur. Zeminin dörtgeni `alternateCorners` olarak döner; uygulama bunu "Kenar boşluğunu dahil et" anahtarıyla sunar.
+  - Bilinen belirsizlik: paspartu ile kâğıt kenarı fotoğrafta aynı görünür (ikisi de düz bir şerit). Varsayılan, yalnızca resmin alınmasıdır (kullanıcı kararı, 9.4); kâğıdı eserden sayan durumda anahtar açılır. Ölçüm: `synthetic-v1`'de kâğıt kenarları doğru cevaba dahil olduğundan varsayılan köşe hatası %0,32'den %2,11'e çıkar, anahtar açıkken (`v1_auto_margin`) yine %0,32'dir.
 - ML (v3): hafif bir segmentasyon modeli (ör. MobileNet tabanlı U-Net/DeepLab, belge hizalama modelleri veya merkez noktası ipucuyla MobileSAM) → maske → en iyi uyan dörtgen.
 - **Kullanıcı her zaman köşeleri düzeltebilir** (düzenle ekranı, Skia ile büyüteçli tutamaçlar).
 
@@ -73,6 +74,7 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 - `getPerspectiveTransform` + `warpPerspective` (Lanczos).
 - En-boy oranı önceliği: (1) kullanıcının girdiği `heightCm × widthCm`, (2) kamera iç parametreleriyle dörtgenden oran tahmini (beyaz tahta tarama yöntemi), (3) dörtgen kenar ortalamaları.
 - Bu yüzden boyut alanı yükleme formunda "boyutu biliyorsan gir, düzeltme daha doğru olur" diye istenir.
+- 1.1.0: girilen oran (ya da ters çevrilmişi) fotoğrafta görülen orandan %25'ten fazla farklıysa uygulanmaz (yazım hatası veya yanlış dörtgen; zorlamak eseri ezer). Görülen oran kullanılır, kayda `sizeIgnored` yazılır.
 
 **S3 — Aydınlatma düzleştirme**
 - Eserin içeriğinden ışık tahmin etmek tehlikelidir (eserdeki bilinçli koyu alanlar "gölge" sanılır). Bunun yerine **eserin hemen çevresindeki duvar/masa pikselleri** kullanılır: dörtgenin dışındaki şeritten parlaklık örnekleri → 2B düşük dereceli polinom yüzey uydur → eserin içine ekstrapole et → bölerek düzleştir.
@@ -118,6 +120,12 @@ Mobil: rehberli çekim → 1–3 ham kare + cihazın köşe önerisi
   → onay → normal artwork.process hattı (varyantlar)
 Çevrimdışı/sunucu yoksa: cihazda yalnızca S1+S2 (köşe + perspektif) ile devam.
 ```
+Uygulama notu (9.4):
+- **Sıra.** Kaynak → bilgiler formu → inceleme. Form önce gelir: boyut ve yüzey S2'ye ipucu olur (`tuval` → `canvas`, diğerleri `paper`), taslak da başlık ister.
+- **Taslak.** `source: 'raw'`; eser inceleme boyunca `uploading` durumunda kalır. Çalıştırmalar `artworks.digitization.server` alanında tutulur (`run` sayacı, istenen köşeler, `enhance`, digitizer yanıtının tamamı); işçi yalnızca son çalıştırmanın sonucunu yazar.
+- **Önce/sonra.** "Önce", sunucunun köşeleriyle telefonda düzeltilmiş ham görüntü; "sonra", sunucu çıktısı. Köşe ayarı ve iyileştirme anahtarı yeni bir çalıştırma başlatır; döndürme onayda `artwork.process`'e geçer.
+- **Yedek akış.** Yedeğe şu durumlarda geçilir: digitizer yapılandırılmamış (503, uygulama hiç sormadan cihaza geçer), ağ yok, iş başarısız ya da 90 sn'yi geçti. Bu durumda telefon v0 düzenle ekranını sunucunun bulduğu köşelerle (bulduysa) açar ve sunucu taslağını siler; kalırsa gece temizliği siler.
+- **Yeniden deneme.** `digitize.run` iki deneme alır (5 sn arayla, 2 dk zaman aşımı). Doğrulama ve bozuk kare hataları yeniden denenmez.
 
 Digitizer servis sözleşmesi:
 ```
@@ -131,11 +139,11 @@ POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, 
              "enhance": true },                // false: yalnızca S1+S2 ("otomatik iyileştirme" kapalı)
   "output": { "putUrl": "<presigned PUT>", "maxLongEdge": 4096 }
 }
-→ 200 { "corners": [...], "cornerConfidence": 0.93, "aspectSource": "user|camera|quad",
+→ 200 { "corners": [...], "alternateCorners": [...] | null, "cornerConfidence": 0.93, "aspectSource": "user|camera|quad",
         "width": 3000, "height": 2200, "params": {...},
         "quality": { "score": 78, "verdict": "good|retake",
                      "issues": [{ "code": "GLARE", "region": [x0,y0,x1,y1], "tip": "..." }] },
-        "timingsMs": { "S1": 120, ... }, "pipelineVersion": "1.0.0" }
+        "timingsMs": { "S1": 120, ... }, "bytes": 812345, "sha256": "…", "pipelineVersion": "1.1.0" }
 ```
 Barındırma: geliştirmede lokal (`uvicorn`, port 8000); yayında ücretsiz CPU seçenekleri (Hugging Face Spaces, Render) veya API ile aynı VPS. ML eğitimi lokal NVIDIA GPU'da yapılabilir (RTX 50 serisi için CUDA 12.8+ destekli PyTorch sürümü gerekir); çıkarım için model ONNX'e çevrilir.
 

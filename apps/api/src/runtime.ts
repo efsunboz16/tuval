@@ -1,5 +1,6 @@
 import { createDb, createPool } from './db/client';
 import { env } from './env';
+import { createDigitizerClient } from './lib/digitizer';
 import { createLogger } from './lib/logger';
 import { createS3Storage } from './lib/storage';
 
@@ -17,5 +18,10 @@ export function createRuntime() {
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
     buckets: { public: env.S3_BUCKET_PUBLIC, private: env.S3_BUCKET_PRIVATE },
   });
-  return { logger, pool, db: createDb(pool), storage };
+  // Server digitization (ROADMAP 9.4): both values, or the app digitizes on the phone.
+  const digitizer =
+    env.DIGITIZER_URL && env.DIGITIZER_SECRET
+      ? createDigitizerClient({ url: env.DIGITIZER_URL, secret: env.DIGITIZER_SECRET })
+      : undefined;
+  return { logger, pool, db: createDb(pool), storage, digitizer };
 }

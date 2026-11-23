@@ -88,15 +88,25 @@ async function encode(pipeline: Sharp): Promise<RenderedFile> {
   return { body: data, width: info.width, height: info.height };
 }
 
-export async function renderArtwork(input: Uint8Array): Promise<RenderedArtwork> {
+export interface RenderOptions {
+  /** Quarter turns clockwise after EXIF orientation (the artist's rotate button, ROADMAP 9.4). */
+  quarterTurns?: number;
+}
+
+export async function renderArtwork(
+  input: Uint8Array,
+  { quarterTurns = 0 }: RenderOptions = {},
+): Promise<RenderedArtwork> {
   // Decode once: upright, sRGB, 8 bits per channel. The raw pixels feed every output.
   let decoded: { data: Buffer; info: OutputInfo };
   try {
-    decoded = await sharp(input, { limitInputPixels: ARTWORK_MAX_PIXELS, failOn: 'error' })
-      .rotate()
-      .toColourspace('srgb')
-      .raw()
-      .toBuffer({ resolveWithObject: true });
+    const turns = ((quarterTurns % 4) + 4) % 4;
+    let image = sharp(input, {
+      limitInputPixels: ARTWORK_MAX_PIXELS,
+      failOn: 'error',
+    }).autoOrient();
+    if (turns > 0) image = image.rotate(turns * 90);
+    decoded = await image.toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   } catch (error) {
     throw new UnreadableImageError(error);
   }

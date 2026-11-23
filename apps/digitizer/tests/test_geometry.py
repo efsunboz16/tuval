@@ -98,7 +98,19 @@ def test_sized_output_turns_round_a_size_typed_the_wrong_way():
     assert source == "user"
     assert notes["sizeSwapped"] is True
     assert size[0] > size[1]
-    # A typed ratio that merely differs is kept.
-    size, _, notes = sized_output(quad, 4096, (30.0, 60.0), (1600, 1200), S2)
-    assert "sizeSwapped" not in notes
-    assert size[0] == 2 * size[1]
+    # A typed ratio that differs a little is kept: the cm are more exact than the photo.
+    size, source, notes = sized_output(quad, 4096, (30.0, 50.0), (1600, 1200), S2)
+    assert "sizeSwapped" not in notes and source == "user"
+    assert size[0] / size[1] == pytest.approx(5 / 3, rel=0.01)
+
+
+def test_sized_output_ignores_a_size_far_from_the_photo():
+    # 2:1 typed for a 3:2 work: a typo or the wrong quad. Forcing it would squash the work.
+    quad = pinhole_quad(1.5, 10, 5)
+    limited = {**S2, "userMaxDeviation": 1.25}
+    size, source, notes = sized_output(quad, 4096, (30.0, 60.0), (1600, 1200), limited)
+    assert source == "camera"
+    assert notes["sizeIgnored"] == 2.0
+    assert size[0] / size[1] == pytest.approx(1.5, rel=0.02)
+    # Without the limit (1.0.0 parameters) the typed size still wins.
+    assert sized_output(quad, 4096, (30.0, 60.0), (1600, 1200), S2)[1] == "user"

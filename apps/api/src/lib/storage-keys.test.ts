@@ -11,6 +11,9 @@ import {
   parseUploadKey,
   postImageKey,
   rawFrameKey,
+  rawFramePrefix,
+  digitizedKey,
+  digitizedPrefix,
   sha8,
   uploadKey,
 } from './storage-keys';
@@ -34,6 +37,9 @@ describe('storage keys (ARCHITECTURE.md §8.3)', () => {
       `originals/${USER}/${ARTWORK}/abcdef12.jpg`,
     );
     expect(rawFrameKey(ARTWORK, 3)).toBe(`raw/${ARTWORK}/frame-3.jpg`);
+    expect(rawFramePrefix(ARTWORK)).toBe(`raw/${ARTWORK}/`);
+    expect(digitizedKey(ARTWORK, 2)).toBe(`digitized/${ARTWORK}/run-2.jpg`);
+    expect(digitizedPrefix(ARTWORK)).toBe(`digitized/${ARTWORK}/`);
     expect(artworkVariantKey(ARTWORK, 'w640', 'abcdef12', 'avif')).toBe(
       `art/${ARTWORK}/w640-abcdef12.avif`,
     );
@@ -58,6 +64,7 @@ describe('storage keys (ARCHITECTURE.md §8.3)', () => {
     expect(() => originalPrefix(USER, '../x')).toThrow();
     expect(() => rawFrameKey(ARTWORK, -1)).toThrow();
     expect(() => rawFrameKey(ARTWORK, 1.5)).toThrow();
+    expect(() => digitizedKey(ARTWORK, 0)).toThrow();
   });
 
   it('reads back only exact upload keys', () => {

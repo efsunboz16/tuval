@@ -87,6 +87,30 @@ describe('S3 storage (RustFS)', () => {
     await storage.delete('private', objectKey);
   });
 
+  it('signs a PUT without a size for the digitizer, still bound to its type', async () => {
+    const objectKey = key();
+    const url = await storage.presignPut({
+      bucket: 'private',
+      key: objectKey,
+      contentType: 'image/jpeg',
+      expiresInSeconds: 60,
+    });
+    const wrongType = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'text/html' },
+      body: bytes('<p>'),
+    });
+    expect(wrongType.ok).toBe(false);
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: bytes('any size at all'),
+    });
+    expect(res.status).toBe(200);
+    expect((await storage.head('private', objectKey))?.bytes).toBe(15);
+    await storage.delete('private', objectKey);
+  });
+
   it('refuses a body of another size or type than the URL was signed for', async () => {
     const objectKey = key();
     const url = await storage.presignPut({

@@ -67,9 +67,15 @@ class DigitizeResponse(Model):
     corners: list[Point]
     # 1 when the person placed the corners; from detection otherwise (0: not found).
     corner_confidence: float
+    # Found corners with the blank margin (paper, mat, backdrop) round the work included;
+    # None when there is no such margin or the corners came from the person.
+    alternate_corners: list[Point] | None = None
     aspect_source: Literal["user", "camera", "quad"]
     width: int
     height: int
+    # Of the JPEG that was uploaded, so the API can record it without downloading it.
+    bytes: int
+    sha256: str
     params: dict
     quality: Quality
     timings_ms: dict[str, float]

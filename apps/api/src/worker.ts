@@ -10,7 +10,7 @@ import { createRevalidator } from './lib/revalidate';
 import { createExpoPushSender } from './modules/push/expo';
 import { createRuntime } from './runtime';
 
-const { logger, pool, db, storage } = createRuntime();
+const { logger, pool, db, storage, digitizer } = createRuntime();
 
 const boss = await startBoss({ connectionString: env.DATABASE_URL, logger });
 // A worker apart from the API tells the web of changes too; the API's own home cache
@@ -27,6 +27,7 @@ await startWorker(boss, {
   logger,
   revalidator,
   push: createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger }),
+  digitizer,
 });
 
 let stopping = false;

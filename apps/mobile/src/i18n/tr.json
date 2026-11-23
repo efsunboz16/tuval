@@ -234,7 +234,8 @@
       "next": "Devam",
       "working": "Hazırlanıyor…",
       "invalid": "Köşeler kesişiyor. Tutamaçları eserin köşelerine sırayla yerleştir.",
-      "failed": "Görsel hazırlanamadı. Yeniden dene."
+      "failed": "Görsel hazırlanamadı. Yeniden dene.",
+      "apply": "Köşeleri uygula"
     },
     "details": {
       "title": "Bilgiler",
@@ -251,7 +252,7 @@
       "tagsHint": "Virgülle ayır: manzara, deniz. En fazla 10 etiket.",
       "visibility": "Kimler görebilir?",
       "publicConsent": "Bu eserin herkese açık galeride gösterilmesine izin veriyorum.",
-      "submit": "Eser ekle",
+      "submit": "Devam",
       "errors": {
         "title": "Eser adı 1 ile 120 karakter arasında olmalı.",
         "year": "Yılı dört haneli yaz; gelecekteki bir yıl olamaz.",
@@ -330,6 +331,39 @@
       "body": "Eklediğin eserler bilgisayarındaki sayfada da görünür.",
       "finish": "Bitir",
       "finishHint": "Bağlantıyı kapatır. Eklediğin eserler portfolyonda kalır."
+    },
+    "review": {
+      "title": "Sonucu incele",
+      "sending": "Fotoğraf gönderiliyor…",
+      "working": "Eser düzeltiliyor: köşeler, ışık ve renk…",
+      "compare": "Önce ve sonra karşılaştırması",
+      "compareHint": "Çizgiyi sola ya da sağa kaydırarak iki hâli karşılaştır.",
+      "before": "Önce",
+      "after": "Sonra",
+      "good": "İyi görünüyor.",
+      "retake": "Tekrar çekmeyi düşün.",
+      "retakePhoto": "Yeniden çek",
+      "enhance": "Otomatik iyileştirme",
+      "enhanceHint": "Kapalıyken yalnızca köşeler ve perspektif düzeltilir; ışık ve renk olduğu gibi kalır.",
+      "margin": "Kenar boşluğunu dahil et",
+      "marginHint": "Açıkken eserin çevresindeki boş kâğıt, paspartu ya da zemin de sonuca girer.",
+      "accept": "Bu hâliyle ekle",
+      "accepting": "Ekleniyor…",
+      "issues": {
+        "GLARE": "Parlama var. Işığa göre telefonu biraz açılı tutup yeniden çek.",
+        "BLUR": "Görüntü biraz bulanık. Telefonu sabit tut, odaklanmasını bekle.",
+        "UNDEREXPOSED": "Fotoğraf karanlık. Daha aydınlık bir yerde ya da gün ışığında çek.",
+        "OVEREXPOSED": "Açık renkli bölgeler patlamış. Doğrudan ışıktan uzaklaş.",
+        "CORNERS_UNCERTAIN": "Köşelerden emin olunamadı. Köşeler'e dokunup kontrol et.",
+        "LOW_RESOLUTION": "Eser karede küçük kalmış. Biraz yaklaşıp yeniden çek."
+      },
+      "fallback": {
+        "title": "Sunucuda düzeltilemedi",
+        "offline": "Sunucuya ulaşılamadı. Telefonda düzeltip yükleyebilirsin; yükleme bağlantı gelince devam eder.",
+        "failed": "Bu fotoğraf sunucuda işlenemedi. Telefonda düzeltebilir ya da yeniden deneyebilirsin.",
+        "timeout": "İşlem beklenenden uzun sürüyor. Telefonda düzeltebilir ya da yeniden deneyebilirsin.",
+        "onPhone": "Telefonda düzelt"
+      }
     }
   },
   "link": {

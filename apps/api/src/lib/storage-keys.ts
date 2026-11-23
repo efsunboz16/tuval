@@ -6,7 +6,8 @@ import { createHash, randomUUID } from 'node:crypto';
  * private: uploads/{userId}/{avatar|cover|artwork|club-logo|club-cover|post-cover|post-image|competition-cover}/{uuid}
  *            single-use, deleted after complete
  *          originals/{userId}/{artworkId}/{sha8}.jpg
- *          raw/{artworkId}/frame-{n}.jpg
+ *          raw/{artworkId}/frame-{n}.jpg      the photo as taken, for server digitization
+ *          digitized/{artworkId}/run-{n}.jpg  one result per digitization run
  * public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
  *          avatars/{userId}/{sha8}.webp
  *          covers/{userId}/{sha8}.webp
@@ -94,6 +95,21 @@ export function originalPrefix(userId: string, artworkId: string): string {
 export function rawFrameKey(artworkId: string, frame: number): string {
   if (!Number.isInteger(frame) || frame < 0) throw new Error(`not a frame number: ${frame}`);
   return `raw/${id(artworkId)}/frame-${frame}.jpg`;
+}
+
+/** Folder of an artwork's raw frames, for deleting them together. */
+export function rawFramePrefix(artworkId: string): string {
+  return `raw/${id(artworkId)}/`;
+}
+
+/** Where the digitizer puts the result of run `run` (ROADMAP 9.4). */
+export function digitizedKey(artworkId: string, run: number): string {
+  if (!Number.isInteger(run) || run < 1) throw new Error(`not a run number: ${run}`);
+  return `digitized/${id(artworkId)}/run-${run}.jpg`;
+}
+
+export function digitizedPrefix(artworkId: string): string {
+  return `digitized/${id(artworkId)}/`;
 }
 
 export function artworkVariantKey(

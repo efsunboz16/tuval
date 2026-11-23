@@ -86,7 +86,7 @@ async function run(deps: JobDeps, artwork: Artwork): Promise<void> {
   const input = await storage.get('private', upload);
   if (!input) throw new Error(`upload missing for artwork ${artwork.id}`);
 
-  const rendered = await renderArtwork(input);
+  const rendered = await renderArtwork(input, { quarterTurns: acceptedTurns(artwork) });
   const bucket = variantBucket(artwork);
 
   const originalHash = sha8(rendered.original.body);
@@ -187,6 +187,14 @@ async function run(deps: JobDeps, artwork: Artwork): Promise<void> {
     'artwork.processed',
   );
   await notifyArtworkProcessed(db, logger, outcome.artwork);
+}
+
+/** The rotation the artist chose when accepting a server digitization (ROADMAP 9.4). */
+function acceptedTurns(artwork: Artwork): number {
+  const server = (artwork.digitization as { server?: { accepted?: { quarterTurns?: unknown } } })
+    ?.server;
+  const turns = server?.accepted?.quarterTurns;
+  return typeof turns === 'number' && Number.isInteger(turns) ? turns : 0;
 }
 
 function sha256Hex(body: Uint8Array): string {

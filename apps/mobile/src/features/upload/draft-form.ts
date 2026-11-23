@@ -80,7 +80,7 @@ export function tagsOf(value: string): string[] {
     .filter((tag) => tag !== '');
 }
 
-const labelSchema = artworkDraftSchema.omit({ file: true, uploadSessionId: true });
+const labelSchema = artworkDraftSchema.omit({ file: true, uploadSessionId: true, source: true });
 
 export type DraftCheck =
   { ok: true; draft: Omit<DraftBody, 'file'> } | { ok: false; fields: DraftField[] };

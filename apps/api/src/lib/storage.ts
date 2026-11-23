@@ -36,8 +36,11 @@ export interface PresignPutInput {
   bucket: BucketKind;
   key: string;
   contentType: string;
-  /** Signed, so the storage rejects a body of any other size. */
-  contentLength: number;
+  /**
+   * Signed, so the storage rejects a body of any other size. Left out only for a trusted
+   * writer whose output size is not known in advance (the digitizer, ROADMAP 9.4).
+   */
+  contentLength?: number;
   expiresInSeconds: number;
 }
 
@@ -156,11 +159,13 @@ export function createS3Storage(config: S3StorageConfig, client = createS3Client
           Bucket: bucketName(bucket),
           Key: key,
           ContentType: contentType,
-          ContentLength: contentLength,
+          ...(contentLength === undefined ? {} : { ContentLength: contentLength }),
         }),
         {
           expiresIn: expiresInSeconds,
-          signableHeaders: new Set(['content-type', 'content-length']),
+          signableHeaders: new Set(
+            contentLength === undefined ? ['content-type'] : ['content-type', 'content-length'],
+          ),
         },
       ),
 

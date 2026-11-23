@@ -6,6 +6,13 @@ combination tried). Each candidate quad is scored by how much of its outline lie
 edge, and by its area. The winner is refined at full resolution: each side is fitted to
 the strongest gradient across it, and the corners are where the fitted sides meet.
 
+A work is often photographed on something plain: a white sheet or board, a mat, a wall,
+a page on a screen. That plain backdrop has a strong outline of its own and is often the
+winner. So the winner's inside is checked: if a band along its edge is one even colour,
+that colour is flooded inwards (the next best candidates are tried too, as the backdrop's
+own quad is not always the winner) (neighbour by neighbour, so smooth light falloff passes and
+the work's edge stops it), and a quad-shaped region left over is taken as the work.
+
 The person's corners, when given, always win; this runs only without them.
 """
 
@@ -25,7 +32,10 @@ from pipeline.geometry import order_corners, quad_area, quad_is_convex
 class Detection:
     corners: np.ndarray  # (4, 2) TL TR BR BL, photo pixels
     confidence: float  # 0..1: share of the outline on an edge, after refinement
-    method: str  # contour | lines | none
+    method: str  # contour | lines | none, "+inside" / "+plain" when stepped inwards
+    # With "+plain": the backdrop's quad. On paper that may be the sheet, whose blank
+    # margin belongs to the work; the person chooses ("Kenar boşluğunu dahil et").
+    outer: np.ndarray | None = None
 
 
 def detect(photo: np.ndarray, params: dict[str, Any], surface: str = "paper") -> Detection:
@@ -67,11 +77,98 @@ def detect(photo: np.ndarray, params: dict[str, Any], surface: str = "paper") ->
             _, best, best_method = max(inner, key=lambda item: item[0])
             best_method += "+inside"
 
+    outer = None
+    if params["insidePlain"]:
+        # The winner first, then the next candidates: the backdrop's own quad is not always
+        # the winner (a strip of desk or taskbar can make a bigger quad score higher).
+        ranked = [(best, best_method)] + [
+            (q, m)
+            for _, q, m in sorted(scored, key=lambda item: -item[0])[: params["plainCandidates"]]
+            if q is not best
+        ]
+        for candidate, method in ranked:
+            on_plain = inner_on_plain(small, candidate, params)
+            if on_plain is not None:
+                outer = candidate / scale
+                best, best_method = on_plain, method + "+plain"
+                break
+
     corners = best / scale
     if params["refine"]:
         corners = refine(photo, corners, params)
+        if outer is not None:
+            outer = refine(photo, outer, params)
     confidence = outline_support(corners * scale, support)
-    return Detection(corners, round(float(confidence), 3), best_method)
+    return Detection(corners, round(float(confidence), 3), best_method, outer)
+
+
+def _lab(small: np.ndarray) -> np.ndarray:
+    lab = cv2.cvtColor(small, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lab[..., 0] *= 100 / 255
+    lab[..., 1:] -= 128
+    return lab
+
+
+def inner_on_plain(
+    small: np.ndarray, outer: np.ndarray, params: dict[str, Any]
+) -> np.ndarray | None:
+    """The work's quad inside `outer` when `outer` is a plain backdrop around it, else None."""
+    sh, sw = small.shape[:2]
+    poly = np.zeros((sh, sw), np.uint8)
+    cv2.fillConvexPoly(poly, np.round(outer).astype(np.int32), 1)
+    diagonal = float(np.linalg.norm(outer[2] - outer[0]))
+    reach = max(2, round(params["plainRingShare"] * diagonal))
+    core = cv2.erode(poly, np.ones((2 * reach + 1, 2 * reach + 1), np.uint8))
+    ring = (cv2.erode(poly, np.ones((5, 5), np.uint8)) == 1) & (core == 0)
+    if ring.sum() < 50:
+        return None
+
+    lab = _lab(small)
+    reference = np.median(lab[ring], axis=0)
+    distance = np.linalg.norm(lab - reference, axis=2)
+    spread = 1.4826 * float(np.median(distance[ring]))
+    limit = np.clip(params["plainSpreadFactor"] * spread, *params["plainDistance"])
+    similar = distance < float(limit)
+    if float(similar[ring].mean()) < params["plainMinShare"]:
+        return None  # the band is not one colour: no plain backdrop here
+
+    # Flood the backdrop from the band. Neighbour to neighbour: falloff passes, edges stop it.
+    lab8 = cv2.cvtColor(cv2.bilateralFilter(small, 7, 20, 5), cv2.COLOR_RGB2LAB)
+    mask = np.pad(1 - poly, 1, constant_values=1)
+    tolerance = (params["plainFloodTolerance"],) * 3
+    seeds = np.argwhere(ring & similar)
+    for y, x in seeds[:: max(1, len(seeds) // 400)]:
+        if mask[y + 1, x + 1]:
+            continue
+        flags = 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8)
+        cv2.floodFill(lab8, mask, (int(x), int(y)), 0, tolerance, tolerance, flags)
+    rest = ((poly == 1) & (mask[1:-1, 1:-1] != 255)).astype(np.uint8)
+    rest = cv2.morphologyEx(rest, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(rest)
+    if count < 2:
+        return None
+    largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    contours, _ = cv2.findContours(
+        (labels == largest).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    hull = cv2.convexHull(max(contours, key=cv2.contourArea))
+    hull_area = float(cv2.contourArea(hull))
+    low, high = params["plainAreaShare"]
+    if not low <= hull_area / quad_area(outer) <= high:
+        return None
+    for epsilon in params["approxEpsilons"]:
+        approx = cv2.approxPolyDP(hull, epsilon * cv2.arcLength(hull, True), True)
+        if len(approx) == 4:
+            quad = order_corners(approx.reshape(4, 2).astype(np.float64))
+            break
+    else:
+        return None
+    # A quad, not a blob: a drawing loose on its paper keeps the paper (the margin is the work's).
+    if not quad_is_convex(quad) or quad_area(quad) < params["plainMinQuadFill"] * hull_area:
+        return None
+    if hull_area < params["plainMinQuadFill"] * quad_area(quad):
+        return None
+    return quad
 
 
 def nested_in_frame(inner: np.ndarray, outer: np.ndarray, params: dict[str, Any]) -> bool:

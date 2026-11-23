@@ -292,8 +292,8 @@ export async function findProcessingIds(db: Db, ids: string[]): Promise<Set<stri
   return new Set(rows.map((row) => row.id));
 }
 
-/** Drafts whose upload never completed before `before`: nothing will arrive any more. */
-export async function failStaleDrafts(db: Db, before: Date): Promise<number> {
+/** Drafts whose upload never completed before `before`: nothing will arrive any more. Their ids. */
+export async function failStaleDrafts(db: Db, before: Date): Promise<string[]> {
   const rows = await db
     .update(artworks)
     .set({ status: 'failed' })
@@ -305,7 +305,7 @@ export async function failStaleDrafts(db: Db, before: Date): Promise<number> {
       ),
     )
     .returning({ id: artworks.id });
-  return rows.length;
+  return rows.map((row) => row.id);
 }
 
 // ---------------------------------------------------------------------------

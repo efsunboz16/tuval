@@ -7,6 +7,8 @@ import type { PgBoss } from 'pg-boss';
 export interface JobPayloads {
   /** Turn an uploaded original into variants, thumbhash and palette. */
   'artwork.process': { artworkId: string };
+  /** Run the digitizer on a raw photo (ROADMAP 9.4); `run` is the one the artist asked for. */
+  'digitize.run': { artworkId: string; run: number };
   /** Visibility crossed private ↔ shown: move the variants to the matching bucket. */
   'artwork.move-assets': { artworkId: string };
   /** A soft-deleted artwork: remove its files from both buckets. */
@@ -29,6 +31,7 @@ export type JobName = keyof JobPayloads;
 
 export const JOB_NAMES = [
   'artwork.process',
+  'digitize.run',
   'artwork.move-assets',
   'artwork.delete-assets',
   'cleanup.orphan-uploads',
@@ -43,13 +46,40 @@ export const JOB_NAMES = [
  * Three attempts in all (§8.3 step 5): the first run and two retries, 30 s then about 60 s
  * apart. A job that is still running after 10 minutes is considered lost and retried.
  */
+export interface RetryOptions {
+  retryLimit: number;
+  retryDelay: number;
+  retryBackoff: boolean;
+  /** Only with backoff (pg-boss refuses it otherwise). */
+  retryDelayMax?: number;
+  expireInSeconds: number;
+}
+
 export const JOB_RETRY = {
   retryLimit: 2,
   retryDelay: 30,
   retryBackoff: true,
   retryDelayMax: 600,
   expireInSeconds: 600,
-} as const;
+} as const satisfies RetryOptions;
+
+/**
+ * Queues someone is waiting on. A digitization is watched on the phone: one quick retry
+ * (a busy digitizer answers 429), and a run that has not finished in two minutes is lost;
+ * after that the app offers to digitize on the phone instead.
+ */
+const RETRY_OVERRIDES: Partial<Record<JobName, RetryOptions>> = {
+  'digitize.run': {
+    retryLimit: 1,
+    retryDelay: 5,
+    retryBackoff: false,
+    expireInSeconds: 120,
+  },
+};
+
+export function retryOf(name: JobName): RetryOptions {
+  return RETRY_OVERRIDES[name] ?? JOB_RETRY;
+}
 
 export interface SendOptions {
   /** Not before this moment. */

@@ -42,6 +42,8 @@ export interface AppDeps extends HealthDeps {
   /** Web origin; the only origin CORS allows. */
   appUrl: string;
   clubs: ClubSettings;
+  /** Server digitization is set up (ROADMAP 9.4); off, the app digitizes on the phone. */
+  digitizer?: boolean;
 }
 
 export function createApp({
@@ -55,6 +57,7 @@ export function createApp({
   jobs,
   revalidator,
   clubs,
+  digitizer = false,
 }: AppDeps) {
   const app = createRouter();
 
@@ -112,7 +115,10 @@ export function createApp({
     .route('/api/v1/me/artworks', createMeArtworkRoutes({ db, getSession, storage, revalidator }))
     .route('/api/v1/me/push-tokens', createPushTokenRoutes({ db, getSession }))
     .route('/api/v1/me', createMeRoutes({ db, getSession, storage, revalidator }))
-    .route('/api/v1/artworks', createArtworkRoutes({ db, getSession, storage, jobs, revalidator }))
+    .route(
+      '/api/v1/artworks',
+      createArtworkRoutes({ db, getSession, storage, jobs, revalidator, digitizer }),
+    )
     .route('/api/v1/profiles', createProfileRoutes({ db, getSession, storage }))
     .route(
       '/api/v1/clubs',

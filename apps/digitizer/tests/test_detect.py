@@ -73,3 +73,46 @@ def test_steps_inside_a_frame_when_asked(pattern):
     # Paper is never stepped into: a margin is part of the work.
     paper = detect(photo, {**S1, "insideFrameSurfaces": ["canvas"]}, "paper")
     assert corner_error(paper.corners, QUAD) < 4
+
+
+S1_11 = load_params("1.1.0")["S1"]
+
+
+def inner_quad(board: tuple[int, int], box: tuple[int, int, int, int]) -> np.ndarray:
+    """Where `box` (x0, y0, x1, y1) of a `board`-sized work lands in the photo (at QUAD)."""
+    bw, bh = board
+    src = np.array([[0, 0], [bw, 0], [bw, bh], [0, bh]], np.float32)
+    matrix = cv2.getPerspectiveTransform(src, QUAD.astype(np.float32))
+    x0, y0, x1, y1 = box
+    corners = np.array([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]], np.float32)
+    return cv2.perspectiveTransform(corners, matrix)[0]
+
+
+def test_finds_the_work_on_a_plain_backdrop(pattern):
+    # A canvas on a white board (margins uneven, light falling off), the board on a dark
+    # desk: the board's edge is the strongest quad, the canvas is the work.
+    board = np.full((300, 400, 3), 238, np.uint8)
+    board[18:262, 70:330] = cv2.resize(pattern, (260, 244))
+    photo = scene(board, wall=(45, 48, 55), gradient=(0.25, 0.15), noise=1.5)
+    assert corner_error(detect(photo, S1).corners, QUAD) < 4  # 1.0.0: the board
+    found = detect(photo, S1_11)
+    assert found.method.endswith("+plain")
+    assert corner_error(found.corners, inner_quad((400, 300), (70, 18, 330, 262))) < 4
+    # The board's quad comes along: on paper that is the sheet, margin included.
+    assert found.outer is not None and corner_error(found.outer, QUAD) < 4
+
+
+def test_keeps_the_paper_round_a_loose_drawing():
+    # Strokes loose on their paper are not a quad: the paper's edge stays the work's edge.
+    paper = np.full((300, 400, 3), 240, np.uint8)
+    cv2.circle(paper, (200, 150), 90, (40, 40, 40), 6)
+    cv2.line(paper, (90, 240), (320, 70), (60, 30, 20), 5)
+    found = detect(scene(paper, wall=(70, 75, 80), noise=1.5), S1_11)
+    assert not found.method.endswith("+plain")
+    assert corner_error(found.corners, QUAD) < 4
+
+
+def test_a_work_without_a_plain_band_is_unchanged(pattern):
+    found = detect(scene(pattern, noise=2), S1_11)
+    assert not found.method.endswith("+plain")
+    assert corner_error(found.corners, QUAD) < 3

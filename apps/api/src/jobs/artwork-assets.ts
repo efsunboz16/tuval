@@ -1,5 +1,11 @@
 import { IMMUTABLE_CACHE, type BucketKind } from '../lib/storage';
-import { artworkVariantPrefix, originalPrefix, uploadKey } from '../lib/storage-keys';
+import {
+  artworkVariantPrefix,
+  digitizedPrefix,
+  originalPrefix,
+  rawFramePrefix,
+  uploadKey,
+} from '../lib/storage-keys';
 import {
   deleteAssetRows,
   findArtworkById,
@@ -75,6 +81,9 @@ export const deleteArtworkAssets: JobHandler<'artwork.delete-assets'> = async (
     await storage.deletePrefix(bucket, artworkVariantPrefix(artworkId));
   }
   await storage.deletePrefix('private', originalPrefix(artwork.ownerId, artworkId));
+  // A server digitization's photo and results (ROADMAP 9.4).
+  await storage.deletePrefix('private', rawFramePrefix(artworkId));
+  await storage.deletePrefix('private', digitizedPrefix(artworkId));
   await storage.delete('private', uploadKey(artwork.ownerId, 'artwork', artworkId));
   await deleteAssetRows(db, artworkId);
 

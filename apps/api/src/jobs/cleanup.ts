@@ -1,4 +1,9 @@
-import { parseUploadKey, UPLOADS_PREFIX } from '../lib/storage-keys';
+import {
+  digitizedPrefix,
+  parseUploadKey,
+  rawFramePrefix,
+  UPLOADS_PREFIX,
+} from '../lib/storage-keys';
 import { failStaleDrafts, findProcessingIds } from '../modules/artworks/repository';
 import { expireUploadSessions } from '../modules/upload-sessions/repository';
 import type { JobHandler } from './context';
@@ -31,10 +36,19 @@ export const cleanupOrphanUploads: JobHandler<'cleanup.orphan-uploads'> = async 
     .map(({ key }) => key);
 
   await storage.deleteMany('private', orphans);
-  const failedDrafts = await failStaleDrafts(db, before);
+  const failed = await failStaleDrafts(db, before);
+  // A raw photo left in review (ROADMAP 9.4) goes with its draft, and so do its results.
+  for (const artworkId of failed) {
+    await storage.deletePrefix('private', rawFramePrefix(artworkId));
+    await storage.deletePrefix('private', digitizedPrefix(artworkId));
+  }
 
   logger.info(
-    { deletedUploads: orphans.length, keptForProcessing: waiting.size, failedDrafts },
+    {
+      deletedUploads: orphans.length,
+      keptForProcessing: waiting.size,
+      failedDrafts: failed.length,
+    },
     'cleanup.orphan-uploads',
   );
 };

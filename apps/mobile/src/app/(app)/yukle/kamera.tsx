@@ -74,7 +74,7 @@ export default function CameraScreen() {
     try {
       const photo = await camera.current.takePictureAsync({ quality: 1, exif: false });
       flow.setSource(await normalizePhoto(photo.uri));
-      router.replace('/yukle/duzenle');
+      router.replace('/yukle/bilgiler');
     } catch {
       setFailed(true);
       setBusy(false);

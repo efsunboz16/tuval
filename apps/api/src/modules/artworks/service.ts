@@ -35,7 +35,7 @@ import type { Revalidator } from '../../lib/revalidate';
 import { assertCan, can, type ArtworkResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
-import { uploadKey } from '../../lib/storage-keys';
+import { rawFrameKey, uploadKey } from '../../lib/storage-keys';
 import { isInRunningCompetition, listAwardsOfArtwork } from '../competitions/repository';
 import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
 import { findProfileByUserId, findProfileForViewing } from '../profiles/repository';
@@ -70,7 +70,7 @@ import { listGalleryWorks, type GalleryCursor } from './public-works';
 // ---------------------------------------------------------------------------
 // Helpers
 
-function resourceOf(artwork: Artwork, ownerPublic = false): ArtworkResource {
+export function resourceOf(artwork: Artwork, ownerPublic = false): ArtworkResource {
   return {
     type: 'artwork',
     ownerId: artwork.ownerId,
@@ -226,13 +226,18 @@ export function toOwnArtwork(artwork: Artwork, image: ArtworkImageData | null): 
   };
 }
 
-async function ownView(db: Db, storage: Storage, artwork: Artwork): Promise<OwnArtwork> {
+export async function ownView(db: Db, storage: Storage, artwork: Artwork): Promise<OwnArtwork> {
   const assets = artwork.status === 'ready' ? await findAssets(db, artwork.id) : [];
   return toOwnArtwork(artwork, await imageOf(storage, artwork, assets));
 }
 
 // ---------------------------------------------------------------------------
 // Writing
+
+export interface DraftOptions {
+  /** Server digitization is set up (DIGITIZER_URL and DIGITIZER_SECRET). */
+  digitizer?: boolean;
+}
 
 /**
  * POST /artworks/drafts: creates the artwork at the end of the portfolio, waiting for
@@ -245,9 +250,19 @@ export async function createArtworkDraft(
   actor: Actor,
   input: ArtworkDraftInput,
   now = new Date(),
+  options: DraftOptions = {},
 ): Promise<ArtworkDraftTicket> {
   assertCan(actor, 'artwork.create', { type: 'artwork', ownerId: actor.userId });
   requireConsent(input.visibility, input.publicConsent);
+  // Checked before anything is written: the app then digitizes on the phone instead.
+  if (input.source === 'raw' && !options.digitizer) {
+    throw new AppError('DIGITIZER_UNAVAILABLE', 'Server digitization is not available');
+  }
+  if (input.source === 'raw' && input.file.mime !== 'image/jpeg') {
+    throw new AppError('VALIDATION_ERROR', 'A raw photo is sent as JPEG', {
+      issues: [{ path: 'file.mime', message: 'Expected image/jpeg' }],
+    });
+  }
 
   // Artworks hang in a portfolio; make sure there is one.
   await ensureProfile(db, { userId: actor.userId, name: actor.name });
@@ -277,8 +292,9 @@ export async function createArtworkDraft(
     position: positionBetween(await findLastPosition(db, actor.userId), null),
     // Corrected by the pipeline once it has measured the real image.
     aspectRatio: file.width / file.height,
-    // What the app said it would send; the pipeline compares it with what arrived.
-    digitization: { declared: { ...file } },
+    // What the app said it would send; the pipeline compares it with what arrived. A raw
+    // photo waits for the digitizer and the artist's review (ROADMAP 9.4).
+    digitization: { declared: { ...file }, ...(input.source === 'raw' ? { source: 'raw' } : {}) },
     searchText: searchTextOf(input.title, tags),
     uploadSessionId: sessionId,
   } satisfies NewArtwork;
@@ -295,8 +311,20 @@ export async function createArtworkDraft(
 
   return {
     artwork: toOwnArtwork(artwork, null),
-    upload: await presignArtworkUpload(storage, actor.userId, artwork.id, file, now),
+    upload: await presignArtworkUpload(storage, uploadTargetOf(artwork), file, now),
   };
+}
+
+/** The draft waits for a raw photo for the digitizer, not a finished image. */
+export function isRawDraft(artwork: Artwork): boolean {
+  return (artwork.digitization as { source?: unknown } | null)?.source === 'raw';
+}
+
+/** Where the app PUTs the draft's file: the one-off upload key, or the raw frame's. */
+function uploadTargetOf(artwork: Artwork): string {
+  return isRawDraft(artwork)
+    ? rawFrameKey(artwork.id, 0)
+    : uploadKey(artwork.ownerId, 'artwork', artwork.id);
 }
 
 interface DeclaredFile {
@@ -304,20 +332,18 @@ interface DeclaredFile {
   bytes: number;
 }
 
-function declaredFile(artwork: Artwork): DeclaredFile | null {
+export function declaredFile(artwork: Artwork): DeclaredFile | null {
   const declared = (artwork.digitization as { declared?: DeclaredFile } | null)?.declared;
   return declared ?? null;
 }
 
-/** A presigned PUT for the artwork's one-off upload key; type and size are signed. */
+/** A presigned PUT for the draft's file; type and size are signed. */
 async function presignArtworkUpload(
   storage: Storage,
-  userId: string,
-  artworkId: string,
+  key: string,
   file: DeclaredFile,
   now: Date,
 ): Promise<ArtworkUpload> {
-  const key = uploadKey(userId, 'artwork', artworkId);
   const url = await storage.presignPut({
     bucket: 'private',
     key,
@@ -353,7 +379,7 @@ export async function renewArtworkUpload(
       status: artwork.status,
     });
   }
-  return presignArtworkUpload(storage, actor.userId, artwork.id, declared, now);
+  return presignArtworkUpload(storage, uploadTargetOf(artwork), declared, now);
 }
 
 /**
@@ -375,7 +401,8 @@ export async function completeArtworkUpload(
   if (artwork.status === 'processing' || artwork.status === 'ready') {
     return ownView(db, storage, artwork);
   }
-  if (artwork.status !== 'uploading') {
+  if (artwork.status !== 'uploading' || isRawDraft(artwork)) {
+    // A raw photo is completed by accepting a digitization (…/digitization/accept).
     throw new AppError('CONFLICT', 'This artwork is not waiting for an upload', {
       status: artwork.status,
     });

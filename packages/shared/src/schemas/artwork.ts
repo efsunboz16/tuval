@@ -178,6 +178,12 @@ export const artworkDraftSchema = artworkMetadataSchema.extend({
   /** Must be true when `visibility` is 'public' (checked by the API: PUBLIC_CONSENT_REQUIRED). */
   publicConsent: z.boolean().optional(),
   file: artworkFileSchema,
+  /**
+   * 'digitized': `file` is the finished image (corners and perspective done on the phone).
+   * 'raw': `file` is the photo itself; the server digitizes it and the artist reviews the
+   * result before it is processed (ROADMAP 9.4, DIGITIZATION.md §5).
+   */
+  source: z.enum(['digitized', 'raw']).default('digitized'),
   /** The web's QR session the phone is uploading for (ROADMAP 7.1); it must be claimed. */
   uploadSessionId: z.uuid().optional(),
 });

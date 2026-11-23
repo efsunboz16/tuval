@@ -97,7 +97,7 @@ export default function UploadSourceScreen() {
     setBusy(true);
     try {
       flow.setSource(await normalizePhoto(result.assets[0].uri));
-      router.push('/yukle/duzenle');
+      router.push('/yukle/bilgiler');
     } catch {
       setFailed(true);
     } finally {

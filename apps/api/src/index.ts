@@ -12,7 +12,7 @@ import { createSmtpMailer } from './lib/mailer';
 import { createExpoPushSender } from './modules/push/expo';
 import { createRuntime } from './runtime';
 
-const { logger, pool, db, storage } = createRuntime();
+const { logger, pool, db, storage, digitizer } = createRuntime();
 
 const googleClientIds = [
   env.GOOGLE_CLIENT_ID_WEB,
@@ -43,11 +43,13 @@ const revalidator = createRevalidator({
   secret: env.REVALIDATE_SECRET,
   logger,
 });
+if (!digitizer) logger.info('Server digitization is off: DIGITIZER_URL or DIGITIZER_SECRET unset');
+
 const boss = await startBoss({ connectionString: env.DATABASE_URL, logger });
 const jobs = createPgBossQueue(boss);
 if (env.WORKER_INLINE) {
   const push = createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger });
-  await startWorker(boss, { db, storage, jobs, logger, revalidator, push });
+  await startWorker(boss, { db, storage, jobs, logger, revalidator, push, digitizer });
 } else {
   logger.info('WORKER_INLINE=false: jobs are worked by a separate process (pnpm start:worker)');
 }
@@ -63,6 +65,7 @@ const app = createApp({
   jobs,
   revalidator,
   clubs: { requiresApproval: env.CLUB_REQUIRES_APPROVAL },
+  digitizer: digitizer !== undefined,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

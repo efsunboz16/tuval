@@ -1,8 +1,9 @@
 import type { PgBoss } from 'pg-boss';
 
-import { JOB_NAMES, JOB_RETRY, type JobName, type JobPayloads } from '../lib/jobs';
+import { JOB_NAMES, JOB_RETRY, retryOf, type JobName, type JobPayloads } from '../lib/jobs';
 import { deleteArtworkAssets, moveArtworkAssets } from './artwork-assets';
 import { processArtwork } from './artwork-process';
+import { runDigitization } from './digitize-run';
 import {
   cleanupOrphanUploads,
   EXPIRED_SESSIONS_CRON,
@@ -16,6 +17,7 @@ import { publishScheduledPost, SCHEDULED_SWEEP_CRON, sweepScheduledPosts } from 
 
 export const JOB_HANDLERS: JobHandlers = {
   'artwork.process': processArtwork,
+  'digitize.run': runDigitization,
   'artwork.move-assets': moveArtworkAssets,
   'artwork.delete-assets': deleteArtworkAssets,
   'cleanup.orphan-uploads': cleanupOrphanUploads,
@@ -27,8 +29,9 @@ export const JOB_HANDLERS: JobHandlers = {
 };
 
 /** pg-boss counts retries from 0; the last attempt is the one no retry follows. */
-export function attemptOf(retryCount: number): Attempt {
-  return { number: retryCount + 1, last: retryCount >= JOB_RETRY.retryLimit };
+export function attemptOf(retryCount: number, name?: JobName): Attempt {
+  const { retryLimit } = name ? retryOf(name) : JOB_RETRY;
+  return { number: retryCount + 1, last: retryCount >= retryLimit };
 }
 
 /** Runs one job by name. A throw makes pg-boss retry it (or fail it after the last try). */
@@ -58,7 +61,7 @@ export async function startWorker(boss: PgBoss, deps: JobDeps): Promise<void> {
       name,
       { localConcurrency: 1, batchSize: 1, pollingIntervalSeconds: 2 },
       async (jobs) => {
-        for (const job of jobs) await runJob(deps, name, job.data, attemptOf(job.retryCount));
+        for (const job of jobs) await runJob(deps, name, job.data, attemptOf(job.retryCount, name));
       },
     );
   }

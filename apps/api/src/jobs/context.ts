@@ -1,4 +1,5 @@
 import type { Db } from '../db/client';
+import type { DigitizerClient } from '../lib/digitizer';
 import type { JobName, JobPayloads, JobQueue } from '../lib/jobs';
 import type { Logger } from '../lib/logger';
 import type { PushSender } from '../modules/push/expo';
@@ -15,6 +16,8 @@ export interface JobDeps {
   revalidator: Revalidator;
   /** Expo's push service; without it no pushes are sent and none are marked sent. */
   push?: PushSender;
+  /** The digitizer service; without it a server digitization run fails at once. */
+  digitizer?: DigitizerClient;
   now?: () => Date;
 }
 

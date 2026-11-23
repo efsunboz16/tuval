@@ -32,7 +32,8 @@
     "innerMinShare": 0.45,
     "innerMaxShare": 0.97,
     "frameMinGap": 0.005,
-    "frameEvenness": 0.25
+    "frameEvenness": 0.25,
+    "insidePlain": false
   },
   "S2": {
     "focalRange": [

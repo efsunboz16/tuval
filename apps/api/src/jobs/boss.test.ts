@@ -2,7 +2,7 @@ import pg from 'pg';
 import type { PgBoss } from 'pg-boss';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { createPgBossQueue, JOB_NAMES, JOB_RETRY } from '../lib/jobs';
+import { createPgBossQueue, JOB_NAMES, JOB_RETRY, retryOf } from '../lib/jobs';
 import { testLogger } from '../test/app';
 import { TEST_DATABASE_URL } from '../test/config';
 import { startBoss } from './boss';
@@ -32,16 +32,21 @@ describe('pg-boss', { timeout: 60_000 }, () => {
     return boss;
   };
 
-  it('creates every queue with three attempts, and starting twice is fine', async () => {
+  it('creates every queue with its retry settings, and starting twice is fine', async () => {
     await start();
     const boss = await start();
     for (const name of JOB_NAMES) {
+      const retry = retryOf(name);
       expect(await boss.getQueue(name), name).toMatchObject({
-        retryLimit: JOB_RETRY.retryLimit,
-        retryDelay: JOB_RETRY.retryDelay,
-        retryBackoff: true,
+        retryLimit: retry.retryLimit,
+        retryDelay: retry.retryDelay,
+        retryBackoff: retry.retryBackoff,
       });
     }
+    // Three attempts in general; a digitization the artist is waiting for gets two.
+    expect(retryOf('artwork.process').retryLimit).toBe(2);
+    expect(retryOf('digitize.run').retryLimit).toBe(1);
+    expect(attemptOf(1, 'digitize.run')).toEqual({ number: 2, last: true });
   });
 
   it('delivers what the queue sends, as a first attempt', async () => {

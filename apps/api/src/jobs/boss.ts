@@ -1,6 +1,6 @@
 import { PgBoss } from 'pg-boss';
 
-import { JOB_NAMES, JOB_RETRY } from '../lib/jobs';
+import { JOB_NAMES, retryOf } from '../lib/jobs';
 import type { Logger } from '../lib/logger';
 
 /** pg-boss keeps its tables in its own schema; Drizzle migrations never touch it. */
@@ -33,8 +33,9 @@ export async function startBoss({
   await boss.start();
 
   for (const name of JOB_NAMES) {
-    if (await boss.getQueue(name)) await boss.updateQueue(name, JOB_RETRY);
-    else await boss.createQueue(name, JOB_RETRY);
+    const retry = retryOf(name);
+    if (await boss.getQueue(name)) await boss.updateQueue(name, retry);
+    else await boss.createQueue(name, retry);
   }
   return boss;
 }
