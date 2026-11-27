@@ -24,6 +24,26 @@ pnpm --filter @tuval/mobile build:android:dev
 
 Derleme bitince EAS bir bağlantı ve QR kod verir. Telefonda açıp APK'yı indir ve kur (bilinmeyen kaynaklardan yüklemeye bir kez izin vermek gerekir).
 
+#### Lokal derleme (USB, EAS'sız)
+
+EAS kuyruğunu beklemeden, telefon USB'ye bağlıyken bu makinede derlenebilir. Gereken: JDK 17 ve Android SDK (`%LOCALAPPDATA%\Android\Sdk`). NDK ve CMake ilk derlemede kendiliğinden iner (yaklaşık 1 GB).
+
+```bash
+export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"     # Git Bash; ortam değişkeni tanımlı değilse
+adb devices                                          # telefon "device" görünmeli
+cd apps/mobile && npx expo run:android --device <cihaz-kimliği> --no-bundler
+```
+
+İlk derleme 20 dakikayı bulabilir, sonrakiler birkaç dakika. Bilinen tuzaklar:
+
+- **`ninja: manifest 'build.ninja' still dirty after 100 tries`:** pnpm'in uzun klasör adlarıyla `.cxx` yolları 260 karakteri aşıyor. CMake 3.22.1'in ninja'sı (1.10) uzun yolları göremez. SDK'dan CMake 3.31.6 kur (`sdkmanager --install "cmake/3.31.6"`, içinde ninja 1.12 var) ve `android/local.properties`'e `cmake.dir=C\:\\Users\\<kullanıcı>\\AppData\\Local\\Android\\Sdk\\cmake\\3.31.6` ekle. Windows'ta uzun yollar açık olmalı (`LongPathsEnabled=1`). `android/` git'te değil; `expo prebuild --clean` sonrası bu satırı yeniden ekle.
+- **Yeni native paket bulunamıyor** (`NitroModules … could not be found`): Gradle'ın autolinking önbelleği eskide kalmış olabilir. `android/build/generated/autolinking` klasörünü silip yeniden derle.
+- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`:** telefondaki uygulama EAS anahtarıyla imzalı, lokal derleme debug anahtarıyla. Önce `adb uninstall app.tuval.dev` (uygulama verisi silinir, oturum kapanır).
+- **Google ile giriş:** lokal derleme React Native'in standart debug anahtarıyla imzalanır. Google Cloud'da `app.tuval.dev` için ikinci bir Android OAuth istemcisi aç, SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (yalnızca geliştirme paketi için).
+- **Metro'yu Wi-Fi'sız kullanmak:** `adb reverse tcp:8081 tcp:8081` ve `adb reverse tcp:4000 tcp:4000`; uygulamayı `exp+tuval://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` ile aç.
+
+Uygulamanın en düşük Android sürümü 8.0'dır (API 26, `app.config.ts`): VisionCamera kareleri Nitro'nun `HardwareBuffer` arabellekleriyle okur.
+
 ### 3. Geliştirme sunucusu
 
 Telefon ve bilgisayar **aynı Wi-Fi ağında** olmalı. Kökten:

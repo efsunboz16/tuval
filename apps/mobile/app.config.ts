@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 
 import { BRAND } from '../../packages/shared/src/brand.ts';
 import tr from './src/i18n/tr.json';
@@ -74,7 +75,30 @@ const androidFonts = [
   ]),
 ];
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+/**
+ * Android 8 (API 26) and up. VisionCamera reads frames through Nitro's HardwareBuffer
+ * ArrayBuffers, which are compiled out below API 26 (ROADMAP 9.5).
+ */
+const ANDROID_MIN_SDK = 26;
+
+/** Sets `android.minSdkVersion` in gradle.properties, which Expo's autolinking reads. */
+const withAndroidMinSdk: ConfigPlugin<number> = (config, minSdk) =>
+  withGradleProperties(config, (gradle) => {
+    gradle.modResults = gradle.modResults.filter(
+      (item) => !(item.type === 'property' && item.key === 'android.minSdkVersion'),
+    );
+    gradle.modResults.push({
+      type: 'property',
+      key: 'android.minSdkVersion',
+      value: String(minSdk),
+    });
+    return gradle;
+  });
+
+export default ({ config }: ConfigContext): ExpoConfig =>
+  withAndroidMinSdk(appConfig(config), ANDROID_MIN_SDK);
+
+const appConfig = (config: ConfigContext['config']): ExpoConfig => ({
   ...config,
   name: BRAND.name,
   slug: 'tuval',

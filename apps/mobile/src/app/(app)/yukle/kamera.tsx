@@ -1,94 +1,131 @@
 import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { captureThump } from '@/lib/haptics';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  AppState,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Camera,
+  CommonResolutions,
+  useCameraDevice,
+  useCameraPermission,
+  usePhotoOutput,
+} from 'react-native-vision-camera';
 
 import { Button } from '@/components/button';
+import { CheckList, DevMetrics, LevelIndicator, RetakeBanner } from '@/components/camera/guidance';
+import { TIPS_SEEN_KEY } from '@/features/camera/tips';
+import { useFrameChecks } from '@/features/camera/use-frame-checks';
+import { useLevel } from '@/features/camera/use-level';
 import { useUploadFlow } from '@/features/upload/flow';
-import { largestPictureSize } from '@/features/upload/picture-size';
 import { normalizePhoto } from '@/features/upload/render';
 import { t } from '@/i18n';
-import { pigments, radius, spacing, studio, type } from '@/theme';
+import { captureThump } from '@/lib/haptics';
+import { pigments, spacing, studio, type } from '@/theme';
 
-const TIPS_SEEN_KEY = 'tuval_camera_tips_seen';
-const TIPS = ['light', 'lamp', 'parallel', 'glare'] as const;
+/** VisionCamera hands over a path; the image tools want a URL. */
+const fileUrl = (path: string) => (path.includes('://') ? path : `file://${path}`);
 
-/** Light tips the first time the camera opens (DIGITIZATION.md §3.7). */
-function Tips({ onDone }: { onDone: () => void }) {
+function useAppActive(): boolean {
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) =>
+      setActive(state === 'active'),
+    );
+    return () => subscription.remove();
+  }, []);
+  return active;
+}
+
+function RoundButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'x' | 'help-circle';
+  label: string;
+  onPress: () => void;
+}) {
   return (
-    <View style={styles.tips} accessibilityViewIsModal>
-      <Text style={styles.tipsTitle} accessibilityRole="header">
-        {t('upload.camera.tipsTitle')}
-      </Text>
-      {TIPS.map((tip) => (
-        <Text key={tip} style={styles.tip}>
-          {`· ${t(`upload.camera.tips.${tip}`)}`}
-        </Text>
-      ))}
-      <Button onPress={onDone}>{t('upload.camera.tipsOk')}</Button>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={12}
+      onPress={onPress}
+      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+    >
+      <Feather name={icon} size={24} color={studio.text} />
+    </Pressable>
   );
 }
 
-/** A plain, full-resolution shot on the dark studio (DESIGN.md §5.4); guidance is Phase 9. */
+/**
+ * The guided camera (DIGITIZATION.md §3, ROADMAP 9.5) on the dark studio (DESIGN.md §5.4):
+ * a full-resolution still with flash and HDR off, the flatness indicator, and live checks
+ * for blur, glare and exposure. The checks advise; the shutter always works (§3.5).
+ */
 export default function CameraScreen() {
   const flow = useUploadFlow();
-  const camera = useRef<CameraView>(null);
-  const [permission, requestPermission] = useCameraPermissions();
-  const [pictureSize, setPictureSize] = useState<string | undefined>();
+  const focused = useIsFocused();
+  const appActive = useAppActive();
+  const device = useCameraDevice('back');
+  const permission = useCameraPermission();
+  const photo = usePhotoOutput({
+    targetResolution: CommonResolutions.HIGHEST_4_3,
+    containerFormat: 'jpeg',
+    quality: 0.95,
+    qualityPrioritization: 'quality',
+  });
+  const checks = useFrameChecks();
+  const active = focused && appActive && permission.hasPermission;
+  const level = useLevel(active);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [showTips, setShowTips] = useState(false);
+  const [failed, setFailed] = useState<'capture' | 'camera' | null>(null);
 
+  // The light tips open by themselves the first time.
   useEffect(() => {
     AsyncStorage.getItem(TIPS_SEEN_KEY)
-      .then((seen) => setShowTips(seen === null))
+      .then((seen) => {
+        if (seen === null) router.push('/yukle/ipuclari');
+      })
       .catch(() => undefined);
   }, []);
 
-  function closeTips() {
-    setShowTips(false);
-    void AsyncStorage.setItem(TIPS_SEEN_KEY, '1').catch(() => undefined);
-  }
-
-  async function onReady() {
-    setReady(true);
-    try {
-      const sizes = (await camera.current?.getAvailablePictureSizesAsync()) ?? [];
-      setPictureSize(largestPictureSize(sizes));
-    } catch {
-      // The camera's default size still works.
-    }
-  }
-
   async function capture() {
-    if (!camera.current || busy) return;
+    if (busy) return;
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     captureThump();
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 1, exif: false });
-      flow.setSource(await normalizePhoto(photo.uri));
+      const file = await photo.capturePhotoToFile(
+        { flashMode: 'off', enableShutterSound: true, enableDistortionCorrection: true },
+        {},
+      );
+      flow.setSource(await normalizePhoto(fileUrl(file.filePath)), 'camera');
       router.replace('/yukle/bilgiler');
     } catch {
-      setFailed(true);
+      setFailed('capture');
       setBusy(false);
     }
   }
 
-  if (!permission) return <View style={styles.page} />;
-
-  if (!permission.granted) {
+  if (!permission.hasPermission) {
     return (
       <SafeAreaView style={[styles.page, styles.centered]}>
         <Text style={styles.message}>{t('upload.camera.permission')}</Text>
-        {permission.canAskAgain ? (
-          <Button onPress={() => void requestPermission()}>{t('upload.camera.allow')}</Button>
+        {permission.canRequestPermission ? (
+          <Button onPress={() => void permission.requestPermission()}>
+            {t('upload.camera.allow')}
+          </Button>
         ) : (
           <Button onPress={() => void Linking.openSettings()}>
             {t('upload.camera.openSettings')}
@@ -101,31 +138,53 @@ export default function CameraScreen() {
     );
   }
 
+  const retakeIssues = flow.retake?.origin === 'camera' ? flow.retake.issues : [];
+  const allGood = ready && checks.issues.length === 0 && (level?.ok ?? true);
+
   return (
     <View style={styles.page}>
-      <CameraView
-        ref={camera}
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        flash="off"
-        mode="picture"
-        {...(pictureSize ? { pictureSize } : {})}
-        onCameraReady={() => void onReady()}
-      />
+      {device ? (
+        <Camera
+          style={StyleSheet.absoluteFill}
+          device={device}
+          isActive={active}
+          outputs={[photo, checks.output]}
+          // Photo HDR merges exposures and moves colours; the photo should see the light as is.
+          constraints={[{ photoHDR: false }, { resolutionBias: photo }]}
+          // The whole 4:3 photo on screen: what is outside the preview is outside the photo.
+          resizeMode="contain"
+          enableNativeTapToFocusGesture
+          onStarted={() => setReady(true)}
+          onStopped={() => setReady(false)}
+          onError={() => setFailed('camera')}
+        />
+      ) : null}
       <SafeAreaView style={styles.chrome} edges={['top', 'bottom']} pointerEvents="box-none">
-        <View style={styles.top}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('upload.close')}
-            hitSlop={12}
-            onPress={() => router.back()}
-            style={styles.round}
-          >
-            <Feather name="x" size={24} color={studio.text} />
-          </Pressable>
+        <View style={styles.top} pointerEvents="box-none">
+          <View style={styles.topRow} pointerEvents="box-none">
+            <RoundButton
+              icon="help-circle"
+              label={t('upload.camera.tipsOpen')}
+              onPress={() => router.push('/yukle/ipuclari')}
+            />
+            <LevelIndicator level={level} />
+            <RoundButton icon="x" label={t('upload.close')} onPress={() => router.back()} />
+          </View>
+          {retakeIssues.length > 0 ? <RetakeBanner issues={retakeIssues} /> : null}
         </View>
-        <View style={styles.bottom}>
-          {failed ? <Text style={styles.message}>{t('upload.camera.failed')}</Text> : null}
+        <View style={styles.bottom} pointerEvents="box-none">
+          <DevMetrics metrics={checks.metrics} frameInfo={checks.frameInfo} />
+          <CheckList issues={checks.issues} emphasis={retakeIssues} />
+          {allGood ? (
+            <Text style={styles.ready} accessibilityLiveRegion="polite">
+              {t('upload.camera.ready')}
+            </Text>
+          ) : null}
+          {failed ? (
+            <Text style={styles.message}>
+              {failed === 'camera' ? t('upload.camera.unavailable') : t('upload.camera.failed')}
+            </Text>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('upload.camera.capture')}
@@ -142,7 +201,6 @@ export default function CameraScreen() {
           </Pressable>
         </View>
       </SafeAreaView>
-      {showTips ? <Tips onDone={closeTips} /> : null}
     </View>
   );
 }
@@ -156,7 +214,8 @@ const styles = StyleSheet.create({
     padding: spacing[4],
   },
   chrome: { flex: 1, justifyContent: 'space-between' },
-  top: { flexDirection: 'row', justifyContent: 'flex-end', padding: spacing[3] },
+  top: { gap: spacing[2], padding: spacing[3] },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: {
     width: 44,
     height: 44,
@@ -165,7 +224,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(15, 34, 51, 0.6)',
   },
-  bottom: { alignItems: 'center', gap: spacing[3], paddingBottom: spacing[5] },
+  bottom: {
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingHorizontal: spacing[3],
+    paddingBottom: spacing[5],
+  },
   shutter: {
     width: 76,
     height: 76,
@@ -174,20 +238,10 @@ const styles = StyleSheet.create({
     borderColor: studio.text,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: spacing[1],
   },
   shutterInner: { width: 60, height: 60, borderRadius: 30, backgroundColor: studio.text },
   pressed: { opacity: 0.7 },
   message: { ...type('body'), color: studio.text, textAlign: 'center' },
-  tips: {
-    position: 'absolute',
-    left: spacing[3],
-    right: spacing[3],
-    bottom: spacing[8],
-    gap: spacing[2],
-    padding: spacing[4],
-    borderRadius: radius.dialog,
-    backgroundColor: studio.surface,
-  },
-  tipsTitle: { ...type('h3'), color: studio.text },
-  tip: { ...type('body'), color: studio.text },
+  ready: { ...type('small'), color: studio.status.krom, textAlign: 'center' },
 });

@@ -36,7 +36,7 @@ Telefonla çekilmiş bir eser fotoğrafını; düz, dikdörtgen, renkleri aslın
 
 ## §3 Çekim rehberi (en büyük kazanç burada)
 
-Kötü fotoğrafı sonradan düzeltmek, iyi fotoğraf çektirmekten her zaman daha zordur. Kamera ekranı (`apps/mobile/app/yukle/kamera.tsx`):
+Kötü fotoğrafı sonradan düzeltmek, iyi fotoğraf çektirmekten her zaman daha zordur. Kamera ekranı (`apps/mobile/src/app/(app)/yukle/kamera.tsx`):
 
 1. **Canlı köşe tespiti:** eserin dört köşesi kadmiyum tutamaçlarla gösterilir (v1: periyodik kare analizi; v2: VisionCamera frame processor + OpenCV ile gerçek zamanlı).
 2. **Düzlük göstergesi:** `expo-sensors` DeviceMotion ile telefon eserle paralel mi? Duvardaki eser için telefon dik, masadaki için yatay. Sapma > 5° ise uyarı.
@@ -48,6 +48,13 @@ Kötü fotoğrafı sonradan düzeltmek, iyi fotoğraf çektirmekten her zaman da
 8. **İsteğe bağlı kalibrasyon kartı:** eserin yanına konan gri kart veya renk referans kartı (ColorChecker). Varsa renk düzeltmesi çok daha doğru olur. Yazdırılabilir platform kartı yalnızca gri tonlu yamalarla (yazıcı renkleri güvenilmez).
 
 Kamera ayarları: en yüksek çözünürlüklü fotoğraf formatı, kalite öncelikli; destekleniyorsa pozlama/odak kilidi ve HDR kapalı. RAW (DNG) desteği cihaza bağlıdır → araştırma maddesi.
+
+Uygulama notu (9.5):
+- **Kamera.** VisionCamera 5 (Nitro). Fotoğraf çıkışı en yüksek 4:3 çözünürlük, `qualityPrioritization: 'quality'`, JPEG 0,95, flaş kapalı, `photoHDR: false` (HDR birleştirmesi renkleri ve ışığı değiştirir). Önizleme `contain`: ekranda görülmeyen kısım fotoğrafta da yoktur. QR tarayıcı `expo-camera`'da kaldı.
+- **Ön kontroller.** Fotoğrafın yanında küçük bir RGB akışı (VGA). Kamera iş parçacığında saniyede 4 kez ~320×240'lık seyrek ızgarada ölçülür (`features/camera/frame-quality.ts`): Laplasyen varyansı, tüm kanalları patlamış örnek yüzdesi (parlama, sunucudaki `glare_blobs` ile aynı tanım), parlamadan ayrı kırpılmış parlaklık, ortalama parlaklık. Sorun kodları sunucuyla aynıdır (`BLUR`, `GLARE`, `OVEREXPOSED`, `UNDEREXPOSED`). Bir uyarının görünmesi için son 3 ölçümün 2'sinde bulunması gerekir. Karanlık karede `BLUR` gösterilmez, ışık düzeltilmelidir. Kontroller yalnızca uyarır, deklanşör her zaman çalışır. Eşikler önizleme ölçeğindedir (kamera önizlemeyi küçültüp keskinleştirdiği için sunucu sayılarıyla aynı değildir) ve telefonda ayarlandı: basılı bir sayfa sabitken Laplasyen ~2500, odak dışında ~1300 → bulanıklık sınırı 1600 (dokusu az ama net bir eser bulanık sayılmasın diye bulanık uca yakın); parlama oda ışığında %0,12–0,15, lambaya karşı ~%2,1 → sınır %0,5. Şimdilik tek telefon ve tek sahne; başka cihazlarda yeniden bakılmalı. Geliştirme derlemesinde ham sayılar ve kare biçimi ekranda görünür. Android'de en düşük sürüm 8.0 (API 26): Nitro kareleri `HardwareBuffer` ile okur.
+- **Düzlük.** `expo-sensors` ivmeölçeri (5 Hz, yumuşatılmış). Yerçekiminin kamera eksenindeki payından, telefon dik mi (duvar) yatay mı (masa) olduğuna yakın olana göre karar verilir; 5°'nin üstü uyarıdır. Duvara göre sağa-sola dönüklük yerçekimiyle ölçülemez; onu 9.6'daki köşe tespiti yakalar. Uzaklık ipucu (§3.3) da köşe tespitini beklediği için 9.6'da.
+- **Işık ipuçları.** Ayrı ekran (`yukle/ipuclari`); ilk açılışta kendiliğinden gelir, sonra kameradaki "?" ile açılır.
+- **Skora göre ipuçları.** İnceleme "tekrar çekmeyi düşün" derse "Yeniden çek", sunucunun sorun kodlarını akışa yazar. Kamera fotoğrafıysa doğrudan kamera açılır, galeriyse kaynak ekranı; ikisi de "Son fotoğrafta:" ile ipuçlarını gösterir ve kamera, o sorunlarla ilgili canlı uyarıları öne alır.
 
 ---
 

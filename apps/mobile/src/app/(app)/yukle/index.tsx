@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import type { DigitizeIssueCode } from '@tuval/shared';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
@@ -78,6 +79,26 @@ function ConnectedNote() {
   );
 }
 
+/** Why the last photo fell short, so the next one avoids it (ROADMAP 9.5). */
+function RetakeNote({ issues }: { issues: DigitizeIssueCode[] }) {
+  const styles = useStyles();
+  const c = useColors();
+
+  return (
+    <View style={styles.connected} accessibilityLiveRegion="polite">
+      <Feather name="rotate-ccw" size={20} color={c.text} />
+      <View style={styles.optionText}>
+        <Text style={styles.optionLabel}>{t('upload.retake.title')}</Text>
+        {issues.map((code) => (
+          <Text key={code} style={styles.optionHint}>
+            {t(`upload.review.issues.${code}`)}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Where the photo comes from: camera, gallery, or the web's QR code (ROADMAP 8.5). */
 export default function UploadSourceScreen() {
   const styles = useStyles();
@@ -96,7 +117,7 @@ export default function UploadSourceScreen() {
     if (result.canceled || !result.assets[0]) return;
     setBusy(true);
     try {
-      flow.setSource(await normalizePhoto(result.assets[0].uri));
+      flow.setSource(await normalizePhoto(result.assets[0].uri), 'gallery');
       router.push('/yukle/bilgiler');
     } catch {
       setFailed(true);
@@ -109,6 +130,7 @@ export default function UploadSourceScreen() {
     <Screen underHeader>
       {webSession ? <ConnectedNote /> : null}
       <Text style={styles.lead}>{t('upload.source.lead')}</Text>
+      {flow.retake ? <RetakeNote issues={flow.retake.issues} /> : null}
       {failed ? <FormMessage tone="error">{t('upload.source.pickFailed')}</FormMessage> : null}
 
       <View style={styles.options}>

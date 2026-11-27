@@ -208,14 +208,60 @@
       "allow": "Kameraya izin ver",
       "openSettings": "Ayarları aç",
       "failed": "Fotoğraf çekilemedi. Yeniden dene.",
-      "tipsTitle": "İyi bir çekim için",
-      "tips": {
-        "light": "Flaşı kapat; pencere ışığı ya da dağınık ışık en iyisi.",
-        "lamp": "Doğrudan lambanın altında çekme.",
-        "parallel": "Telefonu esere paralel tut; eser kadrajı neredeyse doldursun.",
-        "glare": "Parlak yüzeylerde ışığa göre hafif açıyla dur."
+      "unavailable": "Kamera açılamadı. Uygulamayı kapatıp yeniden aç.",
+      "tipsOpen": "Çekim ipuçları",
+      "level": {
+        "ok": {
+          "wall": "Telefon duvara paralel",
+          "table": "Telefon masaya paralel"
+        },
+        "tilted": {
+          "wall": "Telefon {degrees}° eğik. Dik tut, esere paralel olsun.",
+          "table": "Telefon {degrees}° eğik. Yere paralel tut."
+        }
       },
-      "tipsOk": "Anladım"
+      "checks": {
+        "UNDEREXPOSED": "Karanlık. Daha aydınlık bir yere geç.",
+        "GLARE": "Parlama var. Telefonu ışığa göre biraz açılı tut.",
+        "OVEREXPOSED": "Açık renkler patlıyor. Doğrudan ışıktan uzaklaş.",
+        "BLUR": "Bulanık. Telefonu sabit tut, odaklanmasını bekle."
+      },
+      "ready": "Hazır. Çekebilirsin."
+    },
+    "tips": {
+      "title": "İyi bir çekim için",
+      "lead": "Fotoğraf ne kadar iyi olursa eserin o kadar aslına yakın görünür. Birkaç dakikalık hazırlık, sonradan yapılan her düzeltmeden fazlasını verir.",
+      "items": {
+        "flash": {
+          "title": "Flaşı kapat",
+          "body": "Flaş eserin üstünde parlak bir leke bırakır ve renkleri değiştirir."
+        },
+        "light": {
+          "title": "Dağınık ışık bul",
+          "body": "Pencere ışığı ya da bulutlu bir günün ışığı en iyisi. Güneş doğrudan eserin üstüne düşmesin."
+        },
+        "lamp": {
+          "title": "Tek lambanın altında çekme",
+          "body": "Tek bir lamba bir köşeyi aydınlatıp ötekini karartır, renkleri de sarartır."
+        },
+        "parallel": {
+          "title": "Telefonu esere paralel tut",
+          "body": "Duvardaki eser için telefon dik, masadaki için yatay dursun. Ekrandaki gösterge eğimi söyler."
+        },
+        "frame": {
+          "title": "Eser kadrajı doldursun",
+          "body": "Eserin çevresinde biraz duvar ya da masa görünsün. Işık ve renk bu çevreden ölçülür."
+        },
+        "glare": {
+          "title": "Parlak yüzeyde açı ver",
+          "body": "Vernikli ya da camlı bir eserde yansıma görüyorsan telefonu ışığa göre biraz yana kaydır."
+        },
+        "steady": {
+          "title": "Sabit tut",
+          "body": "Dirseklerini gövdene yasla, deklanşöre bastıktan sonra bir an kıpırdama."
+        }
+      },
+      "ok": "Anladım"
     },
     "edit": {
       "title": "Köşeleri düzelt",
@@ -364,6 +410,9 @@
         "timeout": "İşlem beklenenden uzun sürüyor. Telefonda düzeltebilir ya da yeniden deneyebilirsin.",
         "onPhone": "Telefonda düzelt"
       }
+    },
+    "retake": {
+      "title": "Son fotoğrafta:"
     }
   },
   "link": {

@@ -200,6 +200,18 @@ export default function ReviewScreen() {
     void run({ corners: corners.current, enhance: value });
   }
 
+  /**
+   * Another shot, with the reasons carried over (ROADMAP 9.5): a camera photo goes
+   * straight back to the camera, which shows them; a gallery photo back to the source.
+   * Leaving drops this draft (the unmount above).
+   */
+  function retake(state: DigitizationState) {
+    const reopenCamera = flow.origin === 'camera';
+    flow.askRetake(issueCodes(state));
+    router.dismissTo('/yukle');
+    if (reopenCamera) router.push('/yukle/kamera');
+  }
+
   async function accept(state: DigitizationState, before: string) {
     if (!artworkId.current) return;
     setPhase({ name: 'accepting', state, before });
@@ -325,7 +337,7 @@ export default function ReviewScreen() {
               {busy ? t('upload.review.accepting') : t('upload.review.accept')}
             </Button>
             {verdict === 'retake' ? (
-              <Button variant="link" disabled={busy} onPress={() => router.dismissTo('/yukle')}>
+              <Button variant="link" disabled={busy} onPress={() => retake(shown.state)}>
                 {t('upload.review.retakePhoto')}
               </Button>
             ) : null}

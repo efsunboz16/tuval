@@ -54,6 +54,16 @@ export default function UploadLayout() {
           options={{ headerShown: false, contentStyle: { backgroundColor: studio.background } }}
         />
         <Stack.Screen
+          name="ipuclari"
+          options={{
+            title: t('upload.tips.title'),
+            presentation: 'modal',
+            headerTintColor: studio.text,
+            headerStyle: { backgroundColor: studio.background },
+            contentStyle: { backgroundColor: studio.background },
+          }}
+        />
+        <Stack.Screen
           name="duzenle"
           options={{
             title: t('upload.edit.title'),
