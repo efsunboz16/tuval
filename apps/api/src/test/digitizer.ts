@@ -23,6 +23,7 @@ export const DIGITIZER_ANSWER = {
     [4, 332],
   ],
   aspectSource: 'user',
+  calibrationCard: 'used',
   width: 2100,
   height: 2940,
   bytes: 123_456,

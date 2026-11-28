@@ -112,6 +112,7 @@ def test_digitize_round_trip(client, storage, pattern):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["aspectSource"] == "quad"
+    assert body["calibrationCard"] is None
     assert (body["width"], body["height"]) == (400, 300)
     assert body["corners"] == [[150, 100], [550, 100], [550, 400], [150, 400]]
     assert body["pipelineVersion"] == PIPELINE_VERSION

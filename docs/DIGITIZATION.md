@@ -67,6 +67,11 @@ Uygulama notu (9.6b):
 - **Patlama.** Yalnızca canlı kontroller çekim anında parlama görürse (kullanıcı kararı: her çekimde 3 kare yükleme ve süre demek). İlk kareden sonra kamera açık kalır: "Parlama için kare 2/3 — telefonu biraz sağa kaydır", sonra "başladığın yerin biraz soluna". Eserin merkezi kadrajda genişliğin %5'i kadar kayınca (`features/camera/burst.ts`; sentetik sette telefon eserin %8–15'i kadar kayıyor) ve köşeler sabitlenince kare kendiliğinden çekilir (otomatik kapalıysa deklanşörle); "Atla" o ana kadarkilerle devam eder. Parlama otomatik çekimi artık durdurmaz, patlamayı başlatır.
 - **Yükleme.** Taslak `extraFrames` (en çok 2, JPEG, yalnızca `source: 'raw'`) bildirir, her biri için ayrı PUT (`raw/{id}/frame-{n}.jpg`) alır. İlk çalıştırmada ek kareler de bildirimle karşılaştırılır; eksik ya da uymayan ek kare silinir ve atlanır (patlama "varsa daha iyi"), fotoğrafın kendisi eskisi gibi zorunlu. Çalıştırmalar aynı kareleri gönderir; telefondaki yedek akış yalnızca ilk kareyi kullanır.
 
+
+Uygulama notu (9.6c):
+- **Kart.** Platformun yazdırılabilir kartı 12 × 8 cm: köşelerde dört ArUco işareti (4 × 4 sözlük, 0–3), ortada kâğıt beyazı ve beş gri yama (sRGB 212 / 170 / 128 / 88 / 52); renk yok, yazıcı renklerine güvenilmez. Düzeni `pipeline/card.py` tanımlar, web sayfasının sunduğu SVG (`/kalibrasyon-karti`, A4'e gerçek boyutta iki kart) `uv run python -m eval.print_card` ile ondan üretilir; bir test ikisinin aynı kaldığını denetler. ColorChecker 24 de tanınır (OpenCV'nin `mcc` modülü; ek bağımlılık yok).
+- **Uygulama.** Anahtar yok: sunucu her fotoğrafta kartı arar. İpuçları ekranı kartı anlatıp web sayfasına bağlar; inceleme ekranı kart kullanıldıysa "Renkler kalibrasyon kartıyla düzeltildi", bulunup kullanılamadıysa nedenini söyler (`calibrationCard: used | unusable`).
+
 ---
 
 ## §4 İşlem hattı
@@ -105,7 +110,22 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 3. Yoksa eserin çevresindeki duvar: düzgünse (parlaklık artığı küçük; ahşap, fayans, dağınıklık değil) ve rengi bir ışık kaynağının beyaz duvara verebileceği renkse. Işık kaynakları log(R/G)–log(B/G) düzleminde sıcak–soğuk doğrusu üzerindedir; çevre rengi bu doğruya izdüşürülür, doğru boyunca kalan kısım ışığın rengi, dik kalan kısım duvarın kendi tonu sayılır. Doğrudan çok uzak (yeşil, lacivert, kiremit boya) ya da aşırı sıcak (ahşap) çevre kullanılmaz. Sınırlı güçte (1.0.0'da %40).
 4. Yoksa: yalnızca nötre yakın piksellerle kısıtlı gri-dünya. **1.0.0'da varsayılan gücü 0 (kapalı):** müze eserlerinde gri-dünya tahmini ortalama (0,23; −0,34) sıcak yöne kayık ve bu kayma düşülse bile saçılması (0,19) gölge ışığının kendisi kadar; ölçümde gün ışığı ve gölgedeki eserleri bozdu. Güvenilir referans yoksa renk olduğu gibi kalır.
 - Bilinen belirsizlik: krem rengi duvar, sıcak ışık altındaki beyaz duvardan renkle ayırt edilemez; duvar adımının gücü bu yüzden sınırlı tutulur (`synthetic-v2` raporu).
-- Doygunluk asla artırılmaz. Çıktı sRGB + gömülü ICC profili (Display P3 Backlog).
+- Uygulama notu (1.4.0, kalibrasyon kartı, `pipeline/card.py`):
+  - **Bulma.** Kart, S1'den önce bulunur. Önce ArUco işaretleri (en az 2), sonra ColorChecker aranır. İşaretlerden kartın homografisi çıkar ve yamalar kartın kendi düzleminde okunur: patlamış, çok karanlık ya da düzensiz (parlama) yama kullanılmaz.
+  - **Yanlış ColorChecker.** `mcc` desenli zeminde (karo) ve kareli eserlerde de "kart" buluyordu: kartsız `synthetic-v2`'de 16 örnek. Kendi maliyet değeri ayırmıyor. Gerçek kart iki şeyle doğrulanır: gri sırası beyazdan siyaha her adımda en az 1,2 kat koyulaşır, ve tek bir 3×3 matris yamaları bilinen renklerine 6 ΔE içinde getirir. Bundan sonra kartsız beş sette (`real-v1`, `phone-v1`, `synthetic-v1`, `-v2`, `-burst`) hiç kart bulunmuyor; kartsız fotoğrafın sonucu 1.3.0 ile bit bit aynı (test).
+  - **Çevre.** S1 kartın kendisini eser saymaz. 1.3.0'da düz zemin yolu bir ColorChecker'ı eser diye seçiyordu. S3 ve S4 kartı (biraz büyütülmüş hâliyle) çevre ölçümüne katmaz.
+  - **Eserin üstündeki kart.** Kartın çoğu eserin dörtgeninin içindeyse kart değil eserin parçasıdır, yok sayılır. Eser bulunamayıp bütün kareye düşüldüyse kart yine kullanılır.
+  - **Gri kart.** Yamaların renk sapması (log R/G, log B/G) medyan ve sağlam saçılmayla ölçülür. Tek aykırı yama (parlama lekesi, en koyu yamanın gürültüsü) dışarıda kalır, kalanların ağırlıklı ortalaması ışığın rengidir. Yamalar topluca uyuşmuyorsa (renkli yazıcının karışım grileri) kart kullanılmaz; sınır A yarısında ayarlandı: dürüst baskıların saçılması 0,06'ya çıkabiliyor, sınır 0,08.
+  - **ColorChecker.** Kanal kazançları ve tam 3×3 matris uydurulur. Matris, yamalardaki ΔE'yi kazançlardan en az 0,3 daha düşürürse ve makulse (pozitif köşegen ve determinant, köşegen dışı ≤ 0,6) kullanılır. Kamera kanalları karıştırıyorsa matris buna gerek duyar.
+  - **Parlaklık.** Her iki durumda kartın grisinin parlaklığı korunur: kart rengi düzeltir, pozlamayı değil.
+  - **Doygunluk.** Kartın ölçtüğü matris, kameranın kaybettiği doygunluğu geri verebilir. Bu ölçümdür, tahmin değil (kullanıcı kararı, 2026-11-28). Aşağıdaki kural tahmine dayalı adımlar içindir.
+  - **Ölçüm.** `synthetic-card` (`eval.synth --variant card`): v1 sahneleri ve eserin düzleminde, yanında bir kart. %60 gri kart (kâğıt optik beyazlatıcıdan hafif mavi, her gri %1,2 tonlu), %40 cep boyu ColorChecker. Örneklerin yarısında kamera kanallarını %4–14 karıştırıyor; nötrler nötr kalıyor, doygunluk düşüyor. Raporlar B yarısında, kartsız (`v1_no_card`) → kartlı:
+    - Doğru köşelerle ΔE 4,78 → 3,24, p95 6,55 → 4,85, LPIPS 0,057 → 0,044.
+    - Otomatik köşelerle ΔE 10,08 → 8,47, köşe hatası %4,33 → %3,91.
+    - Kart 66 örneğin 64'ünde kullanıldı. Kaçan ikisi, 2000 px'lik fotoğrafta işaretleri ~6 px kalan, uzun ince eserin yanındaki karttır.
+    - Kötüleşen tek örnek (ΔE +0,96, gün ışığına yakın lamba): kâğıdın mavisi ışığın rengi sanılıyor. Optik beyazlatıcılı kâğıt bilinen sınırdır; sayfa mat ve sade beyaz kâğıt önerir.
+    - "Bütün kareye düşüldüyse kart yine kullanılır" kuralı B yarısı incelenirken bulunan bir hatanın düzeltmesidir. Parametre değil, ölçümü değiştirmedi; A yarısındaki sonuçlar aynı.
+- Doygunluk tahminle asla artırılmaz. Çıktı sRGB + gömülü ICC profili (Display P3 Backlog).
 
 **S5 — Parlama**
 - Tespit: yüksek parlaklık + düşük doygunluk + patlamış kanallar → bağlantılı bölgeler → alan yüzdesi.
@@ -158,11 +178,12 @@ POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, 
   "hints": { "corners": [[x,y]×4] | null,             // kişinin köşeleri: olduğu gibi kullanılır
              "suggestedCorners": [[x,y]×4] | null,    // kameranın canlı köşeleri: tartılır (1.2.0)
              "physicalSize": { "h": 42, "w": 30 } | null,
-             "surface": "paper|canvas|glass", "calibrationCard": true|false,
+             "surface": "paper|canvas|glass", "calibrationCard": true|false,  // bilgi; kart her fotoğrafta aranır (1.4.0)
              "enhance": true },                // false: yalnızca S1+S2 ("otomatik iyileştirme" kapalı)
   "output": { "putUrl": "<presigned PUT>", "maxLongEdge": 4096 }
 }
 → 200 { "corners": [...], "alternateCorners": [...] | null, "cornerConfidence": 0.93, "aspectSource": "user|camera|quad",
+        "calibrationCard": "used|unusable" | null,                                   // 1.4.0
         "width": 3000, "height": 2200, "params": {...},
         "quality": { "score": 78, "verdict": "good|retake",
                      "issues": [{ "code": "GLARE", "region": [x0,y0,x1,y1], "tip": "..." }] },
@@ -204,6 +225,6 @@ Barındırma: geliştirmede lokal (`uvicorn`, port 8000); yayında ücretsiz CPU
 ## §8 Kütüphaneler
 
 **Mobil:** `react-native-vision-camera` 5 (Nitro; frame processor için `react-native-vision-camera-worklets`, `react-native-worklets` üstünde), `@shopify/react-native-skia` (köşe tutamaçları, canlı köşe çizgisi, önizleme, önce/sonra), `expo-sensors`, `expo-image-manipulator` (v0 kırp/döndür), `react-native-fast-tflite` veya ONNX Runtime Mobile (v3). Canlı köşe tespiti `react-native-fast-opencv` yerine saf JS worklet (9.6a, kullanıcı kararı); ölçümde yetersiz kalırsa yeniden değerlendirilir.
-**Python:** `opencv-python-headless`, `numpy`, `scikit-image`, `colour-science`, `colour-checker-detection`, `fastapi`, `uvicorn`, `onnxruntime`, `pytest`; ölçüm için `lpips` (PyTorch).
+**Python:** `opencv-python-headless` (kalibrasyon kartı için `aruco` ve `mcc` modülleri de; `colour-checker-detection` gerekmedi, 9.6c), `numpy`, `scikit-image`, `colour-science`, `fastapi`, `uvicorn`, `onnxruntime`, `pytest`; ölçüm için `lpips` (PyTorch).
 
 Hepsinin güncel sürümü ve Expo SDK uyumluluğu kurulumdan önce kontrol edilir.

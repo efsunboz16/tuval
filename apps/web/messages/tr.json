@@ -970,6 +970,20 @@
     "lead": "Eserlerini telefonundan ekliyorsun: uygulamayla fotoğrafla, düzelt, bilgilerini gir; eser portfolyonda belirir.",
     "home": "Ana sayfaya dön"
   },
+  "calibrationCard": {
+    "title": "Kalibrasyon kartı",
+    "lead": "Eserin yanına koyduğun bu kart, fotoğraftaki ışığın rengini ölçer; uygulama eserin renklerini ona göre düzeltir. İsteğe bağlıdır: kart yoksa düzeltme duvardan ve kâğıt kenarından yapılır.",
+    "alt": "Kalibrasyon kartı: köşelerde dört siyah-beyaz işaret, ortada beyazdan koyu griye altı gri kare",
+    "howTitle": "Nasıl kullanılır",
+    "steps": {
+      "print": "Siyah-beyaz (gri tonlamalı) yazdır, ölçek %100 ya da “gerçek boyut” olsun. Renkli yazdırmada yazıcı griyi renklerden karıştırır, kart nötr kalmaz.",
+      "cut": "Mat, beyaz kâğıt kullan; kartı kesik çizgiden kes. Kart 12 × 8 cm.",
+      "place": "Kartı eserin yanına, aynı duvara ya da masaya, aynı ışığa koy. Esere değmesin ve fotoğrafta tamamen görünsün.",
+      "checker": "ColorChecker renk kartın varsa onu da aynı şekilde kullanabilirsin; uygulama ikisini de tanır."
+    },
+    "print": "Kartı yazdır",
+    "app": "Uygulama hakkında"
+  },
   "portfolio": {
     "avatarAlt": "{name} profil fotoğrafı",
     "artworks": "Eserler",

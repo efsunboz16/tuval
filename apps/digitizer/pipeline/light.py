@@ -19,12 +19,17 @@ from pipeline.srgb import luminance, to_linear
 
 
 def rectified_with_margin(
-    photo: np.ndarray, quad: np.ndarray, size: tuple[int, int], margin: float
+    photo: np.ndarray,
+    quad: np.ndarray,
+    size: tuple[int, int],
+    margin: float,
+    exclude: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """The photo warped so the work fills [0, 1]², with `margin` of surround on each side.
 
-    Returns the warped sRGB image, a mask of pixels that came from inside the photo, and
-    the u, v coordinates (work = 0..1) of every pixel.
+    Returns the warped sRGB image, a mask of pixels that came from inside the photo (and
+    outside the `exclude` quad, a calibration card), and the u, v coordinates (work = 0..1)
+    of every pixel.
     """
     w, h = size
     mx, my = margin * w, margin * h
@@ -37,9 +42,12 @@ def rectified_with_margin(
         small = (round(photo.shape[1] * shrink), round(photo.shape[0] * shrink))
         photo = cv2.resize(photo, small, interpolation=cv2.INTER_AREA)
         quad = quad * shrink
+        exclude = None if exclude is None else np.asarray(exclude, dtype=np.float64) * shrink
     matrix = cv2.getPerspectiveTransform(quad.astype(np.float32), target)
     warped = cv2.warpPerspective(photo, matrix, canvas, flags=cv2.INTER_LINEAR)
     ones = np.full(photo.shape[:2], 255, np.uint8)
+    if exclude is not None:
+        cv2.fillConvexPoly(ones, np.round(exclude).astype(np.int32), 0)
     valid = cv2.warpPerspective(ones, matrix, canvas, flags=cv2.INTER_NEAREST) == 255
     ys, xs = np.mgrid[0 : canvas[1], 0 : canvas[0]].astype(np.float32)
     return warped, valid, (xs + 0.5 - mx) / w, (ys + 0.5 - my) / h
@@ -83,12 +91,18 @@ class Surround:
 
 
 def sample_surround(
-    photo: np.ndarray, quad: np.ndarray, work_size: tuple[int, int], params: dict[str, Any]
+    photo: np.ndarray,
+    quad: np.ndarray,
+    work_size: tuple[int, int],
+    params: dict[str, Any],
+    exclude: np.ndarray | None = None,
 ) -> Surround:
+    """The surround of the work; `exclude` (a calibration card, grown a little) is left
+    out: its black and white patches are not the wall."""
     out_w, out_h = work_size
     scale = params["fieldLongEdge"] / max(out_w, out_h)
     size = (max(8, round(out_w * scale)), max(8, round(out_h * scale)))
-    warped, valid, u, v = rectified_with_margin(photo, quad, size, params["marginShare"])
+    warped, valid, u, v = rectified_with_margin(photo, quad, size, params["marginShare"], exclude)
     gap = params["gapShare"]
     outside = (u < -gap) | (u > 1 + gap) | (v < -gap) | (v > 1 + gap)
     # Pixels clipped to white or black say nothing about the light.

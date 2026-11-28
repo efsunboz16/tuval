@@ -71,6 +71,7 @@ async function stateOf(
       alternateCorners: result.alternateCorners ?? null,
       cornerConfidence: result.cornerConfidence,
       aspectSource: result.aspectSource,
+      calibrationCard: result.calibrationCard ?? null,
       width: result.width,
       height: result.height,
       quality: result.quality,

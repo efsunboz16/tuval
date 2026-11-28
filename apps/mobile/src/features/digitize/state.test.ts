@@ -34,6 +34,7 @@ const done: DigitizationState = {
     alternateCorners: null,
     cornerConfidence: 0.9,
     aspectSource: 'quad',
+    calibrationCard: null,
     width: 400,
     height: 300,
     quality: {

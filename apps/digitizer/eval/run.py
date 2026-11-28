@@ -76,6 +76,8 @@ def groups_of(sample: Sample) -> dict[str, str]:
     for key in ("cast", "background", "phone", "light"):
         if key in c:
             groups[key] = str(c[key])
+    if "card" in c:
+        groups["card"] = str(c["card"]["kind"])
     return groups
 
 

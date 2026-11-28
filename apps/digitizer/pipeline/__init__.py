@@ -3,6 +3,9 @@
     S0 decode → S1 edge → S2 perspective → S5 glare → S3 light → S4 colour → S6 detail
     → S7 JPEG → S8 score
 
+A calibration card beside the work (1.4.0, ROADMAP 9.6c) is looked for first: S1 does not
+take it for the work, S3 and S4 leave it out of the surround, and S4 corrects the colour
+by it. Without a card everything runs as in 1.3.0.
 S5 (1.3.0, ROADMAP 9.6b) runs only for a burst: the other frames fill the first one's
 glare, before the light and colour stages measure anything. A single photo goes through
 as before; its glare is reported by S8.
@@ -21,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from pipeline.card import Card, find_card, grown, share_inside
 from pipeline.colour import balance
 from pipeline.detail import enhance_detail
 from pipeline.detect import detect
@@ -39,7 +43,7 @@ from pipeline.params import Params, load_params
 from pipeline.quality import assess
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.3.0"
+PIPELINE_VERSION = "1.4.0"
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,16 @@ class Result:
     params: dict[str, Any]
     timings_ms: dict[str, float] = field(default_factory=dict)
     jpeg: bytes = b""
+
+    @property
+    def calibration_card(self) -> str | None:
+        """ "used": S4 corrected the colour by a card; "unusable": a card was beside the work
+        but could not be trusted (too few patches, greys that disagree); None: no card, a
+        card on the work, or no colour stage (enhancement off)."""
+        card, colour = self.params.get("card"), self.params.get("S4")
+        if card is None or "ignored" in card or colour is None:
+            return None
+        return "used" if colour.get("method") == "card" else "unusable"
 
     @property
     def width(self) -> int:
@@ -101,6 +115,8 @@ def process(
     record["input"] = {"width": w, "height": h}
 
     with stage("S1"):
+        # The card is found with the work, and timed with it.
+        card: Card | None = find_card(photo, p["card"]) if "card" in p else None
         if hints.corners is not None:
             check_quad(hints.corners, w, h)
             corners = np.asarray(hints.corners, dtype=np.float64)
@@ -114,7 +130,8 @@ def process(
                     check_quad(suggestion, w, h)
                 except QuadInvalidError:
                     suggestion = None  # a stale or broken suggestion is ignored, not an error
-            found = detect(photo, p["S1"], hints.surface, suggestion)
+            avoid = None if card is None else card.quad
+            found = detect(photo, p["S1"], hints.surface, suggestion, avoid)
             corners, confidence, alternate = found.corners, found.confidence, found.outer
             record["S1"] = {
                 "source": "detected",
@@ -122,6 +139,15 @@ def process(
                 "confidence": confidence,
                 "suggested": suggestion is not None,
             }
+
+    if card is not None:
+        inside = share_inside(card.quad, corners)
+        record["card"] = {"kind": card.kind, "insideWork": round(inside, 3)}
+        # Without a work found the corners are the whole frame: the card is still beside it.
+        found_work = record["S1"].get("method") != "none"
+        if found_work and inside > p["card"]["maxInsideWork"]:
+            card = None  # on the work, or the work's own pattern: not a card beside it
+            record["card"]["ignored"] = "inside the work"
 
     with stage("S2"):
         size, aspect_source, notes = sized_output(
@@ -137,10 +163,11 @@ def process(
                 work, record["S5"] = remove_glare(work, others, p["S5"])
         linear = to_linear(work)
         with stage("S3"):
-            surround = sample_surround(photo, corners, size, p["surround"])
+            exclude = None if card is None else grown(card.quad, p["card"]["surroundGrow"])
+            surround = sample_surround(photo, corners, size, p["surround"], exclude)
             linear, record["S3"] = flatten_light(linear, surround, p["S3"])
         with stage("S4"):
-            linear, record["S4"] = balance(linear, p["S4"], hints.calibration_card, surround)
+            linear, record["S4"] = balance(linear, p["S4"], hints.calibration_card, surround, card)
         with stage("S6"):
             result, record["S6"] = enhance_detail(to_srgb(linear), p["S6"])
     else:

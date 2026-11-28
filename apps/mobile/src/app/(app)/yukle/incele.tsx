@@ -238,6 +238,7 @@ export default function ReviewScreen() {
   const shown = phase.name === 'review' || phase.name === 'accepting' ? phase : null;
   const busy = phase.name === 'accepting';
   const verdict = shown?.state.result?.quality.verdict;
+  const card = shown?.state.result?.calibrationCard ?? null;
 
   return (
     <SafeAreaView style={styles.page} edges={['bottom']}>
@@ -285,6 +286,7 @@ export default function ReviewScreen() {
               {t(`upload.review.issues.${code}`)}
             </Text>
           ))}
+          {card ? <Text style={styles.issue}>{t(`upload.review.card.${card}`)}</Text> : null}
           {margins ? (
             <View style={styles.row}>
               <Text style={styles.label} nativeID="margin-toggle">

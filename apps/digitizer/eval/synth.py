@@ -11,6 +11,7 @@ apart: a simulation does not have a real phone's HDR or sharpening.
     uv run python -m eval.synth --variant v2          # → eval/data/synthetic-v2
 
     uv run python -m eval.synth --variant burst       # → eval/data/synthetic-burst
+    uv run python -m eval.synth --variant card        # → eval/data/synthetic-card
 
 v1 follows the pipeline's own assumptions (smooth light, near-white walls, one cast).
 v2 breaks them on purpose, so a stage tuned on v1 shows whether it does harm elsewhere:
@@ -21,6 +22,10 @@ sideways between them and turned back to the work. The scene is drawn once on th
 plane, so its light is the same in every frame; only the glare moves, as a reflection
 does: the point on the plane mirroring the lamp moves the way the camera moved, by a
 share of it (the lamp's distance over the lamp's and the camera's).
+card (ROADMAP 9.6c) is v1 with a calibration card on the wall or table beside the work:
+the printable grey card as a home printer makes it (slightly blue paper, each grey
+slightly tinted) or a pocket ColorChecker; half the samples' camera also mixes its
+channels a little, which gains cannot undo and a ColorChecker's matrix can.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ from eval.dataset import DATA_DIR, Label, save_label, write_rgb
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SEED_ASSETS = REPO_ROOT / "seed" / "assets"
 SYNTH_VERSION = "synthetic-v1"
-VARIANTS = ("v1", "v2", "burst")
+VARIANTS = ("v1", "v2", "burst", "card")
 
 REFERENCE_LONG_EDGE = 1600
 PHOTO_LONG, PHOTO_SHORT = 2000, 1500
@@ -360,13 +365,23 @@ def render(
     physical: tuple[float, float],
     cond: Conditions,
     rng: np.random.Generator,
+    card: CardSpec | None = None,
 ) -> tuple[np.ndarray, np.ndarray, Conditions]:
     """The simulated photo (sRGB uint8, before JPEG), the work's corners in it, and the
-    conditions as rendered (the coverage may have shrunk to fit)."""
+    conditions as rendered (the coverage may have shrunk to fit). `card`: a calibration
+    card on the work's plane beside it (ROADMAP 9.6c), kept inside the frame too."""
     ref_h, ref_w = reference.shape[:2]
     portrait = ref_h > ref_w
     size = (PHOTO_SHORT, PHOTO_LONG) if portrait else (PHOTO_LONG, PHOTO_SHORT)
     homography, quad, coverage = place_work(rng, (ref_w, ref_h), physical, size, cond)
+    if card is not None:
+        for _ in range(30):
+            if _inside(project(homography @ card.to_ref, card.corners), size):
+                break
+            cond = replace(cond, coverage=coverage * 0.92)
+            homography, quad, coverage = place_work(rng, (ref_w, ref_h), physical, size, cond)
+        else:
+            raise RuntimeError("could not fit the card in the frame")
     cond = replace(cond, coverage=coverage)
 
     work = cv2.warpPerspective(
@@ -399,8 +414,16 @@ def render(
         mat_rgb = srgb_to_linear(np.array([[colour]], np.uint8))[0, 0]
         back = mat_rgb * mat_mask + back * (1 - mat_mask)
     scene = work * mask + back * (1 - mask)
+    if card is not None:
+        to_photo = homography @ card.to_ref
+        drawn = cv2.warpPerspective(card.image, to_photo, size, flags=cv2.INTER_LINEAR)
+        ch, cw = card.image.shape[:2]
+        on = cv2.warpPerspective(np.ones((ch, cw), np.float32), to_photo, size)[..., None]
+        scene = drawn * on + scene * (1 - on)
 
     scene *= light_field(cond, size)[..., None]
+    if card is not None and card.crosstalk is not None:
+        scene = scene @ card.crosstalk.T.astype(np.float32)  # the camera's own colour
     gains = np.array(CASTS[cond.cast], np.float32)
     if cond.special_cast == "fluorescent":
         gains = np.array(FLUORESCENT, np.float32)
@@ -419,6 +442,101 @@ def render(
         photo = cv2.GaussianBlur(photo, (0, 0), cond.blur_sigma)
     noisy = photo.astype(np.float32) + rng.normal(0, cond.noise_sigma, photo.shape)
     return np.clip(np.round(noisy), 0, 255).astype(np.uint8), quad, cond
+
+
+# --- calibration card (ROADMAP 9.6c) ----------------------------------------------------
+
+GREY_CARD_SHARE = 0.6  # of the samples; the others carry a ColorChecker
+CHECKER_WIDTH_CM = 11.0  # a pocket-sized chart
+CARD_PX_PER_MM = 6.0
+
+
+@dataclass(frozen=True)
+class CardSpec:
+    kind: str  # grey | checker
+    image: np.ndarray  # linear RGB, as printed or made
+    to_ref: np.ndarray  # card pixels → the work's reference pixels (its plane)
+    crosstalk: np.ndarray | None  # the camera's channel mixing, rows sum to 1
+    info: dict[str, Any]
+
+    @property
+    def corners(self) -> np.ndarray:
+        h, w = self.image.shape[:2]
+        return np.array([[0, 0], [w, 0], [w, h], [0, h]], np.float64)
+
+
+def _inside(quad: np.ndarray, size: tuple[int, int]) -> bool:
+    margin = FRAME_MARGIN * min(size)
+    return bool(
+        quad[:, 0].min() >= margin
+        and quad[:, 1].min() >= margin
+        and quad[:, 0].max() <= size[0] - margin
+        and quad[:, 1].max() <= size[1] - margin
+    )
+
+
+def printed_card(rng: np.random.Generator) -> np.ndarray:
+    """The printable card as a home printer makes it: the paper a little blue (optical
+    brighteners), each grey tinted a little, all in linear RGB."""
+    from pipeline.card import PATCH_GREYS, patch_boxes_mm, render_card
+
+    card = srgb_to_linear(render_card(CARD_PX_PER_MM))
+    card *= np.array([0.97, 0.97, 1.0], np.float32) * float(rng.uniform(0.85, 0.95))
+    for grey, (x0, y0, x1, y1) in zip(PATCH_GREYS, patch_boxes_mm(), strict=True):
+        if grey == 255:
+            continue
+        a, b = round(x0 * CARD_PX_PER_MM), round(y0 * CARD_PX_PER_MM)
+        c, d = round(x1 * CARD_PX_PER_MM), round(y1 * CARD_PX_PER_MM)
+        card[b:d, a:c] *= (1 + rng.normal(0, 0.012, 3)).astype(np.float32)
+    return card
+
+
+def draw_card(
+    rng: np.random.Generator, ref_size: tuple[int, int], physical: tuple[float, float]
+) -> CardSpec:
+    """A card on the work's plane, beside one of its sides, a little turned."""
+    from pipeline.card import CARD_MM, render_checker
+
+    kind = "grey" if rng.random() < GREY_CARD_SHARE else "checker"
+    if kind == "grey":
+        image, width_cm = printed_card(rng), CARD_MM[0] / 10
+    else:
+        image = srgb_to_linear(render_checker(CARD_PX_PER_MM / 2))
+        width_cm = CHECKER_WIDTH_CM
+    ref_w, ref_h = ref_size
+    px_per_cm = ref_w / physical[1]
+    ch, cw = image.shape[:2]
+    scale = width_cm * px_per_cm / cw
+    card_w, card_h = cw * scale, ch * scale
+    side = str(rng.choice(["right", "left", "below", "above"]))
+    gap = float(rng.uniform(1.5, 5.0)) * px_per_cm
+    along = float(rng.uniform(0, 1))
+    if side in ("right", "left"):
+        x = ref_w + gap if side == "right" else -gap - card_w
+        y = along * max(ref_h - card_h, 0)
+    else:
+        y = ref_h + gap if side == "below" else -gap - card_h
+        x = along * max(ref_w - card_w, 0)
+    angle = math.radians(float(rng.uniform(-8, 8)))
+    cos, sin = math.cos(angle) * scale, math.sin(angle) * scale
+    centre = np.array([cw / 2, ch / 2])
+    rotate = np.array([[cos, -sin, 0], [sin, cos, 0], [0, 0, 1]])
+    to_ref = (
+        np.array([[1, 0, x + card_w / 2], [0, 1, y + card_h / 2], [0, 0, 1]])
+        @ rotate
+        @ np.array([[1, 0, -centre[0]], [0, 1, -centre[1]], [0, 0, 1]])
+    )
+    crosstalk = None
+    mixing = 0.0
+    if rng.random() < 0.5:
+        mixing = float(rng.uniform(0.04, 0.14))
+        mix = rng.uniform(0.2, 1.0, (3, 3))
+        np.fill_diagonal(mix, 0)
+        mix /= mix.sum(axis=1, keepdims=True)
+        crosstalk = (1 - mixing) * np.eye(3) + mixing * mix
+    info = {"kind": kind, "side": side, "widthCm": round(width_cm, 1)}
+    info["crosstalk"] = round(mixing, 3)
+    return CardSpec(kind, image.astype(np.float32), to_ref, crosstalk, info)
 
 
 # --- burst (ROADMAP 9.6b) ---------------------------------------------------------------
@@ -633,11 +751,20 @@ def generate(
                 v2_rng = np.random.default_rng(sample_seed(entry["key"], index, seed + 1000))
                 cond = draw_v2(v2_rng, cond)
             burst: dict[str, Any] = {}
+            card_info: dict[str, Any] = {}
             extra: list[str] = []
             if variant == "burst":
                 cond = replace(cond, glare=True)
                 frames, quads, cond, burst = render_burst(reference, physical, cond, rng)
                 photo, quad = frames[0], quads[0]
+            elif variant == "card":
+                card_rng = np.random.default_rng(sample_seed(entry["key"], index, seed + 2000))
+                spec = draw_card(card_rng, (ref_w, ref_h), physical)
+                # Room for the card beside the work.
+                cond = replace(cond, coverage=float(card_rng.uniform(0.4, 0.62)))
+                photo, quad, cond = render(reference, physical, cond, rng, spec)
+                frames = [photo]
+                card_info = spec.info
             else:
                 photo, quad, cond = render(reference, physical, cond, rng)
                 frames = [photo]
@@ -664,6 +791,7 @@ def generate(
                         "seed": seed,
                         **cond.to_json(),
                         **({"burst": burst} if burst else {}),
+                        **({"card": card_info} if card_info else {}),
                     },
                     source=f"{src['museum']} {src['objectId']}, {src['license']}",
                     frames=tuple(extra),

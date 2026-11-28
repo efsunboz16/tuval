@@ -152,6 +152,7 @@ def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> Digi
         if result.alternate_corners is None
         else result.alternate_corners.tolist(),
         aspect_source=result.aspect_source,
+        calibration_card=result.calibration_card,
         width=result.width,
         height=result.height,
         bytes=len(result.jpeg),

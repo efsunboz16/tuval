@@ -17,8 +17,9 @@ from pathlib import Path
 import numpy as np
 
 from eval.dataset import Sample, read_rgb
-from pipeline import Hints, process
+from pipeline import PIPELINE_VERSION, Hints, process
 from pipeline.geometry import output_size, warp_quad
+from pipeline.params import Params, load_params
 
 # Same as the app (apps/mobile/src/features/upload/render.ts, duzenle.tsx).
 OUTPUT_MAX_EDGE = 4096
@@ -125,6 +126,27 @@ def v1_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(result.corners, result.image)
 
 
+def _without_card() -> Params:
+    """The current parameters with the card search off: the photo as 1.3.0 read it, card
+    and all (ROADMAP 9.6c's "before")."""
+    params = load_params(PIPELINE_VERSION)
+    params["card"]["enabled"] = False
+    return params
+
+
+def v1_no_card(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """`v1_auto` blind to a calibration card beside the work."""
+    result = process(photo, _hints(sample, None), OUTPUT_MAX_EDGE, _without_card())
+    return MethodResult(result.corners, result.image)
+
+
+def v1_manual_no_card(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """`v1_manual` blind to the card: what the card adds to colour alone."""
+    hints = _hints(sample, sample.label.corners)
+    result = process(photo, hints, OUTPUT_MAX_EDGE, _without_card())
+    return MethodResult(result.corners, result.image)
+
+
 def external(results_dir: Path) -> Method:
     """Outputs made elsewhere, such as the phone's document scanner: `<id>.jpg` per sample."""
 
@@ -147,6 +169,8 @@ METHODS: dict[str, Method] = {
     "v1_manual": v1_manual,
     "v2_burst": v2_burst,
     "v2_burst_manual": v2_burst_manual,
+    "v1_no_card": v1_no_card,
+    "v1_manual_no_card": v1_manual_no_card,
 }
 
 

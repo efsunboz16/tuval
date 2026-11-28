@@ -54,6 +54,11 @@ export const digitizeResultSchema = z.object({
   alternateCorners: digitizeCornersSchema.nullable().default(null),
   cornerConfidence: z.number().min(0).max(1),
   aspectSource: z.enum(['user', 'camera', 'quad']),
+  /**
+   * A calibration card beside the work (ROADMAP 9.6c): `used` for the colour, or found but
+   * `unusable` (a colour print, a patch in glare); null without one or with enhancement off.
+   */
+  calibrationCard: z.enum(['used', 'unusable']).nullable().default(null),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   quality: z.object({

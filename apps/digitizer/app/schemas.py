@@ -73,6 +73,9 @@ class DigitizeResponse(Model):
     # None when there is no such margin or the corners came from the person.
     alternate_corners: list[Point] | None = None
     aspect_source: Literal["user", "camera", "quad"]
+    # A calibration card beside the work (ROADMAP 9.6c): "used" for the colour, or found
+    # but "unusable"; None without one.
+    calibration_card: Literal["used", "unusable"] | None = None
     width: int
     height: int
     # Of the JPEG that was uploaded, so the API can record it without downloading it.

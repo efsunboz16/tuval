@@ -53,8 +53,12 @@ def detect(
     params: dict[str, Any],
     surface: str = "paper",
     suggestion: np.ndarray | None = None,
+    avoid: np.ndarray | None = None,
 ) -> Detection:
     """The work's quad in an RGB uint8 photo. Falls back to the whole frame (confidence 0).
+
+    `avoid` is a calibration card's quad (ROADMAP 9.6c): a candidate that is mostly the
+    card is not the work. One that holds the card is kept: S4 checks the card is outside.
 
     Canvas and glass are usually framed (or matted behind glass): the strongest quad is
     then often the frame's outside, and the work is a quad nested within it, with an even
@@ -70,6 +74,12 @@ def detect(
     candidates = [(q, "contour") for q in contour_quads(edges, params)]
     candidates += [(q, "lines") for q in line_quads(small, params)]
     sh, sw = small.shape[:2]
+    card = None if avoid is None else np.asarray(avoid, dtype=np.float64) * scale
+
+    def is_card(quad: np.ndarray) -> bool:
+        return card is not None and overlap(quad, card, (sw, sh)) >= params["avoidOverlap"]
+
+    candidates = [(q, m) for q, m in candidates if not is_card(q)]
     lab = _lab(small) if params.get("sideEvidence", False) else None  # 1.2.0 on
     scored = [(quad_score(q, support, (sw, sh), params, lab), q, m) for q, m in candidates]
     if suggestion is not None and scored:
@@ -126,7 +136,7 @@ def detect(
         ]
         for candidate, method in ranked:
             on_plain = inner_on_plain(small, candidate, params)
-            if on_plain is not None:
+            if on_plain is not None and not is_card(on_plain):
                 outer = candidate / scale
                 best, best_method = on_plain, method + "+plain"
                 break

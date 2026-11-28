@@ -1,7 +1,11 @@
 """S4 — colour and white balance (docs/DIGITIZATION.md §4).
 
 In order of trust:
-1. A calibration card (ROADMAP 9.6; noted, not used yet).
+1. A calibration card beside the work (ROADMAP 9.6c, pipeline/card.py). The printable
+   card's grey patches give gains; a ColorChecker's known colours give a 3×3 matrix, kept
+   only when it brings the patches closer than gains do. A measured matrix may restore
+   saturation the camera lost: that is the card's truth, not a guess, unlike the cues
+   below, which never raise saturation.
 2. A blank paper edge or passepartout: a bright, even band around the work is taken as
    (nearly) neutral, and the cast that tints it is taken off the whole work.
 3. The wall around the work, when its colour is one light could give a white wall: on the
@@ -21,6 +25,7 @@ from typing import Any
 
 import numpy as np
 
+from pipeline.card import CHECKER_GREYS, CHECKER_LINEAR, Card, checker_exposure, patch_delta_e
 from pipeline.light import Surround, design, robust_fit
 from pipeline.srgb import LUMA
 
@@ -152,18 +157,105 @@ def grey_world_gains(work: np.ndarray, params: dict[str, Any]) -> tuple[np.ndarr
     return gains, share
 
 
+def _keep_grey_luminance(matrix: np.ndarray, grey: np.ndarray) -> np.ndarray:
+    """The matrix scaled so the card's grey keeps its luminance: colour, not exposure."""
+    after = float(matrix @ grey @ LUMA)
+    return matrix * (float(grey @ LUMA) / after) if after > 1e-9 else matrix
+
+
+def grey_card_matrix(card: Card, params: dict[str, Any]) -> tuple[np.ndarray | None, dict]:
+    """Gains that make the printable card's grey patches grey."""
+    use = card.usable
+    notes: dict[str, Any] = {"patches": int(use.sum())}
+    if use.sum() < params["cardMinGreys"]:
+        return None, {**notes, "reason": "too few patches"}
+    measured = card.measured[use]
+    casts = cast_coords(measured)
+    # Robustly: one patch off (a fleck of glare, the darkest patch's noise) is left out;
+    # greys that disagree as a whole (a printer that mixed them from colours, light that
+    # differs across the card) are not a reference.
+    middle = np.median(casts, axis=0)
+    distance = np.linalg.norm(casts - middle, axis=1)
+    spread = 1.4826 * float(np.median(distance))
+    inliers = distance <= max(params["cardOutlier"] * spread, params["cardMinReach"])
+    weights = np.sqrt(np.maximum(measured[inliers] @ LUMA, 1e-6))
+    centre = np.average(casts[inliers], axis=0, weights=weights)
+    notes.update(
+        cast=[round(float(c), 3) for c in centre],
+        spread=round(spread, 3),
+        outliers=int((~inliers).sum()),
+    )
+    if spread > params["cardMaxSpread"] or inliers.sum() < params["cardMinGreys"]:
+        return None, {**notes, "reason": "not neutral"}
+    gains = np.clip(gains_for_cast(centre), params["minGain"], params["maxGain"])
+    gains = np.power(gains, params["cardStrength"])
+    return _keep_grey_luminance(np.diag(gains), measured.mean(axis=0)), {**notes, "fit": "gains"}
+
+
+def checker_matrix(card: Card, params: dict[str, Any]) -> tuple[np.ndarray | None, dict]:
+    """A 3×3 matrix (or gains) that brings the ColorChecker's patches to their colours."""
+    use = card.usable
+    greys = use & np.isin(np.arange(len(use)), CHECKER_GREYS)
+    notes: dict[str, Any] = {"patches": int(use.sum())}
+    if greys.sum() < params["cardMinGreys"] or use.sum() < params["checkerMinPatches"]:
+        return None, {**notes, "reason": "too few patches"}
+    measured, reference = card.measured, CHECKER_LINEAR
+    # The photo's exposure is not the chart's: compare at the chart's grey luminance.
+    exposure = checker_exposure(measured, greys)
+    seen = measured * exposure
+    grey = measured[greys].mean(axis=0)
+
+    gains = (seen[greys] * reference[greys]).sum(axis=0) / (seen[greys] ** 2).sum(axis=0)
+    gains = np.clip(gains, params["minGain"], params["maxGain"])
+    by_gains = _keep_grey_luminance(np.diag(gains), grey)
+    solved, *_ = np.linalg.lstsq(seen[use], reference[use], rcond=None)
+    by_matrix = _keep_grey_luminance(solved.T, grey)
+
+    def error(matrix: np.ndarray) -> float:
+        return patch_delta_e(seen[use] @ matrix.T, reference[use])
+
+    before, with_gains, with_matrix = error(np.eye(3)), error(by_gains), error(by_matrix)
+    off = by_matrix - np.diag(np.diag(by_matrix))
+    sane = (
+        np.linalg.det(by_matrix) > 0
+        and (np.diag(by_matrix) > 0).all()
+        and float(np.abs(off).max()) <= params["checkerMaxOffDiagonal"]
+    )
+    fit = "matrix" if sane and with_matrix < with_gains - params["checkerMatrixMargin"] else "gains"
+    matrix = by_matrix if fit == "matrix" else by_gains
+    strength = params["cardStrength"]
+    matrix = np.eye(3) + strength * (matrix - np.eye(3))
+    after = with_matrix if fit == "matrix" else with_gains
+    notes.update(fit=fit, patchDeltaE=[round(before, 2), round(after, 2)])
+    return matrix, notes
+
+
+def card_matrix(card: Card, params: dict[str, Any]) -> tuple[np.ndarray | None, dict]:
+    """The colour correction a card gives (rgb @ matrix.T), or None with the reason."""
+    found = grey_card_matrix if card.kind == "grey" else checker_matrix
+    matrix, notes = found(card, params)
+    return matrix, {"kind": card.kind, **card.notes, **notes}
+
+
 def balance(
     work: np.ndarray,
     params: dict[str, Any],
     calibration_card: bool,
     surround: Surround | None = None,
+    card: Card | None = None,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """`work`: rectified linear RGB. Returns it balanced, with notes."""
     if not params["enabled"]:
         return work, {"applied": False, "reason": "off"}
     notes: dict[str, Any] = {}
-    if calibration_card:
-        notes["calibrationCard"] = "not supported yet (ROADMAP 9.6)"
+    if card is not None and "cardStrength" in params:  # 1.4.0 on
+        matrix, notes["card"] = card_matrix(card, params)
+        if matrix is not None:
+            out = np.maximum(work @ matrix.T.astype(np.float32), 0.0)
+            matrix_notes = [[round(float(v), 4) for v in row] for row in matrix]
+            return out, {**notes, "applied": True, "method": "card", "matrix": matrix_notes}
+    if card is None and calibration_card:
+        notes["calibrationCard"] = "expected, not found"
     limit = (params["minGain"], params["maxGain"])
 
     paper, sides = paper_reference(work, params)

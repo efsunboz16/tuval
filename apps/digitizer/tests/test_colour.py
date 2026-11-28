@@ -111,10 +111,10 @@ def test_without_a_reference_the_colours_stay(pattern):
     assert out is work
 
 
-def test_calibration_card_is_noted_for_later():
+def test_an_expected_card_that_was_not_found_is_noted():
     work, surround = prepared(scene(colourful_work(), wall=WHITE_WALL))
     _, notes = balance(work, S4, True, surround)
-    assert "9.6" in notes["calibrationCard"]
+    assert notes["calibrationCard"] == "expected, not found"
 
 
 def test_can_be_switched_off():

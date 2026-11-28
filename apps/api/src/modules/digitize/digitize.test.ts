@@ -213,6 +213,8 @@ describe('server digitization (ROADMAP 9.4)', () => {
     expect(done.imageUrl).toContain(digitizedKey(artwork.id, 1));
     // The margin the pipeline cut away is offered back ("Kenar boşluğunu dahil et").
     expect(done.result?.alternateCorners).toHaveLength(4);
+    // A calibration card beside the work was used for the colour (ROADMAP 9.6c).
+    expect(done.result?.calibrationCard).toBe('used');
 
     // New corners, enhancement off: run 2. Run 1 can no longer be accepted.
     const second = await digitize(w, artwork.id, { corners: CORNERS, enhance: false });

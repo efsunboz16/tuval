@@ -277,6 +277,11 @@
           "body": "Dirseklerini gövdene yasla, deklanşöre bastıktan sonra bir an kıpırdama."
         }
       },
+      "card": {
+        "title": "Kalibrasyon kartı (isteğe bağlı)",
+        "body": "Yazdırılabilir gri kartı eserin yanına koyarsan renkler ona göre düzeltilir. ColorChecker renk kartı da olur.",
+        "open": "Kartı aç ve yazdır"
+      },
       "ok": "Anladım"
     },
     "edit": {
@@ -418,6 +423,10 @@
         "OVEREXPOSED": "Açık renkli bölgeler patlamış. Doğrudan ışıktan uzaklaş.",
         "CORNERS_UNCERTAIN": "Köşelerden emin olunamadı. Köşeler'e dokunup kontrol et.",
         "LOW_RESOLUTION": "Eser karede küçük kalmış. Biraz yaklaşıp yeniden çek."
+      },
+      "card": {
+        "used": "Renkler kalibrasyon kartıyla düzeltildi.",
+        "unusable": "Kalibrasyon kartı görüldü ama renk için kullanılamadı. Kartı siyah-beyaz yazdır ve parlama almayacak bir yere koy."
       },
       "fallback": {
         "title": "Sunucuda düzeltilemedi",
