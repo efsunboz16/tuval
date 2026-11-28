@@ -13,7 +13,17 @@ that colour is flooded inwards (the next best candidates are tried too, as the b
 own quad is not always the winner) (neighbour by neighbour, so smooth light falloff passes and
 the work's edge stops it), and a quad-shaped region left over is taken as the work.
 
-The person's corners, when given, always win; this runs only without them.
+The person's corners, when given, always win; this runs only without them. The phone's
+live detection (ROADMAP 9.6a) is a suggestion instead: it says which quad, the full-size
+photo says exactly where. Candidates covering much the same area as the suggestion (by
+overlap, not corner distance: a preview's corners are a few percent off, and the closest
+candidate to them is often a rougher one) get a bonus, and keep their order among
+themselves; only candidates whose outline is about as well traced as the winner's, as
+a preview quad on a pattern had pulled crisp winners onto vaguer edges. The suggestion
+itself never becomes a candidate: fitted to the edges from a few percent away, a side
+latches onto a painting's own strokes, and measured on the evaluation sets that made
+results worse. The steps after (a plain backdrop round the work, refinement) apply to the
+winner either way.
 """
 
 from __future__ import annotations
@@ -38,7 +48,12 @@ class Detection:
     outer: np.ndarray | None = None
 
 
-def detect(photo: np.ndarray, params: dict[str, Any], surface: str = "paper") -> Detection:
+def detect(
+    photo: np.ndarray,
+    params: dict[str, Any],
+    surface: str = "paper",
+    suggestion: np.ndarray | None = None,
+) -> Detection:
     """The work's quad in an RGB uint8 photo. Falls back to the whole frame (confidence 0).
 
     Canvas and glass are usually framed (or matted behind glass): the strongest quad is
@@ -55,12 +70,35 @@ def detect(photo: np.ndarray, params: dict[str, Any], surface: str = "paper") ->
     candidates = [(q, "contour") for q in contour_quads(edges, params)]
     candidates += [(q, "lines") for q in line_quads(small, params)]
     sh, sw = small.shape[:2]
-    scored = [(quad_score(q, support, (sw, sh), params), q, m) for q, m in candidates]
+    lab = _lab(small) if params.get("sideEvidence", False) else None  # 1.2.0 on
+    scored = [(quad_score(q, support, (sw, sh), params, lab), q, m) for q, m in candidates]
+    if suggestion is not None and scored:
+        hint = order_corners(suggestion * scale)
+        bonus = params["suggestBonus"]
+        # Only a candidate whose outline the edges trace about as well as the winner's is
+        # helped: two works side by side are both sharp and the camera says which, but a
+        # preview quad on a pattern had pulled a crisp winner onto a vaguer edge.
+        top = max(scored, key=lambda item: item[0])[1]
+        floor = params.get("suggestKeepOutline", 0.0) * outline_support(top, support)
+        close = [
+            overlap(q, hint, (sw, sh)) >= params["suggestOverlap"]
+            and outline_support(q, support) >= floor
+            for _, q, _ in scored
+        ]
+        scored = [
+            (score * bonus if is_close else score, q, m + "+suggested" if is_close else m)
+            for (score, q, m), is_close in zip(scored, close, strict=True)
+        ]
     best, best_score, best_method = None, -1.0, "none"
     for score, quad, method in scored:
         if score > best_score:
             best, best_score, best_method = quad, score, method
-    if best is None or best_score < params["minScore"]:
+    # The side evidence ranks the candidates; whether any is a work at all is judged on
+    # the outline and area alone, on the scale `minScore` was set for.
+    if best is None or quad_score(best, support, (sw, sh), params) < params["minScore"]:
+        if suggestion is not None:
+            # Nothing found here, but the camera saw a quad: better than the whole frame.
+            return _from_suggestion(photo, suggestion, support, scale, params)
         frame = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype=np.float64)
         return Detection(frame, 0.0, "none")
 
@@ -265,6 +303,12 @@ def line_quads(small: np.ndarray, params: dict[str, Any]) -> list[np.ndarray]:
     angles = np.arctan2(segments[:, 3] - segments[:, 1], segments[:, 2] - segments[:, 0])
     horizontal = np.abs(np.cos(angles)) >= np.abs(np.sin(angles))
     top_k = params["linesPerGroup"]
+    if params.get("sideEvidence", False):
+        # 1.2.0: a line's place in its group by length times the colour change across it.
+        # Grain and tile joints are long but the same colour on both sides; without this
+        # they fill every place and the work's own sides never become candidates.
+        floor = params["lineContrastFloor"]
+        lengths = lengths * (floor + (1 - floor) * _segment_contrast(small, segments, params))
     rows = _line_groups(segments[horizontal], lengths[horizontal], top_k)
     cols = _line_groups(segments[~horizontal], lengths[~horizontal], top_k)
     quads = []
@@ -278,6 +322,30 @@ def line_quads(small: np.ndarray, params: dict[str, Any]) -> list[np.ndarray]:
         if _plausible(quad, w, h, params):
             quads.append(quad)
     return quads
+
+
+def _segment_contrast(
+    small: np.ndarray, segments: np.ndarray, params: dict[str, Any]
+) -> np.ndarray:
+    """0..1 per segment: the Lab difference between its two sides (`contrastReach` of the
+    diagonal away), up to `fullContrast`."""
+    h, w = small.shape[:2]
+    lab = _lab(small)
+    reach = params["contrastReach"] * float(np.hypot(w, h))
+    a, b = segments[:, :2], segments[:, 2:]
+    length = np.linalg.norm(b - a, axis=1, keepdims=True)
+    u = (b - a) / np.maximum(length, 1e-9)
+    normal = np.stack([-u[:, 1], u[:, 0]], axis=1)
+    t = np.linspace(0.1, 0.9, 9)[None, :, None]
+    points = a[:, None, :] + t * (b - a)[:, None, :]
+    inner = np.round(points + reach * normal[:, None, :]).astype(int)
+    outer = np.round(points - reach * normal[:, None, :]).astype(int)
+    inner[..., 0] = np.clip(inner[..., 0], 0, w - 1)
+    inner[..., 1] = np.clip(inner[..., 1], 0, h - 1)
+    outer[..., 0] = np.clip(outer[..., 0], 0, w - 1)
+    outer[..., 1] = np.clip(outer[..., 1], 0, h - 1)
+    diff = lab[inner[..., 1], inner[..., 0]] - lab[outer[..., 1], outer[..., 0]]
+    return np.clip(np.linalg.norm(diff, axis=2).mean(axis=1) / params["fullContrast"], 0, 1)
 
 
 def _line_groups(segments: np.ndarray, lengths: np.ndarray, top_k: int) -> list[np.ndarray]:
@@ -358,12 +426,98 @@ def outline_support(quad: np.ndarray, support: np.ndarray, border_credit: float 
 
 
 def quad_score(
-    quad: np.ndarray, support: np.ndarray, size: tuple[int, int], params: dict[str, Any]
+    quad: np.ndarray,
+    support: np.ndarray,
+    size: tuple[int, int],
+    params: dict[str, Any],
+    lab: np.ndarray | None = None,
 ) -> float:
     w, h = size
     area_share = quad_area(quad) / (w * h)
     credit = params["borderSideCredit"]
-    return outline_support(quad, support, credit) * area_share ** params["areaWeight"]
+    score = outline_support(quad, support, credit) * area_share ** params["areaWeight"]
+    if lab is not None:
+        score *= side_evidence(quad, support, lab, params)
+    return score
+
+
+def side_evidence(
+    quad: np.ndarray, support: np.ndarray, lab: np.ndarray, params: dict[str, Any]
+) -> float:
+    """0..1 for the four sides together (1.2.0): each side's colour difference across it,
+    up to `fullContrast` (ΔE-like, Lab), less the edge support where it runs on past its
+    corners. A wood grain line or a tile joint is thin, the same colour on both sides, and
+    runs on; a work's side divides two colours and stops at the corner. The same evidence
+    as the camera's live detection (apps/mobile/src/features/camera/quad-detect.ts)."""
+    h, w = support.shape
+    reach = params["contrastReach"] * float(np.hypot(w, h))
+    total = 0.0
+    for i in range(4):
+        a, b = quad[i], quad[(i + 1) % 4]
+        length = float(np.linalg.norm(b - a))
+        if length < 1:
+            return 0.0
+        u = (b - a) / length
+        normal = np.array([-u[1], u[0]])  # TL TR BR BL turn clockwise: inside is this way
+        points = a + np.linspace(0.1, 0.9, max(4, int(length / 3)))[:, None] * (b - a)
+        inner = np.round(points + reach * normal).astype(int)
+        outer = np.round(points - reach * normal).astype(int)
+        ok = (
+            (inner[:, 0] >= 0)
+            & (inner[:, 0] < w)
+            & (inner[:, 1] >= 0)
+            & (inner[:, 1] < h)
+            & (outer[:, 0] >= 0)
+            & (outer[:, 0] < w)
+            & (outer[:, 1] >= 0)
+            & (outer[:, 1] < h)
+        )
+        if ok.sum() < len(points) / 2:
+            side = 0.5  # along the photo's edge: no outside to compare with
+        else:
+            diff = lab[inner[ok, 1], inner[ok, 0]] - lab[outer[ok, 1], outer[ok, 0]]
+            side = min(1.0, float(np.linalg.norm(diff, axis=1).mean()) / params["fullContrast"])
+        overrun = max(2, int(params["overrunShare"] * length))
+        steps = np.arange(1, overrun + 1)[:, None]
+        past = np.round(np.concatenate([a - steps * u, b + steps * u])).astype(int)
+        inside = (past[:, 0] > 1) & (past[:, 0] < w - 2) & (past[:, 1] > 1) & (past[:, 1] < h - 2)
+        if inside.any():
+            on = support[past[inside, 1], past[inside, 0]] > 0
+            side *= 1 - params["overrunPenalty"] * float(on.mean())
+        total += side
+    return total / 4
+
+
+def _from_suggestion(
+    photo: np.ndarray,
+    suggestion: np.ndarray,
+    support: np.ndarray,
+    scale: float,
+    params: dict[str, Any],
+) -> Detection:
+    """The camera's quad when the pipeline found none of its own (1.2.0): fitted to the
+    edges near it at full size (within `suggestReach` of the diagonal, then the usual
+    reach), or taken as it is when fitting finds nothing better."""
+    quad = order_corners(np.asarray(suggestion, dtype=np.float64))
+    fitted = refine(photo, quad, {**params, "refineReach": params["suggestReach"]})
+    fitted = refine(photo, fitted, params)
+    before = outline_support(quad * scale, support)
+    after = outline_support(fitted * scale, support)
+    corners, confidence = (fitted, after) if after >= before else (quad, before)
+    return Detection(corners, round(float(confidence), 3), "suggested")
+
+
+def overlap(a: np.ndarray, b: np.ndarray, size: tuple[int, int]) -> float:
+    """Intersection over union of two quads, drawn on a quarter-size grid."""
+    w, h = size
+    grid = (max(1, h // 4), max(1, w // 4))
+    masks = []
+    for quad in (a, b):
+        mask = np.zeros(grid, np.uint8)
+        cv2.fillConvexPoly(mask, np.round(quad / 4).astype(np.int32), 1)
+        masks.append(mask.astype(bool))
+    union = int((masks[0] | masks[1]).sum())
+    return float((masks[0] & masks[1]).sum()) / union if union else 0.0
 
 
 def refine(photo: np.ndarray, quad: np.ndarray, params: dict[str, Any]) -> np.ndarray:

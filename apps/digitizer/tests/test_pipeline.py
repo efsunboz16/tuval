@@ -75,3 +75,18 @@ def test_digitize_decodes_and_encodes(photo):
     image = Image.open(io.BytesIO(result.jpeg))
     assert image.size == (result.width, result.height)
     assert "icc_profile" in image.info
+
+
+def test_uses_the_phones_suggestion_and_says_so(photo):
+    result = process(photo, Hints(suggested_corners=QUAD + 5.0), 4096)
+    assert np.linalg.norm(result.corners - QUAD, axis=1).max() < 4
+    assert result.params["S1"]["source"] == "detected"
+    assert result.params["S1"]["suggested"] is True
+
+
+def test_ignores_a_broken_suggestion(photo):
+    # Corners outside the photo (a stale detection): not an error, just not used.
+    broken = np.array([[-500, -500], [5000, -500], [5000, 5000], [-500, 5000]], dtype=np.float64)
+    result = process(photo, Hints(suggested_corners=broken), 4096)
+    assert result.params["S1"]["suggested"] is False
+    assert np.linalg.norm(result.corners - QUAD, axis=1).max() < 4

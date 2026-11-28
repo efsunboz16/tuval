@@ -23,6 +23,13 @@ import { ensureProfile } from '../profiles/service';
 
 const consents = { acceptTerms: true as const, acceptPrivacy: true as const, isMinor: false };
 const FIRST_TRY = { number: 1, last: false };
+/** The camera's live detection (ROADMAP 9.6a), a little off as a preview frame is. */
+const SUGGESTED = [
+  [104, 84],
+  [696, 86],
+  [693, 556],
+  [106, 553],
+];
 const CORNERS = [
   [100, 80],
   [700, 90],
@@ -170,7 +177,7 @@ describe('server digitization (ROADMAP 9.4)', () => {
     // A raw draft is not completed the ordinary way.
     expect((await w.send('POST', `/artworks/${artwork.id}/complete`)).status).toBe(409);
 
-    const first = await digitize(w, artwork.id);
+    const first = await digitize(w, artwork.id, { suggestedCorners: SUGGESTED });
     expect(first).toMatchObject({ run: 1, state: 'pending', enhance: true, result: null });
     expect(w.jobs.sent.at(-1)).toEqual({
       name: 'digitize.run',
@@ -186,6 +193,7 @@ describe('server digitization (ROADMAP 9.4)', () => {
     const call = w.digitizer.calls[0];
     expect(call?.hints).toEqual({
       corners: null,
+      suggestedCorners: SUGGESTED,
       physicalSize: { h: 30, w: 40 },
       surface: 'paper',
       calibrationCard: false,
@@ -219,7 +227,12 @@ describe('server digitization (ROADMAP 9.4)', () => {
     expect(w.digitizer.calls).toHaveLength(1);
 
     await runDigitization(w.deps, { artworkId: artwork.id, run: 2 }, ONLY_ATTEMPT);
-    expect(w.digitizer.calls[1]?.hints).toMatchObject({ corners: CORNERS, enhance: false });
+    // The camera's suggestion stays with the photo for its later runs.
+    expect(w.digitizer.calls[1]?.hints).toMatchObject({
+      corners: CORNERS,
+      suggestedCorners: SUGGESTED,
+      enhance: false,
+    });
     expect((await state(w, artwork.id)).result?.aspectSource).toBe('user');
 
     const accept = await w.send('POST', `/artworks/${artwork.id}/digitization/accept`, {

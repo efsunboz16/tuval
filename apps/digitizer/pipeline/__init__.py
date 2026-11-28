@@ -35,7 +35,7 @@ from pipeline.params import Params, load_params
 from pipeline.quality import assess
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.1.0"
+PIPELINE_VERSION = "1.2.0"
 
 
 @dataclass(frozen=True)
@@ -43,6 +43,8 @@ class Hints:
     """What the phone and the person tell the pipeline."""
 
     corners: np.ndarray | None = None  # (4, 2) TL TR BR BL, upright photo pixels
+    # The phone's live detection (ROADMAP 9.6a): a candidate, not an order like `corners`.
+    suggested_corners: np.ndarray | None = None
     physical_size: tuple[float, float] | None = None  # height, width in cm
     surface: str = "paper"
     calibration_card: bool = False
@@ -97,9 +99,20 @@ def process(
             alternate = None
             record["S1"] = {"source": "hint"}
         else:
-            found = detect(photo, p["S1"], hints.surface)
+            suggestion = hints.suggested_corners
+            if suggestion is not None:
+                try:
+                    check_quad(suggestion, w, h)
+                except QuadInvalidError:
+                    suggestion = None  # a stale or broken suggestion is ignored, not an error
+            found = detect(photo, p["S1"], hints.surface, suggestion)
             corners, confidence, alternate = found.corners, found.confidence, found.outer
-            record["S1"] = {"source": "detected", "method": found.method, "confidence": confidence}
+            record["S1"] = {
+                "source": "detected",
+                "method": found.method,
+                "confidence": confidence,
+                "suggested": suggestion is not None,
+            }
 
     with stage("S2"):
         size, aspect_source, notes = sized_output(

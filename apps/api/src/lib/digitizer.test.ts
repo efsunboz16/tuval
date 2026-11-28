@@ -17,6 +17,7 @@ const request: DigitizeRequest = {
   frames: ['https://storage.test/private/raw/frame-0.jpg?sig=get'],
   hints: {
     corners: null,
+    suggestedCorners: null,
     physicalSize: { h: 42, w: 30 },
     surface: 'paper',
     calibrationCard: false,

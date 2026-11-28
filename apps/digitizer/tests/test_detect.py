@@ -116,3 +116,88 @@ def test_a_work_without_a_plain_band_is_unchanged(pattern):
     found = detect(scene(pattern, noise=2), S1_11)
     assert not found.method.endswith("+plain")
     assert corner_error(found.corners, QUAD) < 3
+
+
+S1_12 = load_params("1.2.0")["S1"]
+
+
+def test_the_phones_suggestion_picks_which_work(pattern):
+    # Two works side by side: on its own the pipeline takes one of them.
+    photo = np.full((600, 800, 3), (228, 226, 220), np.uint8)
+    photo[100:500, 40:380] = cv2.resize(pattern, (340, 400))
+    photo[140:460, 430:760] = cv2.resize(pattern[::-1], (330, 320))
+    left = np.array([[40, 100], [380, 100], [380, 500], [40, 500]], dtype=np.float64)
+    right = np.array([[430, 140], [760, 140], [760, 460], [430, 460]], dtype=np.float64)
+    alone = detect(photo, S1_12).corners
+    chosen, other = (left, right) if corner_error(alone, left) < 4 else (right, left)
+    assert corner_error(alone, chosen) < 4
+    # The camera framed the other one, a little off as a preview frame is.
+    found = detect(photo, S1_12, suggestion=other + np.array([6.0, -5.0]))
+    assert found.method.endswith("+suggested")
+    assert corner_error(found.corners, other) < 4
+    # Only a candidate traced about as well as the winner is helped: asking for a better
+    # traced one than the winner (both are fully traced here) leaves the winner.
+    strict = {**S1_12, "suggestKeepOutline": 1.01}
+    kept = detect(photo, strict, suggestion=other + np.array([6.0, -5.0]))
+    assert not kept.method.endswith("+suggested")
+    assert corner_error(kept.corners, chosen) < 4
+
+
+def test_a_good_suggestion_keeps_the_work(pattern):
+    found = detect(scene(pattern, noise=2), S1_12, suggestion=QUAD + 6.0)
+    assert corner_error(found.corners, QUAD) < 3
+
+
+def test_an_implausible_suggestion_is_left_out(pattern):
+    # A sliver along the top: not a work's quad, so the pipeline's own detection stands.
+    sliver = np.array([[10, 10], [790, 10], [790, 20], [10, 20]], dtype=np.float64)
+    found = detect(scene(pattern, noise=2), S1_12, suggestion=sliver)
+    assert found.method != "suggested"
+    assert corner_error(found.corners, QUAD) < 3
+
+
+def wood_table(photo: np.ndarray) -> np.ndarray:
+    """The photo's wall turned into a grained table: thin dark lines on light wood, near
+    parallel to the work's top and bottom, running the whole width (as in the phone
+    tests, 9.6a). The wood is the same on both sides of each line."""
+    out = photo.copy()
+    h, w = out.shape[:2]
+    mask = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(mask, np.round(QUAD).astype(np.int32), 1)
+    y = np.arange(h)[:, None].repeat(w, axis=1) + np.arange(w)[None, :] * 0.07
+    line = (y % 14) < 2
+    wood = np.where(line[..., None], (150, 118, 84), (214, 190, 156)).astype(np.uint8)
+    out[mask == 0] = wood[mask == 0]
+    return out
+
+
+def test_side_evidence_prefers_the_work_to_grain_lines(pattern):
+    from pipeline.detect import _lab, edge_map, side_evidence
+
+    photo = wood_table(scene(pattern))
+    edges = cv2.dilate(edge_map(photo, S1_12), np.ones((3, 3), np.uint8))
+    lab = _lab(photo)
+    # A band of grain below the work: its top and bottom are grain lines running on.
+    grain_band = np.array([[160, 470], [600, 500], [600, 560], [160, 530]], dtype=np.float64)
+    assert side_evidence(QUAD, edges, lab, S1_12) > 2 * side_evidence(grain_band, edges, lab, S1_12)
+
+
+def test_finds_a_work_on_a_grained_table(pattern):
+    # A dark cover on light wood, as in the phone tests. Before 1.2.0 the grain lines
+    # filled the line groups and the quad took grain for the work's top and bottom.
+    photo = wood_table(scene((pattern * 0.55).astype(np.uint8), noise=2))
+    before = detect(photo, S1_11)
+    assert corner_error(before.corners, QUAD) > 10
+    found = detect(photo, S1_12)
+    assert corner_error(found.corners, QUAD) < 4
+
+
+def test_falls_back_to_the_phones_suggestion_when_nothing_is_found(pattern):
+    # Nothing can pass an impossible score: without a suggestion, the whole frame.
+    photo = scene(pattern, noise=2)
+    strict = {**S1_12, "minScore": 2.0}
+    assert detect(photo, strict).method == "none"
+    found = detect(photo, strict, suggestion=QUAD + np.array([8.0, -6.0]))
+    assert found.method == "suggested"
+    assert corner_error(found.corners, QUAD) < 4
+    assert found.confidence > 0.5

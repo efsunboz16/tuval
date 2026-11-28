@@ -125,6 +125,9 @@ def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> Digi
             frames,
             Hints(
                 corners=np.array(hints.corners) if hints.corners is not None else None,
+                suggested_corners=np.array(hints.suggested_corners)
+                if hints.suggested_corners is not None
+                else None,
                 physical_size=(hints.physical_size.h, hints.physical_size.w)
                 if hints.physical_size is not None
                 else None,

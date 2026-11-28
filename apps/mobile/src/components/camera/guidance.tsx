@@ -1,10 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { DigitizeIssueCode } from '@tuval/shared';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FrameMetrics, LiveIssueCode } from '@/features/camera/frame-quality';
+import type { FramingCode } from '@/features/camera/framing';
 import { LEVEL_TOLERANCE_DEGREES, type Level } from '@/features/camera/level';
 import { t } from '@/i18n';
+import { selectionTick } from '@/lib/haptics';
 import { pigments, radius, spacing, studio, type } from '@/theme';
 
 /** The meter's full width, in degrees: past this the tilt is simply "a lot". */
@@ -66,6 +68,49 @@ export function CheckList({
         </View>
       ))}
     </View>
+  );
+}
+
+/**
+ * How to frame the work, from its live corners (ROADMAP 9.6a): closer, farther, face on;
+ * or, without corners, to get all four edges in.
+ */
+export function FramingList({ issues, found }: { issues: readonly FramingCode[]; found: boolean }) {
+  const lines = found
+    ? issues.map((code) => t(`upload.camera.framing.${code}`))
+    : [t('upload.camera.framing.NONE')];
+  if (lines.length === 0) return null;
+  return (
+    <View style={styles.checks} accessibilityLiveRegion="polite">
+      {lines.map((line) => (
+        <View key={line} style={styles.check}>
+          <Feather name="maximize" size={16} color={pigments.kadmiyum} />
+          <Text style={styles.checkText}>{line}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The automatic shot on or off, beside the shutter (§3.5). */
+export function AutoToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={t('upload.camera.auto')}
+      accessibilityState={{ checked: on }}
+      hitSlop={8}
+      onPress={() => {
+        selectionTick();
+        onChange(!on);
+      }}
+      style={({ pressed }) => [styles.auto, on && styles.autoOn, pressed && styles.pressed]}
+    >
+      <Feather name="zap" size={16} color={on ? pigments.payne : studio.text} />
+      <Text style={[styles.autoText, on && styles.autoTextOn]}>
+        {on ? t('upload.camera.autoOn') : t('upload.camera.autoOff')}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -155,4 +200,19 @@ const styles = StyleSheet.create({
   retakeTitle: { ...type('label'), color: studio.text },
   retakeText: { ...type('small'), color: studio.textSecondary },
   dev: { ...type('meta'), color: studio.textSecondary, textAlign: 'center' },
+  auto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+    minHeight: 36,
+    paddingHorizontal: spacing[3],
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: studio.text,
+    backgroundColor: veil,
+  },
+  autoOn: { backgroundColor: pigments.kadmiyum, borderColor: pigments.kadmiyum },
+  autoText: { ...type('small'), color: studio.text },
+  autoTextOn: { color: pigments.payne },
+  pressed: { opacity: 0.7 },
 });

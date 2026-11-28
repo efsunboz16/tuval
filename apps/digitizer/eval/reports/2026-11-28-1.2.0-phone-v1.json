@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "version": "1.2.0",
+    "date": "2026-11-28",
+    "commit": "7548cc6",
+    "dataset": "phone-v1",
+    "samples": 4,
+    "methods": ["v1_auto", "v1_suggested"],
+    "lpips": true,
+    "compare": null,
+    "split": null
+  },
+  "summary": {
+    "v1_auto": {
+      "corner_error_pct": 0.7178599995815381,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_out_pct": 0.07497000694588987,
+      "ms": 2357.892399999969
+    },
+    "v1_suggested": {
+      "corner_error_pct": 0.7178599995815381,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_out_pct": 0.07497000694588987,
+      "ms": 2365.0652750000063
+    }
+  },
+  "rows": [
+    {
+      "sample": "phone-001",
+      "method": "v1_auto",
+      "corner_error_pct": 0.7739197913439296,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2317.179699999997,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-001",
+      "method": "v1_suggested",
+      "corner_error_pct": 0.7739197913439296,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2284.1880999999375,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-002",
+      "method": "v1_auto",
+      "corner_error_pct": 0.5010534712154454,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.17573347296966732,
+      "ms": 2578.277000000071,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-002",
+      "method": "v1_suggested",
+      "corner_error_pct": 0.5010534712154454,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.17573347296966732,
+      "ms": 2583.777800000007,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-003",
+      "method": "v1_auto",
+      "corner_error_pct": 1.0156512909038873,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2660.164999999779,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-003",
+      "method": "v1_suggested",
+      "corner_error_pct": 1.0156512909038873,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2708.526299999903,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-004",
+      "method": "v1_auto",
+      "corner_error_pct": 0.5808154448628902,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.12414655481389218,
+      "ms": 1875.9479000000283,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-004",
+      "method": "v1_suggested",
+      "corner_error_pct": 0.5808154448628902,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.12414655481389218,
+      "ms": 1883.7689000001774,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    }
+  ]
+}

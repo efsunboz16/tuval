@@ -226,7 +226,17 @@
         "OVEREXPOSED": "Açık renkler patlıyor. Doğrudan ışıktan uzaklaş.",
         "BLUR": "Bulanık. Telefonu sabit tut, odaklanmasını bekle."
       },
-      "ready": "Hazır. Çekebilirsin."
+      "ready": "Hazır. Çekebilirsin.",
+      "holdStill": "Sabit tut, otomatik çekiliyor…",
+      "auto": "Otomatik çekim",
+      "autoOn": "Otomatik",
+      "autoOff": "Elle",
+      "framing": {
+        "NONE": "Eserin dört kenarı da kadrajda görünsün.",
+        "CLOSER": "Biraz yaklaş, eser kadrajı doldursun.",
+        "FARTHER": "Biraz uzaklaş, eserin çevresinde duvar görünsün.",
+        "FACE_ON": "Esere tam karşıdan dur."
+      }
     },
     "tips": {
       "title": "İyi bir çekim için",

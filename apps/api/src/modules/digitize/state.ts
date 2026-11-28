@@ -12,6 +12,8 @@ export interface ServerDigitization {
   state: DigitizeRunState;
   /** What the run was asked for. */
   corners: DigitizeCorners | null;
+  /** The camera's live detection (ROADMAP 9.6a), carried from run to run. */
+  suggestedCorners?: DigitizeCorners | null;
   enhance: boolean;
   requestedAt: string;
   /** The digitizer's whole answer (params and timings too), once the run is done. */

@@ -21,6 +21,8 @@ class PhysicalSize(Model):
 
 class DigitizeHints(Model):
     corners: Annotated[list[Point], Field(min_length=4, max_length=4)] | None = None
+    # The camera's live detection (ROADMAP 9.6a): weighed against the pipeline's own.
+    suggested_corners: Annotated[list[Point], Field(min_length=4, max_length=4)] | None = None
     physical_size: PhysicalSize | None = None
     surface: Literal["paper", "canvas", "glass"] = "paper"
     calibration_card: bool = False

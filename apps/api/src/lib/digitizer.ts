@@ -24,6 +24,7 @@ export interface DigitizeRequest {
   frames: string[];
   hints: {
     corners: DigitizeCorners | null;
+    suggestedCorners: DigitizeCorners | null;
     physicalSize: { h: number; w: number } | null;
     surface: DigitizeSurface;
     calibrationCard: boolean;

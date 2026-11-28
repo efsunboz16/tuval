@@ -133,6 +133,7 @@ export async function startDigitization(
           run: (before?.run ?? 0) + 1,
           state: 'pending',
           corners: input.corners,
+          suggestedCorners: input.suggestedCorners ?? before?.suggestedCorners ?? null,
           enhance: input.enhance,
           requestedAt: now.toISOString(),
           result: null,

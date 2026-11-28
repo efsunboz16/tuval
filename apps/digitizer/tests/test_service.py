@@ -139,6 +139,16 @@ def test_digitize_uses_the_typed_size(client):
     assert (body["width"], body["height"]) == (400, 333)
 
 
+def test_digitize_takes_the_phones_suggestion(client):
+    # The camera's live corners, a little off: weighed and refined, not taken as given.
+    suggested = [[156, 104], [546, 97], [553, 404], [146, 396]]
+    body = post(client, job(hints={"suggestedCorners": suggested})).json()
+    assert body["params"]["S1"]["source"] == "detected"
+    assert body["params"]["S1"]["suggested"] is True
+    truth = np.array([[150, 100], [550, 100], [550, 400], [150, 400]], dtype=float)
+    assert np.abs(np.array(body["corners"]) - truth).max() < 4
+
+
 def test_digitize_ignores_a_typed_size_far_from_the_photo(client):
     corners = [[150, 100], [550, 100], [550, 400], [150, 400]]
     hints = {"corners": corners, "physicalSize": {"h": 50, "w": 100}}
@@ -212,6 +222,7 @@ def test_refuses_old_or_future_requests(client, storage, issued_at):
         {"frames": []},
         {"frames": [FRAME_URL] * 4},
         {"hints": {"corners": [[0, 0], [1, 1], [2, 2]]}},
+        {"hints": {"suggestedCorners": [[0, 0], [1, 1]]}},
         {"hints": {"surface": "wood"}},
         {"hints": {"physicalSize": {"h": 0, "w": 30}}},
         {"output": {"putUrl": PUT_URL, "maxLongEdge": 10000}},

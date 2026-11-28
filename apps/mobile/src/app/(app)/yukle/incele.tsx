@@ -136,12 +136,16 @@ export default function ReviewScreen() {
           artworkId.current = (await sendRawPhoto(source, draft)).artworkId;
         }
         corners.current = next.corners;
-        await follow(await startRun(artworkId.current, next));
+        // The camera's suggestion goes with every run; the server keeps the person's
+        // corners over it whenever there are any.
+        await follow(
+          await startRun(artworkId.current, { ...next, suggestedCorners: flow.suggested }),
+        );
       } catch (error) {
         fail(error);
       }
     },
-    [source, draft, follow, fail],
+    [source, draft, follow, fail, flow.suggested],
   );
 
   /** Corrects on the phone instead, starting from the server's corners if it found any. */

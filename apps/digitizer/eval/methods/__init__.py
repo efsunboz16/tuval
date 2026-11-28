@@ -8,8 +8,10 @@ stands for a person placing the handles perfectly.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -74,6 +76,31 @@ def v1_auto_margin(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(result.corners, result.image)
 
 
+@cache
+def _device_quads(dataset: Path) -> dict[str, list[list[float]] | None]:
+    """The camera's live detections for a set, written by
+    apps/mobile/scripts/eval-quad-detect.ts (preview-sized frames, photo pixels)."""
+    path = dataset / "device-quads.json"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} missing: run `node apps/mobile/scripts/eval-quad-detect.ts {dataset.name}`"
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def v1_suggested(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v1 with the camera's live corners as a suggestion (ROADMAP 9.6a), as the app sends
+    them; without a detection it is `v1_auto`."""
+    quad = _device_quads(sample.folder.parent).get(sample.label.id)
+    hints = Hints(
+        suggested_corners=None if quad is None else np.asarray(quad, dtype=np.float64),
+        physical_size=sample.label.physical_size,
+        surface=sample.label.surface,
+    )
+    result = process(photo, hints, OUTPUT_MAX_EDGE)
+    return MethodResult(result.corners, result.image)
+
+
 def v1_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
     """v1 with the handles on the true corners: what light, colour and detail add."""
     result = process(photo, _hints(sample, sample.label.corners), OUTPUT_MAX_EDGE)
@@ -98,6 +125,7 @@ METHODS: dict[str, Method] = {
     "v0_manual": v0_manual,
     "v1_auto": v1_auto,
     "v1_auto_margin": v1_auto_margin,
+    "v1_suggested": v1_suggested,
     "v1_manual": v1_manual,
 }
 

@@ -1,4 +1,4 @@
-import type { DigitizeIssueCode } from '@tuval/shared';
+import type { DigitizeCorners, DigitizeIssueCode } from '@tuval/shared';
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 
 import type { Quad } from './homography';
@@ -23,6 +23,8 @@ export interface Retake {
 interface UploadFlow {
   source: SourceImage | null;
   origin: SourceOrigin | null;
+  /** The camera's live corners at the shot, in the source's pixels (ROADMAP 9.6a). */
+  suggested: DigitizeCorners | null;
   retake: Retake | null;
   draft: FlowDraft | null;
   /** Corners in the photo's pixels, and quarter turns of the result. */
@@ -30,7 +32,11 @@ interface UploadFlow {
   turns: number;
   rendered: RenderedImage | null;
   /** A new photo; it also ends a retake. */
-  setSource: (source: SourceImage, origin: SourceOrigin) => void;
+  setSource: (
+    source: SourceImage,
+    origin: SourceOrigin,
+    suggested?: DigitizeCorners | null,
+  ) => void;
   /** Back to the source for another photo, keeping why the last one fell short. */
   askRetake: (issues: DigitizeIssueCode[]) => void;
   setDraft: (draft: FlowDraft) => void;
@@ -44,6 +50,7 @@ const UploadFlowContext = createContext<UploadFlow | null>(null);
 export function UploadFlowProvider({ children }: { children: ReactNode }) {
   const [source, setSourceState] = useState<SourceImage | null>(null);
   const [origin, setOrigin] = useState<SourceOrigin | null>(null);
+  const [suggested, setSuggested] = useState<DigitizeCorners | null>(null);
   const [retake, setRetake] = useState<Retake | null>(null);
   const [draft, setDraft] = useState<FlowDraft | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
@@ -54,15 +61,17 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
     () => ({
       source,
       origin,
+      suggested,
       retake,
       draft,
       quad,
       turns,
       rendered,
-      setSource: (next, nextOrigin) => {
+      setSource: (next, nextOrigin, nextSuggested = null) => {
         // A new photo starts over: its corners are not the last photo's.
         setSourceState(next);
         setOrigin(nextOrigin);
+        setSuggested(nextSuggested);
         setRetake(null);
         setDraft(null);
         setQuad(null);
@@ -79,6 +88,7 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
       reset: () => {
         setSourceState(null);
         setOrigin(null);
+        setSuggested(null);
         setRetake(null);
         setDraft(null);
         setQuad(null);
@@ -86,7 +96,7 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
         setRenderedState(null);
       },
     }),
-    [source, origin, retake, draft, quad, turns, rendered],
+    [source, origin, suggested, retake, draft, quad, turns, rendered],
   );
 
   return <UploadFlowContext value={value}>{children}</UploadFlowContext>;

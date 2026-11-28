@@ -79,6 +79,7 @@ export const runDigitization: JobHandler<'digitize.run'> = async (
       frames: [frame],
       hints: {
         corners: server.corners,
+        suggestedCorners: server.suggestedCorners ?? null,
         physicalSize: sizeHint(artwork),
         surface: surfaceHint(artwork.surface),
         calibrationCard: false,

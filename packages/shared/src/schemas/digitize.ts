@@ -27,6 +27,12 @@ export type DigitizeCorners = z.infer<typeof digitizeCornersSchema>;
 export const digitizeRunSchema = z.object({
   /** Null: the server finds the corners itself. */
   corners: digitizeCornersSchema.nullable().default(null),
+  /**
+   * The camera's live detection at the shot (ROADMAP 9.6a), in the photo's pixels: a
+   * candidate the server refines and weighs against its own, unlike `corners`, which it
+   * takes as given. Kept for the photo's later runs when not sent again.
+   */
+  suggestedCorners: digitizeCornersSchema.nullable().default(null),
   /** False: corners and perspective only (S1+S2), no light, colour or detail changes. */
   enhance: z.boolean().default(true),
 });

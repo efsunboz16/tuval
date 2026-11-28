@@ -80,7 +80,12 @@ export function sendRawPhoto(
 
 export function startRun(
   artworkId: string,
-  input: { corners: DigitizeCorners | null; enhance: boolean },
+  input: {
+    corners: DigitizeCorners | null;
+    /** The camera's live corners at the shot (ROADMAP 9.6a); the server weighs them. */
+    suggestedCorners?: DigitizeCorners | null;
+    enhance: boolean;
+  },
 ): Promise<DigitizationState> {
   return call(async () => {
     const res = await api.artworks[':id'].digitize.$post({
