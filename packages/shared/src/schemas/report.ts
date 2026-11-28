@@ -27,7 +27,12 @@ const note = z
  * club by slug, a person by username.
  */
 export const createReportSchema = z.discriminatedUnion('targetType', [
-  z.object({ targetType: z.literal('artwork'), ref: z.uuid(), reason: z.enum(REPORT_REASONS), note }),
+  z.object({
+    targetType: z.literal('artwork'),
+    ref: z.uuid(),
+    reason: z.enum(REPORT_REASONS),
+    note,
+  }),
   z.object({
     targetType: z.literal('post'),
     ref: z.string().min(1).max(200),

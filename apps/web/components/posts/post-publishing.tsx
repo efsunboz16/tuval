@@ -78,18 +78,20 @@ export function PostPublishing({ post, clubSlug, saver }: PostPublishingProps) {
       setFailure('generic');
       return false;
     }
-    const ok = await saver.exclusive(async () => {
-      const res = await send();
-      if (res.status !== 200) {
-        setFailure(await failureOf(res));
+    const ok = await saver
+      .exclusive(async () => {
+        const res = await send();
+        if (res.status !== 200) {
+          setFailure(await failureOf(res));
+          return false;
+        }
+        saver.adopt((await res.json()) as ManagedPost);
+        return true;
+      })
+      .catch(() => {
+        setFailure('generic');
         return false;
-      }
-      saver.adopt((await res.json()) as ManagedPost);
-      return true;
-    }).catch(() => {
-      setFailure('generic');
-      return false;
-    });
+      });
     setBusy(false);
     return ok;
   }
@@ -200,7 +202,12 @@ export function PostPublishing({ post, clubSlug, saver }: PostPublishingProps) {
           <Button type="submit" disabled={busy}>
             {t('scheduleConfirm')}
           </Button>
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => setScheduling(false)}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setScheduling(false)}
+          >
             {t('cancel')}
           </Button>
           <p id={`${id}-at-hint`} className="w-full type-label-info text-muted-foreground">

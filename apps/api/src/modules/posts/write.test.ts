@@ -145,10 +145,10 @@ describe('writing posts', () => {
           expectedUpdatedAt: post.updatedAt,
           title: 'Yaz atölyesi',
           excerpt: 'Kısa özet',
-          content: doc(
-            paragraph('<b>kalın değil</b>'),
-            { type: 'image', attrs: { src: 'https://evil.example/x.webp', alt: 'iz' } },
-          ),
+          content: doc(paragraph('<b>kalın değil</b>'), {
+            type: 'image',
+            attrs: { src: 'https://evil.example/x.webp', alt: 'iz' },
+          }),
         }),
       );
       expect(saved.contentHtml).toBe('<p>&lt;b&gt;kalın değil&lt;/b&gt;</p>');
@@ -224,7 +224,11 @@ describe('writing posts', () => {
       await managed(
         await send('PATCH', `/posts/${post.id}`, {
           expectedUpdatedAt: post.updatedAt,
-          event: { startsAt: new Date(Date.now() + DAY).toISOString(), endsAt: null, location: 'Salon' },
+          event: {
+            startsAt: new Date(Date.now() + DAY).toISOString(),
+            endsAt: null,
+            location: 'Salon',
+          },
         }),
       );
       expect((await managed(await send('POST', `/posts/${post.id}/publish`))).event).toMatchObject({
@@ -249,7 +253,9 @@ describe('writing posts', () => {
       expect((await client(member).send('GET', `/posts/${post.slug}`)).status).toBe(200);
       expect((await client(outsider).send('GET', `/posts/${post.slug}`)).status).toBe(404);
       expect((await client(null).send('GET', `/posts/${post.slug}`)).status).toBe(404);
-      const feed = (await (await client(member).send('GET', `/posts?clubId=${club.id}`)).json()) as PostsPage;
+      const feed = (await (
+        await client(member).send('GET', `/posts?clubId=${club.id}`)
+      ).json()) as PostsPage;
       expect(feed.items).toEqual([]);
     });
 
@@ -263,7 +269,9 @@ describe('writing posts', () => {
       expect(until - Date.now()).toBeGreaterThan(7 * DAY - MINUTE);
       expect(until - Date.now()).toBeLessThanOrEqual(7 * DAY);
       expect((await send('POST', `/posts/${post.id}/pin`, { days: 3 })).status).toBe(400);
-      expect((await managed(await send('POST', `/posts/${post.id}/pin`, { days: null }))).pinnedUntil).toBeNull();
+      expect(
+        (await managed(await send('POST', `/posts/${post.id}/pin`, { days: null }))).pinnedUntil,
+      ).toBeNull();
     });
 
     it('deletes: readers and writers lose it', async () => {
@@ -301,13 +309,21 @@ describe('writing posts', () => {
       expect((await client(null).send('GET', `/posts/${post.slug}`)).status).toBe(404);
 
       // Too early (a clock running ahead): nothing yet.
-      await publishScheduledPost(jobDeps(new Date(publishAt.getTime() - 1000)), { postId: post.id }, {
-        number: 1,
-        last: true,
-      });
+      await publishScheduledPost(
+        jobDeps(new Date(publishAt.getTime() - 1000)),
+        { postId: post.id },
+        {
+          number: 1,
+          last: true,
+        },
+      );
       expect((await managed(await send('GET', `/posts/${post.id}/edit`))).status).toBe('scheduled');
 
-      await publishScheduledPost(jobDeps(publishAt), { postId: post.id }, { number: 1, last: true });
+      await publishScheduledPost(
+        jobDeps(publishAt),
+        { postId: post.id },
+        { number: 1, last: true },
+      );
       const out = await managed(await send('GET', `/posts/${post.id}/edit`));
       expect(out).toMatchObject({ status: 'published', publishAt: null });
       expect(out.publishedAt).toBe(publishAt.toISOString());
@@ -315,11 +331,17 @@ describe('writing posts', () => {
 
       // The sweep after it finds nothing left to do.
       revalidator.events.length = 0;
-      await sweepScheduledPosts(jobDeps(new Date(publishAt.getTime() + MINUTE)), {}, {
-        number: 1,
-        last: true,
-      });
-      expect(revalidator.events.filter((event) => event.type === 'post' && event.clubSlug === club.slug)).toEqual([]);
+      await sweepScheduledPosts(
+        jobDeps(new Date(publishAt.getTime() + MINUTE)),
+        {},
+        {
+          number: 1,
+          last: true,
+        },
+      );
+      expect(
+        revalidator.events.filter((event) => event.type === 'post' && event.clubSlug === club.slug),
+      ).toEqual([]);
     });
 
     it('lets the sweep catch a lost job, and leaves a post taken back alone', async () => {
@@ -335,12 +357,18 @@ describe('writing posts', () => {
       }
       await managed(await send('POST', `/posts/${takenBack.id}/unpublish`));
 
-      await sweepScheduledPosts(jobDeps(new Date(publishAt.getTime() + MINUTE)), {}, {
-        number: 1,
-        last: true,
-      });
+      await sweepScheduledPosts(
+        jobDeps(new Date(publishAt.getTime() + MINUTE)),
+        {},
+        {
+          number: 1,
+          last: true,
+        },
+      );
       expect((await managed(await send('GET', `/posts/${lost.id}/edit`))).status).toBe('published');
-      expect((await managed(await send('GET', `/posts/${takenBack.id}/edit`))).status).toBe('draft');
+      expect((await managed(await send('GET', `/posts/${takenBack.id}/edit`))).status).toBe(
+        'draft',
+      );
     });
   });
 
@@ -360,7 +388,10 @@ describe('writing posts', () => {
       expect(ticketRes.status).toBe(200);
       const ticket = (await ticketRes.json()) as MediaUploadTicket;
       storage.upload('private', ticket.key, image, 'image/jpeg');
-      const res = await send('POST', `/posts/${postId}/media/complete`, { purpose, key: ticket.key });
+      const res = await send('POST', `/posts/${postId}/media/complete`, {
+        purpose,
+        key: ticket.key,
+      });
       expect(res.status).toBe(200);
       return (await res.json()) as PostMediaResult;
     }
@@ -378,7 +409,10 @@ describe('writing posts', () => {
       expect(await sharp(coverBody!).metadata()).toMatchObject({ width: 1600, height: 1000 });
 
       const image = await upload(send, storage, post.id, 'image', await testJpeg(800, 1200));
-      const imageBody = await storage.get('public', image.url.split('/tuval-test-public/')[1] ?? '');
+      const imageBody = await storage.get(
+        'public',
+        image.url.split('/tuval-test-public/')[1] ?? '',
+      );
       expect(await sharp(imageBody!).metadata()).toMatchObject({ width: 800, height: 1200 });
       expect((await metadataOf(imageBody!)).exif).toBeUndefined();
       expect(storage.keys('private')).toEqual([]);
@@ -403,7 +437,10 @@ describe('writing posts', () => {
       expect(borrowed.contentHtml).toBe('');
 
       const removed = await managed(
-        await send('PATCH', `/posts/${post.id}`, { expectedUpdatedAt: saved.updatedAt, cover: null }),
+        await send('PATCH', `/posts/${post.id}`, {
+          expectedUpdatedAt: saved.updatedAt,
+          cover: null,
+        }),
       );
       expect(removed.coverUrl).toBeNull();
       expect(await storage.get('public', coverKey)).toBeNull();

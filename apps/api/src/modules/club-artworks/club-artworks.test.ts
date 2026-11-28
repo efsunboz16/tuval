@@ -1,4 +1,9 @@
-import type { ArtworkVisibility, ClubArtworkCandidates, ClubArtworksPage, ErrorBody } from '@tuval/shared';
+import type {
+  ArtworkVisibility,
+  ClubArtworkCandidates,
+  ClubArtworksPage,
+  ErrorBody,
+} from '@tuval/shared';
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -100,10 +105,16 @@ describe('club gallery', () => {
     const second = await work(member, 'public');
     const { send, revalidator } = client(member);
 
-    expect((await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: first.id })).status).toBe(204);
-    expect((await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: second.id })).status).toBe(204);
+    expect(
+      (await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: first.id })).status,
+    ).toBe(204);
+    expect(
+      (await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: second.id })).status,
+    ).toBe(204);
     // Again: nothing changes.
-    expect((await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: first.id })).status).toBe(204);
+    expect(
+      (await send('POST', `/clubs/${club.slug}/artworks`, { artworkId: first.id })).status,
+    ).toBe(204);
     expect(revalidator.tags()).toEqual([`club:${club.slug}`]);
 
     const page = await gallery(null, club.slug);
@@ -132,7 +143,10 @@ describe('club gallery', () => {
       artworkId: own.id,
     });
     expect(res.status).toBe(403);
-    expect((await client(null).send('POST', `/clubs/${club.slug}/artworks`, { artworkId: own.id })).status).toBe(401);
+    expect(
+      (await client(null).send('POST', `/clubs/${club.slug}/artworks`, { artworkId: own.id }))
+        .status,
+    ).toBe(401);
   });
 
   it('offers the member their own shown works, marking those already in', async () => {
@@ -149,7 +163,9 @@ describe('club gallery', () => {
       [outside.id, false],
       [inside.id, true],
     ]);
-    expect((await client(null).send('GET', `/clubs/${club.slug}/artworks/candidates`)).status).toBe(401);
+    expect((await client(null).send('GET', `/clubs/${club.slug}/artworks/candidates`)).status).toBe(
+      401,
+    );
   });
 
   it('drops a work while it is hidden or its artist is out of the club, and brings it back', async () => {
@@ -157,9 +173,15 @@ describe('club gallery', () => {
     const artwork = await work(member);
     await client(member).send('POST', `/clubs/${club.slug}/artworks`, { artworkId: artwork.id });
 
-    await testDb.db.update(artworks).set({ visibility: 'private' }).where(eq(artworks.id, artwork.id));
+    await testDb.db
+      .update(artworks)
+      .set({ visibility: 'private' })
+      .where(eq(artworks.id, artwork.id));
     expect(ids(await gallery(null, club.slug))).toEqual([]);
-    await testDb.db.update(artworks).set({ visibility: 'profile' }).where(eq(artworks.id, artwork.id));
+    await testDb.db
+      .update(artworks)
+      .set({ visibility: 'profile' })
+      .where(eq(artworks.id, artwork.id));
 
     const membership = and(eq(clubMembers.clubId, club.id), eq(clubMembers.userId, member.userId));
     await testDb.db.update(clubMembers).set({ status: 'banned' }).where(membership);
@@ -177,10 +199,18 @@ describe('club gallery', () => {
     }
 
     expect((await gallery(admin, club.slug)).items.every((item) => item.removable)).toBe(true);
-    expect((await client(other).send('DELETE', `/clubs/${club.slug}/artworks/${first.id}`)).status).toBe(403);
-    expect((await client(member).send('DELETE', `/clubs/${club.slug}/artworks/${first.id}`)).status).toBe(204);
-    expect((await client(admin).send('DELETE', `/clubs/${club.slug}/artworks/${second.id}`)).status).toBe(204);
-    expect((await client(admin).send('DELETE', `/clubs/${club.slug}/artworks/${second.id}`)).status).toBe(404);
+    expect(
+      (await client(other).send('DELETE', `/clubs/${club.slug}/artworks/${first.id}`)).status,
+    ).toBe(403);
+    expect(
+      (await client(member).send('DELETE', `/clubs/${club.slug}/artworks/${first.id}`)).status,
+    ).toBe(204);
+    expect(
+      (await client(admin).send('DELETE', `/clubs/${club.slug}/artworks/${second.id}`)).status,
+    ).toBe(204);
+    expect(
+      (await client(admin).send('DELETE', `/clubs/${club.slug}/artworks/${second.id}`)).status,
+    ).toBe(404);
     expect(ids(await gallery(null, club.slug))).toEqual([]);
   });
 

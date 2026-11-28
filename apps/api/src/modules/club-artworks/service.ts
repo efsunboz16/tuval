@@ -128,9 +128,13 @@ export async function addClubArtwork(
   }
   if ((await findClubArtwork(db, club.id, artwork.id)) === undefined) {
     if ((await countMemberWorks(db, club.id, member.userId)) >= CLUB_ARTWORKS_PER_MEMBER) {
-      throw new AppError('CLUB_ARTWORK_LIMIT', 'You already have the most works this gallery takes', {
-        max: CLUB_ARTWORKS_PER_MEMBER,
-      });
+      throw new AppError(
+        'CLUB_ARTWORK_LIMIT',
+        'You already have the most works this gallery takes',
+        {
+          max: CLUB_ARTWORKS_PER_MEMBER,
+        },
+      );
     }
     await insertClubArtwork(db, {
       clubId: club.id,

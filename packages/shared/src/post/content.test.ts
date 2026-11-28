@@ -36,9 +36,9 @@ describe('postContentSchema', () => {
         doc({ type: 'paragraph', content: [text('x', [{ type: 'highlight' }])] }),
       ).success,
     ).toBe(false);
-    expect(
-      postContentSchema.safeParse(doc({ type: 'heading', attrs: { level: 1 } })).success,
-    ).toBe(false);
+    expect(postContentSchema.safeParse(doc({ type: 'heading', attrs: { level: 1 } })).success).toBe(
+      false,
+    );
   });
 
   it('refuses unsafe links and images without alt text', () => {

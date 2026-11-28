@@ -52,15 +52,17 @@ export function PostCover({ postId, url, saver, onUploaded }: PostCoverProps) {
     setBusy(true);
     setError(null);
     await saver.flush();
-    const ok = await saver.exclusive(async () => {
-      const res = await api.posts[':id'].$patch({
-        param: { id: postId },
-        json: { expectedUpdatedAt: saver.version(), cover: null },
-      });
-      if (res.status !== 200) return false;
-      saver.adopt(await res.json());
-      return true;
-    }).catch(() => false);
+    const ok = await saver
+      .exclusive(async () => {
+        const res = await api.posts[':id'].$patch({
+          param: { id: postId },
+          json: { expectedUpdatedAt: saver.version(), cover: null },
+        });
+        if (res.status !== 200) return false;
+        saver.adopt(await res.json());
+        return true;
+      })
+      .catch(() => false);
     setBusy(false);
     if (!ok) setError('failed');
   }
@@ -103,7 +105,13 @@ export function PostCover({ postId, url, saver, onUploaded }: PostCoverProps) {
           {busy ? t('uploading') : url ? t('change') : t('choose')}
         </label>
         {url ? (
-          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void remove()}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => void remove()}
+          >
             {t('remove')}
           </Button>
         ) : null}

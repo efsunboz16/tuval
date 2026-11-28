@@ -104,7 +104,9 @@ export async function completePostUpload(
     let processed: Buffer;
     try {
       processed =
-        input.purpose === 'cover' ? await processPostCover(original) : await processPostImage(original);
+        input.purpose === 'cover'
+          ? await processPostCover(original)
+          : await processPostImage(original);
     } catch {
       throw new AppError('UPLOAD_INVALID', 'The file is not a readable image');
     }
@@ -129,7 +131,11 @@ export async function completePostUpload(
       await removeImageIfUnused(storage, post.coverKey, updated);
     }
     if (updated.status === 'published') {
-      revalidator.notify({ type: 'post', clubSlug: club.slug, inMagazine: inMagazine(updated, club) });
+      revalidator.notify({
+        type: 'post',
+        clubSlug: club.slug,
+        inMagazine: inMagazine(updated, club),
+      });
     }
     return { url, updatedAt: updated.updatedAt.toISOString() };
   } finally {

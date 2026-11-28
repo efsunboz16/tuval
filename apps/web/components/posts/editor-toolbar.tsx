@@ -276,7 +276,11 @@ export function EditorToolbar({ editor, postId }: { editor: Editor; postId: stri
           aria-label={t('imageForm')}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded file, before it is placed */}
-          <img src={panel.url} alt="" className="aspect-square w-24 border border-cetvel object-contain" />
+          <img
+            src={panel.url}
+            alt=""
+            className="aspect-square w-24 border border-cetvel object-contain"
+          />
           <div className="grid gap-2">
             <Label htmlFor={`${id}-alt`}>{t('alt')}</Label>
             <Input

@@ -128,7 +128,11 @@ export function GalleryPicker({ slug, items }: { slug: string; items: Candidate[
                     </span>
                     <span className="truncate type-label">{artwork.title}</span>
                     <span className="type-label-info text-muted-foreground">
-                      {busy === artwork.id ? t('saving') : inside ? t('inGallery') : t('notInGallery')}
+                      {busy === artwork.id
+                        ? t('saving')
+                        : inside
+                          ? t('inGallery')
+                          : t('notInGallery')}
                     </span>
                   </button>
                 </li>

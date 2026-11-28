@@ -41,7 +41,9 @@ export const adminReportTargetSchema = z.object({
   /** Taken down (deleted) since. */
   removed: z.boolean(),
   /** The work's artist, the post's author, the person themselves; the club's owner. */
-  owner: person.extend({ status: z.enum(USER_STATUSES), platformRole: z.enum(PLATFORM_ROLES) }).nullable(),
+  owner: person
+    .extend({ status: z.enum(USER_STATUSES), platformRole: z.enum(PLATFORM_ROLES) })
+    .nullable(),
   /** Club targets only. */
   clubStatus: z.enum(CLUB_STATUSES).nullable(),
 });
@@ -106,7 +108,13 @@ export const adminClubsPageSchema = paginatedSchema(adminClubSchema);
 export type AdminClubsPage = z.infer<typeof adminClubsPageSchema>;
 
 /** POST /admin/clubs/:id/{action} */
-export const ADMIN_CLUB_ACTIONS = ['approve', 'verify', 'unverify', 'suspend', 'unsuspend'] as const;
+export const ADMIN_CLUB_ACTIONS = [
+  'approve',
+  'verify',
+  'unverify',
+  'suspend',
+  'unsuspend',
+] as const;
 export type AdminClubAction = (typeof ADMIN_CLUB_ACTIONS)[number];
 
 export const adminUserSchema = person.extend({

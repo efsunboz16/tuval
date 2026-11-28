@@ -233,13 +233,11 @@ describe('notifications', () => {
         submissionDeadline: new Date(Date.now() + 2 * HOUR),
         judges: [judge.userId],
       });
-      await testDb.db
-        .insert(competitionEntries)
-        .values({
-          competitionId: due.id,
-          artworkId: (await work(editor)).id,
-          userId: editor.userId,
-        });
+      await testDb.db.insert(competitionEntries).values({
+        competitionId: due.id,
+        artworkId: (await work(editor)).id,
+        userId: editor.userId,
+      });
       // Far from its deadline: nothing yet.
       await competition(club.id, {
         startsAt: new Date(Date.now() - HOUR),
