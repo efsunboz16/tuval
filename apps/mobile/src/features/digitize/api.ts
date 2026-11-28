@@ -39,28 +39,41 @@ async function call<T>(request: () => Promise<T>): Promise<T> {
 const hex = (buffer: ArrayBuffer) =>
   Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
+async function describe(image: SourceImage) {
+  const file = new File(image.uri);
+  const bytes = await file.bytes();
+  return {
+    file,
+    declared: {
+      mime: 'image/jpeg' as const,
+      bytes: bytes.byteLength,
+      width: image.width,
+      height: image.height,
+      sha256: hex(await digest(CryptoDigestAlgorithm.SHA256, bytes)),
+    },
+  };
+}
+
 /**
  * Opens a raw draft for the photo and uploads it. The photo is the upright JPEG the
- * phone made of the capture, so the server's corners are in its pixels.
+ * phone made of the capture, so the server's corners are in its pixels. A burst's other
+ * frames (ROADMAP 9.6b) go up after it; one that fails is left out, not an error: the
+ * server digitizes the photo alone then.
  */
 export function sendRawPhoto(
   source: SourceImage,
   draft: Omit<DraftBody, 'file'>,
+  frames: readonly SourceImage[] = [],
 ): Promise<{ artworkId: string }> {
   return call(async () => {
-    const file = new File(source.uri);
-    const bytes = await file.bytes();
+    const { file, declared } = await describe(source);
+    const extras = await Promise.all(frames.map(describe));
     const res = await api.artworks.drafts.$post({
       json: {
         ...draft,
         source: 'raw',
-        file: {
-          mime: 'image/jpeg',
-          bytes: bytes.byteLength,
-          width: source.width,
-          height: source.height,
-          sha256: hex(await digest(CryptoDigestAlgorithm.SHA256, bytes)),
-        },
+        file: declared,
+        extraFrames: extras.map((extra) => extra.declared),
       },
     });
     const status: number = res.status;
@@ -74,6 +87,15 @@ export function sendRawPhoto(
       await abandon(ticket.artwork.id);
       throw new FallbackError(put.status >= 500 ? 'offline' : 'failed');
     }
+    await Promise.all(
+      extras.map(async (extra, i) => {
+        const target = ticket.frameUploads[i];
+        if (!target) return;
+        await extra.file
+          .upload(target.url, { httpMethod: 'PUT', headers: target.headers })
+          .catch(() => undefined);
+      }),
+    );
     return { artworkId: ticket.artwork.id };
   });
 }

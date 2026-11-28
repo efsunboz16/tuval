@@ -61,12 +61,18 @@ export const runDigitization: JobHandler<'digitize.run'> = async (
 
   const output = digitizedKey(artworkId, run);
   try {
-    const [frame, putUrl] = await Promise.all([
-      storage.presignGet({
-        bucket: 'private',
-        key: rawFrameKey(artworkId, 0),
-        expiresInSeconds: DIGITIZER_URL_TTL_SECONDS,
-      }),
+    // The photo and the burst's frames that arrived (ROADMAP 9.6b), the photo first.
+    const frameUrls = Promise.all(
+      (server.frames ?? [0]).map((n) =>
+        storage.presignGet({
+          bucket: 'private',
+          key: rawFrameKey(artworkId, n),
+          expiresInSeconds: DIGITIZER_URL_TTL_SECONDS,
+        }),
+      ),
+    );
+    const [frames, putUrl] = await Promise.all([
+      frameUrls,
       storage.presignPut({
         bucket: 'private',
         key: output,
@@ -76,7 +82,7 @@ export const runDigitization: JobHandler<'digitize.run'> = async (
     ]);
     const result = await digitizer.digitize({
       artworkId,
-      frames: [frame],
+      frames,
       hints: {
         corners: server.corners,
         suggestedCorners: server.suggestedCorners ?? null,

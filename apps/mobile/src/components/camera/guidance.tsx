@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import type { DigitizeIssueCode } from '@tuval/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BURST_FRAMES, type BurstStep } from '@/features/camera/burst';
 import type { FrameMetrics, LiveIssueCode } from '@/features/camera/frame-quality';
 import type { FramingCode } from '@/features/camera/framing';
 import { LEVEL_TOLERANCE_DEGREES, type Level } from '@/features/camera/level';
@@ -128,6 +129,44 @@ export function RetakeBanner({ issues }: { issues: readonly DigitizeIssueCode[] 
   );
 }
 
+/**
+ * The burst for glare (ROADMAP 9.6b): which frame, which way to move the phone, how far
+ * it has gone, and a way to go on without the rest.
+ */
+export function BurstBanner({
+  step,
+  frame,
+  progress,
+  onSkip,
+}: {
+  step: BurstStep;
+  frame: number;
+  progress: number;
+  onSkip: () => void;
+}) {
+  return (
+    <View style={[styles.retake, styles.burst]}>
+      <View style={styles.burstText} accessible accessibilityLiveRegion="polite">
+        <Text style={styles.retakeTitle}>
+          {t('upload.camera.burst.title', { frame, total: BURST_FRAMES })}
+        </Text>
+        <Text style={styles.retakeText}>{t(`upload.camera.burst.${step}`)}</Text>
+        <View style={styles.burstTrack} importantForAccessibility="no">
+          <View style={[styles.burstFill, { width: `${Math.round(progress * 100)}%` }]} />
+        </View>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={onSkip}
+        style={({ pressed }) => [styles.auto, pressed && styles.pressed]}
+      >
+        <Text style={styles.autoText}>{t('upload.camera.burst.skip')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Development only: the raw numbers behind the checks, for tuning the thresholds. */
 export function DevMetrics({
   metrics,
@@ -198,6 +237,10 @@ const styles = StyleSheet.create({
     backgroundColor: veil,
   },
   retakeTitle: { ...type('label'), color: studio.text },
+  burst: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], alignSelf: 'stretch' },
+  burstText: { flex: 1, gap: spacing[1] },
+  burstTrack: { height: 4, borderRadius: 2, backgroundColor: studio.textSecondary },
+  burstFill: { height: 4, borderRadius: 2, backgroundColor: pigments.kadmiyum },
   retakeText: { ...type('small'), color: studio.textSecondary },
   dev: { ...type('meta'), color: studio.textSecondary, textAlign: 'center' },
   auto: {

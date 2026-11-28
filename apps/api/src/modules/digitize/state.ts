@@ -14,6 +14,8 @@ export interface ServerDigitization {
   corners: DigitizeCorners | null;
   /** The camera's live detection (ROADMAP 9.6a), carried from run to run. */
   suggestedCorners?: DigitizeCorners | null;
+  /** The raw frames that arrived as declared (ROADMAP 9.6b), checked on the first run. */
+  frames?: number[];
   enhance: boolean;
   requestedAt: string;
   /** The digitizer's whole answer (params and timings too), once the run is done. */
@@ -39,4 +41,11 @@ export interface DeclaredFrame {
 
 export function declaredFrameOf(artwork: Artwork): DeclaredFrame | null {
   return (artwork.digitization as { declared?: DeclaredFrame } | null)?.declared ?? null;
+}
+
+/** A burst's other frames as declared, frame 1 first (ROADMAP 9.6b). */
+export function declaredExtraFramesOf(artwork: Artwork): DeclaredFrame[] {
+  return (
+    (artwork.digitization as { declaredFrames?: DeclaredFrame[] } | null)?.declaredFrames ?? []
+  );
 }

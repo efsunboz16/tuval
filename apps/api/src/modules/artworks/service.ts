@@ -263,6 +263,19 @@ export async function createArtworkDraft(
       issues: [{ path: 'file.mime', message: 'Expected image/jpeg' }],
     });
   }
+  // A burst's other frames (ROADMAP 9.6b) go with a raw photo only, as JPEG too.
+  const extraFrames = input.extraFrames ?? [];
+  if (extraFrames.length > 0 && input.source !== 'raw') {
+    throw new AppError('VALIDATION_ERROR', 'Extra frames go with a raw photo only', {
+      issues: [{ path: 'extraFrames', message: 'Expected source raw' }],
+    });
+  }
+  const notJpeg = extraFrames.findIndex((frame) => frame.mime !== 'image/jpeg');
+  if (notJpeg >= 0) {
+    throw new AppError('VALIDATION_ERROR', 'A raw photo is sent as JPEG', {
+      issues: [{ path: `extraFrames.${notJpeg}.mime`, message: 'Expected image/jpeg' }],
+    });
+  }
 
   // Artworks hang in a portfolio; make sure there is one.
   await ensureProfile(db, { userId: actor.userId, name: actor.name });
@@ -294,7 +307,11 @@ export async function createArtworkDraft(
     aspectRatio: file.width / file.height,
     // What the app said it would send; the pipeline compares it with what arrived. A raw
     // photo waits for the digitizer and the artist's review (ROADMAP 9.4).
-    digitization: { declared: { ...file }, ...(input.source === 'raw' ? { source: 'raw' } : {}) },
+    digitization: {
+      declared: { ...file },
+      ...(input.source === 'raw' ? { source: 'raw' } : {}),
+      ...(extraFrames.length > 0 ? { declaredFrames: extraFrames.map((f) => ({ ...f })) } : {}),
+    },
     searchText: searchTextOf(input.title, tags),
     uploadSessionId: sessionId,
   } satisfies NewArtwork;
@@ -312,6 +329,11 @@ export async function createArtworkDraft(
   return {
     artwork: toOwnArtwork(artwork, null),
     upload: await presignArtworkUpload(storage, uploadTargetOf(artwork), file, now),
+    frameUploads: await Promise.all(
+      extraFrames.map((frame, i) =>
+        presignArtworkUpload(storage, rawFrameKey(artwork.id, i + 1), frame, now),
+      ),
+    ),
   };
 }
 

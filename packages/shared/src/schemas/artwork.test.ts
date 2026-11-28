@@ -57,6 +57,14 @@ describe('artwork schemas', () => {
     expect(parse({ width: 8000, height: 5001 })).toBe(false);
   });
 
+  it('takes up to two extra frames of a burst, checked like the photo', () => {
+    const parse = (extraFrames: unknown) => artworkDraftSchema.safeParse({ ...draft, extraFrames });
+    expect(artworkDraftSchema.parse(draft).extraFrames).toEqual([]);
+    expect(parse([file, file]).success).toBe(true);
+    expect(parse([file, file, file]).success).toBe(false);
+    expect(parse([{ ...file, bytes: 0 }]).success).toBe(false);
+  });
+
   it('lets an edit clear optional fields and change nothing else', () => {
     expect(artworkUpdateSchema.parse({ description: '', year: null })).toEqual({
       description: null,

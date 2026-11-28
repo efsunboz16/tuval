@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import type { DigitizeCorners } from '@tuval/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ import {
 import { Button } from '@/components/button';
 import {
   AutoToggle,
+  BurstBanner,
   CheckList,
   DevMetrics,
   FramingList,
@@ -31,6 +33,15 @@ import {
   RetakeBanner,
 } from '@/components/camera/guidance';
 import { QuadOverlay } from '@/components/camera/quad-overlay';
+import {
+  BURST_STEPS,
+  blocksBurstFrame,
+  burstProgress,
+  nextBurst,
+  startBurst,
+  wantsBurst,
+  type Burst,
+} from '@/features/camera/burst';
 import { toPhoto, toView } from '@/features/camera/frame-space';
 import {
   blocksAutoShot,
@@ -43,7 +54,7 @@ import { AUTO_CAPTURE_KEY, TIPS_SEEN_KEY } from '@/features/camera/tips';
 import { useFrameChecks } from '@/features/camera/use-frame-checks';
 import { useLevel } from '@/features/camera/use-level';
 import { useUploadFlow } from '@/features/upload/flow';
-import { normalizePhoto } from '@/features/upload/render';
+import { normalizePhoto, type SourceImage } from '@/features/upload/render';
 import { t } from '@/i18n';
 import { captureThump } from '@/lib/haptics';
 import { pigments, spacing, studio, type } from '@/theme';
@@ -53,6 +64,14 @@ const fileUrl = (path: string) => (path.includes('://') ? path : `file://${path}
 
 /** A quad older than this at the shot is not the photo's: no suggestion goes with it. */
 const SUGGESTION_MAX_AGE_MS = 800;
+
+/** A burst under way (ROADMAP 9.6b): the first frame, and the ones after it so far. */
+interface BurstTaking {
+  plan: Burst;
+  first: SourceImage;
+  suggested: DigitizeCorners | null;
+  frames: SourceImage[];
+}
 
 function useAppActive(): boolean {
   const [active, setActive] = useState(AppState.currentState === 'active');
@@ -92,7 +111,9 @@ function RoundButton({
  * §5.4): a full-resolution still with flash and HDR off, the flatness indicator, live checks
  * for blur, glare and exposure, and the work's corners found live, with distance and
  * face-on hints. When everything holds for a moment the shot takes itself (switchable);
- * the shutter always works (§3.5). The corners go to the server as a suggestion.
+ * the shutter always works (§3.5). The corners go to the server as a suggestion. With
+ * glare in sight two more frames follow, the phone moved a little right, then left
+ * (ROADMAP 9.6b), so the server can fill the glare from them.
  */
 export default function CameraScreen() {
   const flow = useUploadFlow();
@@ -117,6 +138,7 @@ export default function CameraScreen() {
   const [auto, setAuto] = useState(true);
   const steadiness = useRef<Steadiness | null>(null);
   const [steady, setSteady] = useState(0);
+  const [burst, setBurst] = useState<BurstTaking | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(AUTO_CAPTURE_KEY)
@@ -138,10 +160,17 @@ export default function CameraScreen() {
 
   const framing = quad ? framingIssues(quad.points, quad.aspect) : [];
   const levelOk = level?.ok ?? true;
+  // A burst frame waits for the phone to have moved far enough (ROADMAP 9.6b).
+  const moved = burst ? burstProgress(burst.plan, quad?.points ?? null) : 1;
   // The automatic shot needs a work in the picture, still, sharp and well lit; distance,
   // facing and level are advice shown alongside (the server corrects the perspective).
+  // Glare does not hold it back: it starts the burst that removes it.
   const shootable =
-    ready && quad !== null && checks.issues.length === 0 && !framing.some(blocksAutoShot);
+    ready &&
+    quad !== null &&
+    !checks.issues.some(blocksBurstFrame) &&
+    !framing.some(blocksAutoShot) &&
+    moved >= 1;
   const allGood = shootable && levelOk && framing.length === 0;
   const arming = auto && shootable && !busy;
 
@@ -154,6 +183,11 @@ export default function CameraScreen() {
       .catch(() => undefined);
   }, []);
 
+  function finish(first: SourceImage, suggested: DigitizeCorners | null, frames: SourceImage[]) {
+    flow.setSource(first, 'camera', suggested, frames);
+    router.replace('/yukle/bilgiler');
+  }
+
   async function capture() {
     if (busy) return;
     setBusy(true);
@@ -161,14 +195,35 @@ export default function CameraScreen() {
     captureThump();
     // The corners as the shutter went, if they are fresh.
     const seen = quad && Date.now() - quad.at < SUGGESTION_MAX_AGE_MS ? quad : null;
+    const glare = wantsBurst(checks.issues);
     try {
       const file = await photo.capturePhotoToFile(
         { flashMode: 'off', enableShutterSound: true, enableDistortionCorrection: true },
         {},
       );
       const source = await normalizePhoto(fileUrl(file.filePath));
-      flow.setSource(source, 'camera', seen ? toPhoto(seen, source.width, source.height) : null);
-      router.replace('/yukle/bilgiler');
+      // The next frame starts its own still spell.
+      steadiness.current = null;
+      setSteady(0);
+      if (burst) {
+        const frames = [...burst.frames, source];
+        const next = nextBurst(burst.plan);
+        if (next) {
+          setBurst({ ...burst, plan: next, frames });
+          setBusy(false);
+        } else {
+          finish(burst.first, burst.suggested, frames);
+        }
+        return;
+      }
+      const suggested = seen ? toPhoto(seen, source.width, source.height) : null;
+      if (glare && seen) {
+        // Glare in sight: two more frames, the phone moved a little each time.
+        setBurst({ plan: startBurst(seen.points), first: source, suggested, frames: [] });
+        setBusy(false);
+        return;
+      }
+      finish(source, suggested, []);
     } catch {
       setFailed('capture');
       setBusy(false);
@@ -241,7 +296,15 @@ export default function CameraScreen() {
             <LevelIndicator level={level} />
             <RoundButton icon="x" label={t('upload.close')} onPress={() => router.back()} />
           </View>
-          {retakeIssues.length > 0 ? <RetakeBanner issues={retakeIssues} /> : null}
+          {retakeIssues.length > 0 && !burst ? <RetakeBanner issues={retakeIssues} /> : null}
+          {burst ? (
+            <BurstBanner
+              step={BURST_STEPS[burst.plan.step] ?? 'right'}
+              frame={burst.frames.length + 2}
+              progress={moved}
+              onSkip={() => finish(burst.first, burst.suggested, burst.frames)}
+            />
+          ) : null}
         </View>
         <View style={styles.bottom} pointerEvents="box-none">
           <DevMetrics metrics={checks.metrics} frameInfo={checks.frameInfo} />

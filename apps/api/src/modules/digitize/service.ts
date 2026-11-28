@@ -15,7 +15,13 @@ import { digitizedKey, digitizedPrefix, rawFrameKey, uploadKey } from '../../lib
 import { findArtworkById, updateArtworkById, type Artwork } from '../artworks/repository';
 import { isRawDraft, ownView, resourceOf, toOwnArtwork } from '../artworks/service';
 import { insertAssetOnce, updateServerDigitization } from './repository';
-import { declaredFrameOf, serverOf, type ServerDigitization } from './state';
+import {
+  declaredExtraFramesOf,
+  declaredFrameOf,
+  serverOf,
+  type DeclaredFrame,
+  type ServerDigitization,
+} from './state';
 
 /**
  * Server digitization of a raw photo (ROADMAP 9.4, DIGITIZATION.md §5). The draft waits in
@@ -82,9 +88,11 @@ async function stateOf(
 
 /**
  * The first run checks the uploaded photo against what was declared, as `complete` does
- * for an ordinary upload, and records it as the work's raw frame.
+ * for an ordinary upload, and records it as the work's raw frame. A burst's other frames
+ * (ROADMAP 9.6b) are checked the same way, but one missing or not as declared is only
+ * left out: the photo alone still digitizes. Returns the frames to send, the photo first.
  */
-async function checkRawFrame(db: Db, storage: Storage, artwork: Artwork): Promise<void> {
+async function checkRawFrames(db: Db, storage: Storage, artwork: Artwork): Promise<number[]> {
   const key = rawFrameKey(artwork.id, 0);
   const info = await storage.head('private', key);
   if (!info) throw new AppError('UPLOAD_NOT_FOUND', 'Nothing was uploaded for this artwork');
@@ -94,13 +102,36 @@ async function checkRawFrame(db: Db, storage: Storage, artwork: Artwork): Promis
     await updateArtworkById(db, artwork.id, { status: 'failed' });
     throw new AppError('UPLOAD_INVALID', 'The uploaded file is not the one that was declared');
   }
+  await recordRawFrame(db, artwork.id, key, declared);
+
+  const frames = [0];
+  for (const [i, extra] of declaredExtraFramesOf(artwork).entries()) {
+    const extraKey = rawFrameKey(artwork.id, i + 1);
+    const extraInfo = await storage.head('private', extraKey);
+    if (!extraInfo) continue;
+    if (extraInfo.bytes !== extra.bytes || extraInfo.contentType !== extra.mime) {
+      await storage.delete('private', extraKey);
+      continue;
+    }
+    await recordRawFrame(db, artwork.id, extraKey, extra);
+    frames.push(i + 1);
+  }
+  return frames;
+}
+
+async function recordRawFrame(
+  db: Db,
+  artworkId: string,
+  storageKey: string,
+  declared: DeclaredFrame,
+): Promise<void> {
   await insertAssetOnce(db, {
-    artworkId: artwork.id,
+    artworkId,
     kind: 'raw_frame',
     variant: null,
     format: 'jpeg',
     bucket: 'private',
-    storageKey: key,
+    storageKey,
     width: declared.width,
     height: declared.height,
     bytes: declared.bytes,
@@ -124,7 +155,7 @@ export async function startDigitization(
   }
   const artwork = await findOwnedRaw(db, actor, id);
   if (artwork.status !== 'uploading') throw notWaiting(artwork);
-  if (!serverOf(artwork)) await checkRawFrame(db, storage, artwork);
+  const checked = serverOf(artwork) ? null : await checkRawFrames(db, storage, artwork);
 
   const started = await updateServerDigitization(db, id, (current, before) =>
     current.status !== 'uploading'
@@ -134,6 +165,7 @@ export async function startDigitization(
           state: 'pending',
           corners: input.corners,
           suggestedCorners: input.suggestedCorners ?? before?.suggestedCorners ?? null,
+          frames: before?.frames ?? checked ?? [0],
           enhance: input.enhance,
           requestedAt: now.toISOString(),
           result: null,

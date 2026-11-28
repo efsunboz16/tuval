@@ -274,6 +274,52 @@ describe('server digitization (ROADMAP 9.4)', () => {
     expect(w.storage.keys('private').filter((key) => key.includes(artwork.id))).toEqual([]);
   });
 
+  it("sends a burst's frames that arrived as declared, and leaves the others out (ROADMAP 9.6b)", async () => {
+    const w = await world();
+    const second = await testJpeg(800, 600, { orientation: 1 });
+    const fileOf = (image: Buffer) => draftBody(image).file;
+    const res = await w.send(
+      'POST',
+      '/artworks/drafts',
+      draftBody(photo, { extraFrames: [fileOf(second), fileOf(second)] }),
+    );
+    expect(res.status, await res.clone().text()).toBe(201);
+    const { artwork, upload, frameUploads } = (await res.json()) as ArtworkDraftTicket;
+    expect(frameUploads.map((u) => u.key)).toEqual([
+      rawFrameKey(artwork.id, 1),
+      rawFrameKey(artwork.id, 2),
+    ]);
+    w.storage.upload('private', upload.key, photo, 'image/jpeg');
+    w.storage.upload('private', rawFrameKey(artwork.id, 1), second, 'image/jpeg');
+    // The third arrived cut short: not the declared file.
+    w.storage.upload('private', rawFrameKey(artwork.id, 2), second.subarray(0, 50), 'image/jpeg');
+
+    await digitize(w, artwork.id);
+    await runDigitization(w.deps, { artworkId: artwork.id, run: 1 }, ONLY_ATTEMPT);
+    const frames = w.digitizer.calls[0]?.frames ?? [];
+    expect(frames).toHaveLength(2);
+    expect(frames[0]).toContain(rawFrameKey(artwork.id, 0));
+    expect(frames[1]).toContain(rawFrameKey(artwork.id, 1));
+    expect(w.storage.keys('private')).not.toContain(rawFrameKey(artwork.id, 2));
+    const assets = await testDb.db
+      .select()
+      .from(artworkAssets)
+      .where(eq(artworkAssets.artworkId, artwork.id));
+    expect(assets.map((asset) => asset.storageKey).sort()).toEqual([
+      rawFrameKey(artwork.id, 0),
+      rawFrameKey(artwork.id, 1),
+    ]);
+
+    // A later run sends the same frames.
+    await digitize(w, artwork.id, { corners: CORNERS });
+    await runDigitization(w.deps, { artworkId: artwork.id, run: 2 }, ONLY_ATTEMPT);
+    expect(w.digitizer.calls[1]?.frames).toHaveLength(2);
+
+    // Extra frames go with a raw photo only.
+    const digitized = draftBody(photo, { source: 'digitized', extraFrames: [fileOf(second)] });
+    expect((await w.send('POST', '/artworks/drafts', digitized)).status).toBe(400);
+  });
+
   it('checks the photo against the declaration on the first run', async () => {
     const w = await world();
     const res = await w.send('POST', '/artworks/drafts', draftBody(photo));

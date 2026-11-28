@@ -166,6 +166,20 @@ def test_digitize_finds_the_corners_itself(client):
     assert body["cornerConfidence"] > 0.5
 
 
+def test_digitize_fetches_every_frame_of_a_burst(client, storage):
+    # The same photo three times: nothing to take from the others, but all are fetched.
+    urls = [FRAME_URL] + [FRAME_URL.replace("1.jpg", f"1-{n}.jpg") for n in (1, 2)]
+    for n in (1, 2):
+        storage.objects[f"/tuval-private/raw/1-{n}.jpg"] = storage.objects[
+            "/tuval-private/raw/1.jpg"
+        ]
+    body = post(client, job(frames=urls)).json()
+    fetched = [r for r in storage.requests if r.startswith("GET")]
+    assert len(fetched) == 3
+    assert "S5" in body["timingsMs"]
+    assert body["params"]["S5"]["frames"] == 3
+
+
 def test_digitize_without_enhancement(client, storage, pattern):
     body = post(
         client,
@@ -201,15 +215,11 @@ def test_signature_is_case_insensitive_hex(client):
     assert post(client, raw, signature=sign(raw, SECRET).upper()).status_code == 200
 
 
-@pytest.mark.parametrize(
-    "issued_at",
-    [
-        datetime.now(UTC) - timedelta(minutes=6),
-        datetime.now(UTC) + timedelta(minutes=2),
-    ],
-)
-def test_refuses_old_or_future_requests(client, storage, issued_at):
-    response = post(client, job(issuedAt=issued_at.isoformat()))
+# Offsets, not times: a time taken when the tests are collected is a minute or more
+# older by the time a long run reaches this test.
+@pytest.mark.parametrize("offset", [timedelta(minutes=-6), timedelta(minutes=2)])
+def test_refuses_old_or_future_requests(client, storage, offset):
+    response = post(client, job(issuedAt=(datetime.now(UTC) + offset).isoformat()))
     assert response.status_code == 401
     assert error_code(response) == "UNAUTHENTICATED"
     assert storage.requests == []

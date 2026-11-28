@@ -172,6 +172,9 @@ export const artworkFileSchema = z
   });
 export type ArtworkFile = z.infer<typeof artworkFileSchema>;
 
+/** A burst's frames after the first (ROADMAP 9.6b): a raw photo's, for removing glare. */
+export const ARTWORK_EXTRA_FRAMES_MAX = 2;
+
 /** POST /artworks/drafts */
 export const artworkDraftSchema = artworkMetadataSchema.extend({
   visibility: z.enum(ARTWORK_VISIBILITIES).default('profile'),
@@ -184,6 +187,12 @@ export const artworkDraftSchema = artworkMetadataSchema.extend({
    * result before it is processed (ROADMAP 9.4, DIGITIZATION.md §5).
    */
   source: z.enum(['digitized', 'raw']).default('digitized'),
+  /**
+   * A burst's other frames, taken a little apart so a reflection moves (ROADMAP 9.6b): only
+   * with `source: 'raw'` and JPEG. `file` stays the photo; these only lend the server what
+   * its glare hides, and one that does not arrive is left out, not an error.
+   */
+  extraFrames: z.array(artworkFileSchema).max(ARTWORK_EXTRA_FRAMES_MAX).default([]),
   /** The web's QR session the phone is uploading for (ROADMAP 7.1); it must be claimed. */
   uploadSessionId: z.uuid().optional(),
 });
@@ -254,6 +263,8 @@ export type ArtworkUpload = z.infer<typeof artworkUploadSchema>;
 export const artworkDraftTicketSchema = z.object({
   artwork: ownArtworkSchema,
   upload: artworkUploadSchema,
+  /** One PUT per `extraFrames` entry, in order; empty without a burst. */
+  frameUploads: z.array(artworkUploadSchema),
 });
 export type ArtworkDraftTicket = z.infer<typeof artworkDraftTicketSchema>;
 

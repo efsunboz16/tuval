@@ -63,6 +63,10 @@ Uygulama notu (9.6a):
 - **Otomatik çekim.** Köşeler 600 ms boyunca her köşe resmin %3'ü içinde kalırsa (el titrer, ızgara köşeyi bir hücre oynatır; bir iki kaçırılan bakış sayacı sıfırlamaz) ve bulanıklık, parlama, karanlık/patlama yoksa ve eser resmin kenarına değmiyorsa kendiliğinden çekilir. "Yaklaş", "karşıdan dur" ve düzlük yalnızca öneridir (sunucu perspektifi düzeltir); ilk denemede hepsi aynı anda şart koşulunca elde neredeyse hiç sağlanmadı. Beklerken çizgi kalınlaşır, "Sabit tut" yazar. Deklanşörün yanında aç/kapa (varsayılan açık, saklanır).
 - **Öneri.** Çekim anındaki köşeler (en çok 800 ms eski) fotoğrafın piksellerine çevrilip `suggestedCorners` olarak sunucuya gider; fotoğraf karelerin tersi yönde çıktıysa gönderilmez. Kişinin köşeleri (`corners`) her zaman önce gelir; öneri, fotoğrafın sonraki çalıştırmalarında da kullanılır.
 
+Uygulama notu (9.6b):
+- **Patlama.** Yalnızca canlı kontroller çekim anında parlama görürse (kullanıcı kararı: her çekimde 3 kare yükleme ve süre demek). İlk kareden sonra kamera açık kalır: "Parlama için kare 2/3 — telefonu biraz sağa kaydır", sonra "başladığın yerin biraz soluna". Eserin merkezi kadrajda genişliğin %5'i kadar kayınca (`features/camera/burst.ts`; sentetik sette telefon eserin %8–15'i kadar kayıyor) ve köşeler sabitlenince kare kendiliğinden çekilir (otomatik kapalıysa deklanşörle); "Atla" o ana kadarkilerle devam eder. Parlama otomatik çekimi artık durdurmaz, patlamayı başlatır.
+- **Yükleme.** Taslak `extraFrames` (en çok 2, JPEG, yalnızca `source: 'raw'`) bildirir, her biri için ayrı PUT (`raw/{id}/frame-{n}.jpg`) alır. İlk çalıştırmada ek kareler de bildirimle karşılaştırılır; eksik ya da uymayan ek kare silinir ve atlanır (patlama "varsa daha iyi"), fotoğrafın kendisi eskisi gibi zorunlu. Çalıştırmalar aynı kareleri gönderir; telefondaki yedek akış yalnızca ilk kareyi kullanır.
+
 ---
 
 ## §4 İşlem hattı
@@ -107,6 +111,8 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
 - Tespit: yüksek parlaklık + düşük doygunluk + patlamış kanallar → bağlantılı bölgeler → alan yüzdesi.
 - v1: alan > eşik ise "Sol üstte parlama var, ışığa göre biraz açıyla tekrar çek" uyarısı.
 - v2: çoklu kare birleştirme — kareleri düzeltilmiş referansa hizala (ORB/AKAZE + homografi, ardından ECC ince hizalama); yansıma bakış açısıyla yer değiştirir, eserin kendisi değiştirmez → parlama bölgelerinde piksel bazında kareler arası minimum/medyan parlaklık → Laplasyen piramit ile kenarsız harmanlama.
+  - Uygulama notu (1.3.0, `pipeline/glare.py`): yalnızca patlamada ve iyileştirme açıkken, S2'den sonra S3'ten önce. Hizalama SIFT (AKAZE OpenCV 5'in ana paketinden çıktı) + RANSAC homografisi, parlak bölgeler maskeli; **ECC yok**: sentetik setin gerçek köşelerine göre öznitelikler ortalama 0,2 px'e oturuyor, ECC ise maskenin yakalamadığı parlama kuyruğuna kapılıp bazı kareleri onlarca piksel kaydırdı. Kareler parlama dışındaki alanda kanal başına ilk karenin pozlamasına eşitlenir; ortanca fark 6 sRGB seviyesini aşan ya da yeterince örtüşmeyen kare atılır (nedeni kaydedilir). Parlama: ilk kare, en koyu hizalı karenin yakın komşuluğundaki en parlak değerden belirgin parlaksa (piksel kayması kenarlarda fark yaratır, parlama ise çevresinin hepsinden parlaktır); eserin en dış şeridi (duvar sızıntısı) hariç. Bölgenin tamamı, ortası ve soluk kuyruğuyla, en koyu kareden alınır ve yumuşak kenarlı maskeyle karıştırılır. **Laplasyen piramit yok**: parlamanın dik kenarını kaba bantlara taşıyıp çevresinde koyu halka bırakıyordu. Bütün karelerde aynı yere düşen parlama kalır (S8 bildirir).
+  - Ölçüm: `synthetic-burst` (`eval.synth --variant burst`): parlak eser (cam ya da vernikli tuval), sahne eserin düzleminde bir kez çizilir, telefon her karede yana kayıp esere döner, parlama yansıma gibi kameranın kaydığı yöne, kaymanın bir payı kadar (%30–70) hareket eder; 1–2 leke, kısmen örtüşebilir.
 - v3: öğrenilmiş yansıma giderme modeli (yalnızca çoklu kare yetmediğinde).
 
 **S6 — Gürültü ve keskinlik:** düşük güçlü `fastNlMeansDenoisingColored` veya bilateral; küçük yarıçaplı unsharp mask, hale kontrolü. Doku (fırça izi, kâğıt lifi) içeriktir — agresif yumuşatma yok. 1.0.0: gürültü (Immerkær tahmini) σ ≥ 4 ise bilateral; keskinleştirme yarıçap 1, miktar 0,3, sonuç her pikselin 3×3 komşuluk aralığında tutulur (hale olmaz).
@@ -148,7 +154,7 @@ POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, 
 {
   "artworkId": "…",
   "issuedAt": "2026-11-23T10:00:00Z",          // 5 dk'dan eskisi reddedilir (tekrar oynatma)
-  "frames": ["<presigned GET>", "..."],
+  "frames": ["<presigned GET>", "..."],        // fotoğraf, sonra patlamanın gelen kareleri (S5, 1.3.0)
   "hints": { "corners": [[x,y]×4] | null,             // kişinin köşeleri: olduğu gibi kullanılır
              "suggestedCorners": [[x,y]×4] | null,    // kameranın canlı köşeleri: tartılır (1.2.0)
              "physicalSize": { "h": 42, "w": 30 } | null,

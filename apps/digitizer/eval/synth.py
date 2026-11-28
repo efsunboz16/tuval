@@ -10,10 +10,17 @@ apart: a simulation does not have a real phone's HDR or sharpening.
     uv run python -m eval.synth                       # → eval/data/synthetic-v1
     uv run python -m eval.synth --variant v2          # → eval/data/synthetic-v2
 
+    uv run python -m eval.synth --variant burst       # → eval/data/synthetic-burst
+
 v1 follows the pipeline's own assumptions (smooth light, near-white walls, one cast).
 v2 breaks them on purpose, so a stage tuned on v1 shows whether it does harm elsewhere:
 coloured walls, tiled or striped tables, a passepartout, a spotlight, a green fluorescent
 cast and mixed light (warm on one side, cool on the other).
+burst (ROADMAP 9.6b) is three frames of a glossy work with glare, the phone moved a little
+sideways between them and turned back to the work. The scene is drawn once on the work's
+plane, so its light is the same in every frame; only the glare moves, as a reflection
+does: the point on the plane mirroring the lamp moves the way the camera moved, by a
+share of it (the lamp's distance over the lamp's and the camera's).
 """
 
 from __future__ import annotations
@@ -34,7 +41,7 @@ from eval.dataset import DATA_DIR, Label, save_label, write_rgb
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SEED_ASSETS = REPO_ROOT / "seed" / "assets"
 SYNTH_VERSION = "synthetic-v1"
-VARIANTS = ("v1", "v2")
+VARIANTS = ("v1", "v2", "burst")
 
 REFERENCE_LONG_EDGE = 1600
 PHOTO_LONG, PHOTO_SHORT = 2000, 1500
@@ -223,6 +230,18 @@ def place_work(
     Wide works at a steep angle may not fit: the coverage then shrinks until they do, and
     the coverage used is returned so the label tells the truth.
     """
+    homography, quad, coverage, _, _ = _place(rng, ref_size, physical, photo_size, cond)
+    return homography, quad, coverage
+
+
+def _place(
+    rng: np.random.Generator,
+    ref_size: tuple[int, int],
+    physical: tuple[float, float],
+    photo_size: tuple[int, int],
+    cond: Conditions,
+) -> tuple[np.ndarray, np.ndarray, float, tuple[float, float], float]:
+    """`place_work`, with the camera's offset and distance it settled on."""
     ref_w, ref_h = ref_size
     photo_w, photo_h = photo_size
     ref_corners = np.array([[0, 0], [ref_w, 0], [ref_w, ref_h], [0, ref_h]], dtype=np.float64)
@@ -257,7 +276,7 @@ def place_work(
             and quad[:, 1].max() <= photo_h - margin
         )
         if inside:
-            return homography, quad, coverage
+            return homography, quad, coverage, offset, distance
     raise RuntimeError("could not place the work inside the frame")
 
 
@@ -402,6 +421,178 @@ def render(
     return np.clip(np.round(noisy), 0, 255).astype(np.uint8), quad, cond
 
 
+# --- burst (ROADMAP 9.6b) ---------------------------------------------------------------
+
+BURST_FRAMES = 3
+
+
+def pose_homography(
+    ref_size: tuple[int, int],
+    physical: tuple[float, float],
+    photo_size: tuple[int, int],
+    r: np.ndarray,
+    t: np.ndarray,
+) -> np.ndarray:
+    """Reference pixels → photo pixels for a camera pose (the plane's axes `r`, origin `t`)."""
+    ref_w, ref_h = ref_size
+    h_cm, w_cm = physical
+    photo_w, photo_h = photo_size
+    focal = 0.9 * max(photo_w, photo_h)
+    k = np.array([[focal, 0, photo_w / 2], [0, focal, photo_h / 2], [0, 0, 1]])
+    s = np.array([[w_cm / ref_w, 0, -w_cm / 2], [0, h_cm / ref_h, -h_cm / 2], [0, 0, 1]])
+    homography = k @ np.column_stack([r[:, 0], r[:, 1], t]) @ s
+    return homography / homography[2, 2]
+
+
+def moved_camera(
+    ref_size: tuple[int, int],
+    physical: tuple[float, float],
+    photo_size: tuple[int, int],
+    cond: Conditions,
+    offset: tuple[float, float],
+    distance: float,
+    shift_cm: float,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """The phone moved `shift_cm` along its own x axis and turned back to the work's
+    centre: its homography and the work's quad, or None if the work leaves the frame."""
+    ref_w, ref_h = ref_size
+    photo_w, photo_h = photo_size
+    r0 = rotation(cond.pitch, cond.yaw, cond.roll)
+    t0 = np.array([offset[0], offset[1], distance])
+    t1 = t0 - np.array([shift_cm, 0.0, 0.0])
+    angle = math.atan2(t1[0], t1[2]) - math.atan2(t0[0], t0[2])
+    corners = np.array([[0, 0], [ref_w, 0], [ref_w, ref_h], [0, ref_h]], dtype=np.float64)
+    margin = FRAME_MARGIN * min(photo_w, photo_h)
+    best = None
+    for sign in (1.0, -1.0):  # whichever turn brings the work back to the middle
+        c, s = math.cos(sign * angle), math.sin(sign * angle)
+        turn = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+        homography = pose_homography(ref_size, physical, photo_size, turn @ r0, turn @ t1)
+        quad = project(homography, corners)
+        off_centre = float(np.linalg.norm(quad.mean(axis=0) - (photo_w / 2, photo_h / 2)))
+        if best is None or off_centre < best[0]:
+            best = (off_centre, homography, quad)
+    assert best is not None
+    _, homography, quad = best
+    inside = (
+        quad[:, 0].min() >= margin
+        and quad[:, 1].min() >= margin
+        and quad[:, 0].max() <= photo_w - margin
+        and quad[:, 1].max() <= photo_h - margin
+    )
+    return (homography, quad) if inside else None
+
+
+def reference_glare(
+    ref_size: tuple[int, int], centre: np.ndarray, radius: float, stretch: float,
+    angle: float, gain: float,
+) -> np.ndarray:  # fmt: skip
+    """An elliptical specular highlight on the work, in reference pixels (additive, linear)."""
+    ref_w, ref_h = ref_size
+    yy, xx = np.mgrid[0:ref_h, 0:ref_w].astype(np.float32)
+    dx, dy = xx - centre[0], yy - centre[1]
+    u = dx * math.cos(angle) + dy * math.sin(angle)
+    v = -dx * math.sin(angle) + dy * math.cos(angle)
+    d2 = (u / (radius * stretch)) ** 2 + (v / radius) ** 2
+    return (gain * np.exp(-d2)).astype(np.float32)
+
+
+def render_burst(
+    reference: np.ndarray,
+    physical: tuple[float, float],
+    cond: Conditions,
+    rng: np.random.Generator,
+) -> tuple[list[np.ndarray], list[np.ndarray], Conditions, dict[str, Any]]:
+    """The burst's frames (sRGB uint8, before JPEG), the work's corners in each, the
+    conditions as rendered and what the burst did (shifts, the glare's movement)."""
+    ref_h, ref_w = reference.shape[:2]
+    ref_size = (ref_w, ref_h)
+    portrait = ref_h > ref_w
+    size = (PHOTO_SHORT, PHOTO_LONG) if portrait else (PHOTO_LONG, PHOTO_SHORT)
+    # The other frames: right, then left, by 8-15 % of the work's width, less if the work
+    # would leave the frame; if even a small move does, the work is framed smaller.
+    for _ in range(8):
+        homography, quad, coverage, offset, distance = _place(rng, ref_size, physical, size, cond)
+        cond = replace(cond, coverage=coverage)
+        shifts, poses = [0.0], [(homography, quad)]
+        for direction in (1.0, -1.0):
+            shift = direction * float(rng.uniform(0.08, 0.15)) * physical[1]
+            moved = None
+            for _ in range(6):
+                moved = moved_camera(ref_size, physical, size, cond, offset, distance, shift)
+                if moved is not None:
+                    break
+                shift *= 0.8
+            if moved is None:
+                break
+            shifts.append(shift)
+            poses.append(moved)
+        if len(poses) == BURST_FRAMES:
+            break
+        cond = replace(cond, coverage=cond.coverage * 0.9)
+    else:
+        raise RuntimeError("could not move the camera with the work in the frame")
+
+    # The diffuse scene on a canvas round frame 0, so moved frames see the same wall.
+    w, h = size
+    pad = round(0.3 * max(w, h))
+    canvas_size = (w + 2 * pad, h + 2 * pad)
+    to_canvas = np.array([[1, 0, pad], [0, 1, pad], [0, 0, 1]], np.float64)
+    on_canvas = to_canvas @ homography
+    work = cv2.warpPerspective(
+        srgb_to_linear(reference), on_canvas, canvas_size, flags=cv2.INTER_AREA,
+        borderMode=cv2.BORDER_CONSTANT,
+    )  # fmt: skip
+    mask = cv2.warpPerspective(
+        np.ones((ref_h, ref_w), np.float32), on_canvas, canvas_size, flags=cv2.INTER_LINEAR
+    )[..., None]
+    scene = work * mask + background(rng, cond.background, canvas_size) * (1 - mask)
+    scene *= light_field(cond, canvas_size)[..., None]
+    gains = np.array(CASTS[cond.cast], np.float32)
+    scene *= 1 + cond.cast_strength * (gains - 1)
+
+    # Glare: one or two highlights, each moving by `ratio` of the camera's shift.
+    ratio = float(rng.uniform(0.3, 0.7))
+    spots = []
+    for _ in range(1 if rng.random() < 0.6 else 2):
+        spots.append(
+            {
+                "centre": np.array([rng.uniform(0.2, 0.8) * ref_w, rng.uniform(0.2, 0.8) * ref_h]),
+                "radius": float(rng.uniform(0.02, 0.06)) * max(ref_w, ref_h),
+                "stretch": float(rng.uniform(1.0, 2.5)),
+                "angle": float(rng.uniform(0, np.pi)),
+                "gain": float(rng.uniform(1.2, 2.5)),
+            }
+        )
+    px_per_cm = ref_w / physical[1]
+
+    frames, quads = [], []
+    for shift, (frame_h, frame_quad) in zip(shifts, poses, strict=True):
+        canvas_to_frame = frame_h @ np.linalg.inv(homography) @ np.linalg.inv(to_canvas)
+        lit = cv2.warpPerspective(scene, canvas_to_frame, size, flags=cv2.INTER_LINEAR)
+        lit = lit * float(rng.uniform(0.96, 1.04))  # the phone's exposure varies a little
+        glare = np.zeros((ref_h, ref_w), np.float32)
+        for spot in spots:
+            centre = spot["centre"] + np.array([ratio * shift * px_per_cm, 0.0])
+            glare += reference_glare(
+                ref_size, centre, spot["radius"], spot["stretch"], spot["angle"], spot["gain"]
+            )
+        lit += cv2.warpPerspective(glare, frame_h, size, flags=cv2.INTER_LINEAR)[..., None]
+        photo = linear_to_srgb(lit)
+        if cond.blur_sigma > 0:
+            photo = cv2.GaussianBlur(photo, (0, 0), cond.blur_sigma)
+        noisy = photo.astype(np.float32) + rng.normal(0, cond.noise_sigma, photo.shape)
+        frames.append(np.clip(np.round(noisy), 0, 255).astype(np.uint8))
+        quads.append(frame_quad)
+    info = {
+        "shiftsCm": [round(v, 2) for v in shifts],
+        "glareRatio": round(ratio, 3),
+        "spots": len(spots),
+        "frameCorners": [[[round(float(x), 2), round(float(y), 2)] for x, y in q] for q in quads],
+    }
+    return frames, quads, cond, info
+
+
 # --- dataset --------------------------------------------------------------------------
 
 
@@ -434,15 +625,29 @@ def generate(
             width_cm = float(np.round(rng.uniform(20, 60), 1))
             physical = (float(np.round(width_cm * ref_h / ref_w, 1)), width_cm)
             surface = str(rng.choice(["paper", "canvas", "glass"], p=[0.55, 0.25, 0.2]))
+            if variant == "burst":
+                # Glossy works only: behind glass, or a varnished canvas.
+                surface = "glass" if rng.random() < 0.6 else "canvas"
             cond = draw_conditions(rng, surface)
             if variant == "v2":
                 v2_rng = np.random.default_rng(sample_seed(entry["key"], index, seed + 1000))
                 cond = draw_v2(v2_rng, cond)
-            photo, quad, cond = render(reference, physical, cond, rng)
+            burst: dict[str, Any] = {}
+            extra: list[str] = []
+            if variant == "burst":
+                cond = replace(cond, glare=True)
+                frames, quads, cond, burst = render_burst(reference, physical, cond, rng)
+                photo, quad = frames[0], quads[0]
+            else:
+                photo, quad, cond = render(reference, physical, cond, rng)
+                frames = [photo]
 
             sample_id = f"{entry['key']}-{index}"
             folder = out / sample_id
             write_rgb(folder / "photo.jpg", photo, jpeg_quality=cond.jpeg_quality)
+            for n, frame in enumerate(frames[1:], start=1):
+                extra.append(f"frame-{n}.jpg")
+                write_rgb(folder / extra[-1], frame, jpeg_quality=cond.jpeg_quality)
             write_rgb(folder / "reference.png", reference)
             src = entry["source"]
             save_label(
@@ -458,8 +663,10 @@ def generate(
                         "synthetic": f"synthetic-{variant}",
                         "seed": seed,
                         **cond.to_json(),
+                        **({"burst": burst} if burst else {}),
                     },
                     source=f"{src['museum']} {src['objectId']}, {src['license']}",
+                    frames=tuple(extra),
                 ),
             )
             count += 1

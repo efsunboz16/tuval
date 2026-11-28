@@ -1,8 +1,11 @@
 """The digitization pipeline (docs/DIGITIZATION.md §4), classic v1.
 
-    S0 decode → S1 edge → S2 perspective → S3 light → S4 colour → S6 detail → S7 JPEG → S8 score
+    S0 decode → S1 edge → S2 perspective → S5 glare → S3 light → S4 colour → S6 detail
+    → S7 JPEG → S8 score
 
-S5 (multi-frame glare removal) is ROADMAP 9.6; until then glare is reported by S8.
+S5 (1.3.0, ROADMAP 9.6b) runs only for a burst: the other frames fill the first one's
+glare, before the light and colour stages measure anything. A single photo goes through
+as before; its glare is reported by S8.
 Each stage reads its parameters from params/<version>.json and writes what it did into
 `params` of the result. Colour stages run in linear light on the rectified work, which is
 far smaller than the photo.
@@ -28,6 +31,7 @@ from pipeline.geometry import (
     sized_output,
     warp_quad,
 )
+from pipeline.glare import remove_glare
 from pipeline.ingest import FrameInvalidError, decode
 from pipeline.light import flatten_light, sample_surround
 from pipeline.output import encode_jpeg
@@ -35,7 +39,7 @@ from pipeline.params import Params, load_params
 from pipeline.quality import assess
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.2.0"
+PIPELINE_VERSION = "1.3.0"
 
 
 @dataclass(frozen=True)
@@ -75,9 +79,14 @@ class Result:
 
 
 def process(
-    photo: np.ndarray, hints: Hints, max_long_edge: int, params: Params | None = None
+    photo: np.ndarray,
+    hints: Hints,
+    max_long_edge: int,
+    params: Params | None = None,
+    others: list[np.ndarray] | None = None,
 ) -> Result:
-    """Run S1 to S6 and S8 over an upright RGB uint8 photo (no encoding)."""
+    """Run S1 to S6 and S8 over an upright RGB uint8 photo (no encoding); `others` are a
+    burst's other frames, for S5."""
     p = params or load_params(PIPELINE_VERSION)
     timings: dict[str, float] = {}
     record: dict[str, Any] = {"version": PIPELINE_VERSION}
@@ -123,6 +132,9 @@ def process(
 
     result = work
     if hints.enhance:
+        if others and "S5" in p:
+            with stage("S5"):
+                work, record["S5"] = remove_glare(work, others, p["S5"])
         linear = to_linear(work)
         with stage("S3"):
             surround = sample_surround(photo, corners, size, p["surround"])
@@ -144,18 +156,20 @@ def process(
 def digitize(
     frames: list[bytes], hints: Hints, max_long_edge: int, params: Params | None = None
 ) -> Result:
-    """Decode, process and encode. v0/v1 use the first frame only (S5 is ROADMAP 9.6)."""
+    """Decode, process and encode. The first frame is the photo; the others (a burst) only
+    lend S5 what the first one's glare hides."""
     p = params or load_params(PIPELINE_VERSION)
     started = time.perf_counter()
     photo = decode(frames[0])
+    others = [decode(frame) for frame in frames[1:]]
     decode_ms = round((time.perf_counter() - started) * 1000, 1)
 
-    result = process(photo, hints, max_long_edge, p)
+    result = process(photo, hints, max_long_edge, p, others)
     started = time.perf_counter()
     result.jpeg = encode_jpeg(result.image, p["S7"]["jpegQuality"])
     result.timings_ms = {"S0": decode_ms, **result.timings_ms}
     result.timings_ms["S7"] = round((time.perf_counter() - started) * 1000, 1)
-    result.params["framesUsed"] = 1
+    result.params["framesUsed"] = result.params.get("S5", {}).get("used", 1)
     return result
 
 

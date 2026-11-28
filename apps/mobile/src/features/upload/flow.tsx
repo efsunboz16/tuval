@@ -25,6 +25,8 @@ interface UploadFlow {
   origin: SourceOrigin | null;
   /** The camera's live corners at the shot, in the source's pixels (ROADMAP 9.6a). */
   suggested: DigitizeCorners | null;
+  /** A burst's other frames, taken for glare (ROADMAP 9.6b); the server fills from them. */
+  frames: SourceImage[];
   retake: Retake | null;
   draft: FlowDraft | null;
   /** Corners in the photo's pixels, and quarter turns of the result. */
@@ -36,6 +38,7 @@ interface UploadFlow {
     source: SourceImage,
     origin: SourceOrigin,
     suggested?: DigitizeCorners | null,
+    frames?: SourceImage[],
   ) => void;
   /** Back to the source for another photo, keeping why the last one fell short. */
   askRetake: (issues: DigitizeIssueCode[]) => void;
@@ -51,6 +54,7 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
   const [source, setSourceState] = useState<SourceImage | null>(null);
   const [origin, setOrigin] = useState<SourceOrigin | null>(null);
   const [suggested, setSuggested] = useState<DigitizeCorners | null>(null);
+  const [frames, setFrames] = useState<SourceImage[]>([]);
   const [retake, setRetake] = useState<Retake | null>(null);
   const [draft, setDraft] = useState<FlowDraft | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
@@ -62,16 +66,18 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
       source,
       origin,
       suggested,
+      frames,
       retake,
       draft,
       quad,
       turns,
       rendered,
-      setSource: (next, nextOrigin, nextSuggested = null) => {
+      setSource: (next, nextOrigin, nextSuggested = null, nextFrames = []) => {
         // A new photo starts over: its corners are not the last photo's.
         setSourceState(next);
         setOrigin(nextOrigin);
         setSuggested(nextSuggested);
+        setFrames(nextFrames);
         setRetake(null);
         setDraft(null);
         setQuad(null);
@@ -89,6 +95,7 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
         setSourceState(null);
         setOrigin(null);
         setSuggested(null);
+        setFrames([]);
         setRetake(null);
         setDraft(null);
         setQuad(null);
@@ -96,7 +103,7 @@ export function UploadFlowProvider({ children }: { children: ReactNode }) {
         setRenderedState(null);
       },
     }),
-    [source, origin, suggested, retake, draft, quad, turns, rendered],
+    [source, origin, suggested, frames, retake, draft, quad, turns, rendered],
   );
 
   return <UploadFlowContext value={value}>{children}</UploadFlowContext>;

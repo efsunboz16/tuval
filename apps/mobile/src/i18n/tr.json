@@ -231,6 +231,12 @@
       "auto": "Otomatik çekim",
       "autoOn": "Otomatik",
       "autoOff": "Elle",
+      "burst": {
+        "title": "Parlama için kare {frame}/{total}",
+        "right": "Telefonu biraz sağa kaydır; eser kadrajda kalsın.",
+        "left": "Şimdi başladığın yerin biraz soluna kaydır.",
+        "skip": "Atla"
+      },
       "framing": {
         "NONE": "Eserin dört kenarı da kadrajda görünsün.",
         "CLOSER": "Biraz yaklaş, eser kadrajı doldursun.",

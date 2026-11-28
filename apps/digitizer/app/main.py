@@ -117,8 +117,8 @@ def issues(error: ValidationError) -> list[dict[str, str]]:
 
 def run(job: DigitizeRequest, settings: Settings, client: httpx2.Client) -> DigitizeResponse:
     """The blocking part, on a worker thread: fetch, process, upload."""
-    # One frame for now; the others are fetched by S5 (ROADMAP 9.6).
-    frames = [fetch_frame(client, job.frames[0], settings, 0)]
+    # The photo and, for a burst, its other frames (S5, ROADMAP 9.6b).
+    frames = [fetch_frame(client, url, settings, i) for i, url in enumerate(job.frames)]
     hints = job.hints
     try:
         result = digitize(

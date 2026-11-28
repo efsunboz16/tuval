@@ -17,8 +17,12 @@ label.json:
       "physicalSize": {"h": 42.0, "w": 30.0} | null,  # centimetres
       "surface": "paper" | "canvas" | "glass",
       "conditions": {...},                             # free-form: light, phone, framing
-      "source": "..."                                  # where the work or photo came from
+      "source": "...",                                 # where the work or photo came from
+      "frames": ["frame-1.jpg", "frame-2.jpg"]         # optional: a burst's other frames
     }
+
+A burst (ROADMAP 9.6b) is `photo` plus `frames`, taken a little apart for glare; the
+corners are the photo's, as the app's first frame is the one the corners belong to.
 
 Corners are the edges of the work itself, not the frame or mount.
 """
@@ -52,8 +56,10 @@ class Label:
     surface: Surface
     conditions: dict[str, Any] = field(default_factory=dict)
     source: str = ""
+    frames: tuple[str, ...] = ()  # a burst's frames after `photo`
 
     def to_json(self) -> dict[str, Any]:
+        burst = {"frames": list(self.frames)} if self.frames else {}
         return {
             "id": self.id,
             "photo": self.photo,
@@ -67,7 +73,7 @@ class Label:
             "surface": self.surface,
             "conditions": self.conditions,
             "source": self.source,
-        }
+        } | burst
 
     @staticmethod
     def from_json(data: dict[str, Any]) -> Label:
@@ -87,6 +93,7 @@ class Label:
             surface=surface,
             conditions=dict(data.get("conditions", {})),
             source=str(data.get("source", "")),
+            frames=tuple(str(f) for f in data.get("frames", [])),
         )
 
 
@@ -97,6 +104,10 @@ class Sample:
 
     def photo(self) -> np.ndarray:
         return read_rgb(self.folder / self.label.photo)
+
+    def burst(self) -> list[np.ndarray]:
+        """The photo and, for a burst, its other frames, in order."""
+        return [self.photo()] + [read_rgb(self.folder / f) for f in self.label.frames]
 
     def reference(self) -> np.ndarray | None:
         if self.label.reference is None:

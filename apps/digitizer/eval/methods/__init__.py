@@ -101,6 +101,24 @@ def v1_suggested(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(result.corners, result.image)
 
 
+def _others(sample: Sample) -> list[np.ndarray]:
+    return [read_rgb(sample.folder / frame) for frame in sample.label.frames]
+
+
+def v2_burst(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v1_auto with the burst's other frames (S5, ROADMAP 9.6b); for a single photo it is
+    `v1_auto`."""
+    result = process(photo, _hints(sample, None), OUTPUT_MAX_EDGE, others=_others(sample))
+    return MethodResult(result.corners, result.image)
+
+
+def v2_burst_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """v2_burst with the handles on the true corners: what S5 itself adds."""
+    hints = _hints(sample, sample.label.corners)
+    result = process(photo, hints, OUTPUT_MAX_EDGE, others=_others(sample))
+    return MethodResult(result.corners, result.image)
+
+
 def v1_manual(sample: Sample, photo: np.ndarray) -> MethodResult:
     """v1 with the handles on the true corners: what light, colour and detail add."""
     result = process(photo, _hints(sample, sample.label.corners), OUTPUT_MAX_EDGE)
@@ -127,6 +145,8 @@ METHODS: dict[str, Method] = {
     "v1_auto_margin": v1_auto_margin,
     "v1_suggested": v1_suggested,
     "v1_manual": v1_manual,
+    "v2_burst": v2_burst,
+    "v2_burst_manual": v2_burst_manual,
 }
 
 

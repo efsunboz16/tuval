@@ -133,7 +133,7 @@ export default function ReviewScreen() {
       setPhase(artworkId.current ? { name: 'working' } : { name: 'sending' });
       try {
         if (!artworkId.current) {
-          artworkId.current = (await sendRawPhoto(source, draft)).artworkId;
+          artworkId.current = (await sendRawPhoto(source, draft, flow.frames)).artworkId;
         }
         corners.current = next.corners;
         // The camera's suggestion goes with every run; the server keeps the person's
