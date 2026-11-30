@@ -21,6 +21,7 @@ Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfas
 | `docs/ARCHITECTURE.md` | Yığın, klasör yapısı, veri modeli, yetki matrisi, API, akışlar, güvenlik, env |
 | `docs/DESIGN.md` | Tasarım yönü, token'lar, sayfa iskeletleri, hareket kuralları, metin dili |
 | `docs/DIGITIZATION.md` | Fotoğraftan dijital esere dönüştürme katmanı |
+| `docs/EVENTS.md` | Canlı etkinlikler (canlı çizim yarışması, projeksiyon, oylama) |
 | `docs/design/refs/` | Kullanıcının verdiği referans site ekran görüntüleri — UI işinden önce bak |
 
 ## Teknoloji yığını (değiştirmeden önce sor)

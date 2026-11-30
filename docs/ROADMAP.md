@@ -34,7 +34,7 @@ Sıra kullanıcının isteğine göre: **önce web sitesi (backend dahil) → so
 | Sanatçı (kayıtlı kullanıcı) | Otomatik oluşan portfolyosunu düzenler; mobil uygulamayla eser ekler; eserin görünürlüğünü seçer; kulüplere katılır; yarışmalara katılır |
 | Kulüp üyesi | Kulübün üyelere özel paylaşımlarını görür; kulüp galerisine eser ekler |
 | Kulüp editörü | Duyuru, haber, etkinlik paylaşımı yazar ve yayınlar |
-| Kulüp yöneticisi / sahibi | Yukarıdakiler + yarışma düzenler, jüri yapar, davet bağlantısı üretir, üyeleri yönetir |
+| Kulüp yöneticisi / sahibi | Yukarıdakiler + yarışma düzenler, jüri yapar, canlı etkinlik (canlı çizim yarışması) düzenler ve projeksiyondan yönetir, davet bağlantısı üretir, üyeleri yönetir |
 | Platform editörü | Platform magazinine yazı yazar, eserleri ve paylaşımları seçkiye alır |
 | Platform admini | Kulüp onayı, şikâyetler, kullanıcı askısı |
 
@@ -54,6 +54,7 @@ Yetki matrisi: `ARCHITECTURE.md §6`.
 - Kulüp oluşturma (onay akışıyla), davet bağlantıları, katılma isteği, üye/rol yönetimi
 - Kulüp paylaşımları: taslak, zamanlama, yayın, üyelere özel
 - Yarışmalar: oluşturma, katılım, jüri, sonuç yayını
+- Etkinlikler: canlı çizim yarışması. Kulübe ya da tüm kullanıcılara açık, kontenjanlı (≥ 50, şimdilik ≤ 100), süreli çizim, fotoğrafla gönderim, projeksiyonda sırayla gösterim ve telefondan oylama, ilk 5'in gösteriyle açıklanması (`EVENTS.md`)
 - Web'de QR ile mobil yükleme köprüsü
 - Mobil uygulama: giriş, akış, keşfet, portfolyom, eser yükleme (v0 dijitalleştirme), QR, kulüpler, davet
 - Uygulama içi bildirimler, şikâyet ve temel admin paneli
@@ -61,7 +62,7 @@ Yetki matrisi: `ARCHITECTURE.md §6`.
 
 **v1 dışında (bkz. Backlog bölümü)**
 - Sürükle-bırak serbest portfolyo editörü (veri modeli şimdiden hazır)
-- Satış / pazar yeri, yorumlar, takip, halk oylaması, alt alan adlı portfolyolar, AR ile "duvarında gör"
+- Satış / pazar yeri, yorumlar, takip, uzun süreli yarışmalarda halk oylaması, alt alan adlı portfolyolar, AR ile "duvarında gör"
 
 ---
 
@@ -79,6 +80,7 @@ Yetki matrisi: `ARCHITECTURE.md §6`.
 | 7 | QR yükleme köprüsü (web + API) | Web'den başlatılan mobil yükleme sözleşmesi hazır | S |
 | 8 | Mobil uygulama | Android'de uçtan uca kullanılabilir uygulama | XL |
 | 9 | Dijitalleştirme katmanı | Rehberli çekim + sunucu pipeline + ölçüm düzeni | XL |
+| 11 | Etkinlikler (Faz 10'dan önce) | Canlı çizim yarışması: kurulum, gerçek zamanlı kanal, gönderim, projeksiyon ve oylama, sonuç gösterisi, web'den katılım, 100 kişilik yük testi | XL |
 | 10 | Yayına alma ve kalite | Prod ortamı, izleme, yasal, mağaza hazırlığı | M |
 
 ---
@@ -255,15 +257,40 @@ Okunacak: `DIGITIZATION.md` tamamı
 ---
 
 ## Faz 10 — Yayına alma ve kalite
-Okunacak: `ARCHITECTURE.md §3, §11, §12, §15`
+Okunacak: `ARCHITECTURE.md §3, §11, §12, §15`, `EVENTS.md §8`
+
+> Faz 11 (Etkinlikler) bundan önce yapılır (kullanıcı kararı, 2026-11-30). Numara, geçmiş notlardaki "Faz 10" referansları bozulmasın diye 11.
 
 - [ ] **10.1 Prod altyapısı** — Neon projesi + migration'ların deploy'da çalışması, R2 bucket'ları + CORS + özel domain, API Docker imajı ve barındırma (§3), web deploy, tüm env'ler, `BETTER_AUTH_URL` ve Google yönlendirme URI'leri prod adreslerine.
+  - Kabul: uyuyan ücretsiz katman yok, API + iş kuyruğu + digitizer her zaman açık bir sunucuda; 11.7'nin 100 katılımcılık yük testi prod'da geçer (kapasite şartı: etkinlik başına ≥ 50, şimdilik ≤ 100 eşzamanlı kullanıcı, kullanıcı kararı 2026-11-30).
 - [ ] **10.2 Alan adı ve deep link'ler** — domain, AASA ve assetlinks gerçek değerleri, Android App Links doğrulaması.
 - [ ] **10.3 İzleme ve yedek** — Sentry (3 uygulama), uptime izleme, log saklama, haftalık `pg_dump` işi, geri yükleme provası.
 - [ ] **10.4 Performans, erişilebilirlik, SEO** — Lighthouse ≥ 90 (ana sayfa, portfolyo, eser, magazin), `sitemap.xml` (public portfolyolar, eserler, yazılar, kulüpler), `robots.txt`, OG görselleri, yapısal veri.
 - [ ] **10.5 Yasal ve veri hakları** — KVKK aydınlatma, gizlilik, kullanım şartları, çerez politikası sayfaları; çerez tercihleri; `/me/export`; 30 gün sonra kalıcı silme işi. Metinleri bir hukukçuya okut.
 - [ ] **10.6 Güvenlik turu** — `ARCHITECTURE §11` listesinin tamamı tek tek doğrulanır; rate limit'ler denenir; yetki matrisinin e2e örneklemesi.
-- [ ] **10.7 Mobil mağaza hazırlığı** — Sign in with Apple (iOS), uygulama ikonları/ekran görüntüleri, gizlilik formları, EAS Submit; Google Play dahili test (25 $ hesap), iOS TestFlight (99 $/yıl hesap) — bütçe hazır olduğunda.
+- [ ] **10.7 Mobil mağaza hazırlığı** — Sign in with Apple (iOS), uygulama ikonları/ekran görüntüleri, gizlilik formları, EAS Submit; Google Play dahili test (25 $ hesap), iOS TestFlight (99 $/yıl hesap) — bütçe hazır olduğunda. Hedef: etkinlik katılımcıları uygulamayı iOS ve Android'den rahatça indirebilsin; indiremeyen telefonun tarayıcısından katılır (11.6).
+
+---
+
+## Faz 11 — Etkinlikler (Faz 10'dan önce)
+Okunacak: `EVENTS.md` tamamı, `ARCHITECTURE.md §5.6–5.8, §6, §7 (Kulüpler, Yarışmalar), §8.6`, `DESIGN.md §5, §7`
+
+- [ ] **11.1 Canlı etkinlik çatısı ve kurulum** — mevcut etkinlik paylaşımlarının (`posts.type = 'event'`) üzerine: `live_events`, `live_event_participants`, `live_event_log`, `posts.liveEventId`; yayın, bağlı etkinlik paylaşımını yazar ve paylaşım etkinliği izler (yarışma duyurusu gibi); canlı etkinlik türü kaydı (şimdilik `live_drawing`, türe özgü ayarlar Zod birleşimi); yetki matrisi satırları; kulüp yönetiminde sihirbaz (tür → bilgiler → kapsam/kontenjan/tarih → süreler → önizleme → yayınla); web `/etkinlikler/[slug]`, yarışmalar sayfasının altında "Etkinlikler" bölümü, kulüp sayfasında etkinlik sekmesi; mobilde liste ve detay; katılım (giriş şart, kapsam kuralları, kontenjan), lobide QR + 6 haneli katılım kodu. Açık sorular (`EVENTS.md §11`) bu görevin planında netleşir.
+  - Kabul: kontenjan aşılamaz (son yere aynı anda iki katılım → biri reddedilir, gerçek bağlantılarla test); kapsam kuralları (kulüp üyeleri / tüm kullanıcılar) ve yetki hücreleri testli; sihirbaz 360 / 1440 px'te.
+- [ ] **11.2 Gerçek zamanlı durum kanalı** — sunucuda durum makinesi (veritabanına yazılır, pg-boss ile zamanlı geçişler), SSE (tam anlık görüntü), Postgres `LISTEN/NOTIFY` ile yayın, sunucu saati farkı, yeniden bağlanma, yoklama yedeği (`GET /live-events/:id/stream`); web `EventSource`, mobil `expo/fetch` akışı (yeni bağımlılık gerekirse sorulur).
+  - Kabul: 100 eşzamanlı bağlantıda durum değişikliği hepsine ≤ 1 sn; bağlantı kopup gelince ≤ 3 sn'de doğru durum; API yeniden başlayınca etkinlik kaldığı yerden sürer.
+- [ ] **11.3 Çizim turu ve gönderim** — kurucu başlatır/uzatır/erken bitirir; telefonlarda sunucu saatine bağlı sayaç; etkinlik modunda çekim (rehberli kamera, bilgi formu yok, otomatik başlık), gönderim payı, kişi başı tek gönderi (pay bitene kadar değiştirilebilir); `live_event_submissions` + eser (Eserlerim, varsayılan görünürlük kararı); gönderim zamanı sunucu saati; dijitalleştirme öncelikli kuyrukta, bitmeyen gönderide telefonun düzeltmesi; kurucu ekranında canlı gönderi listesi; her adım `live_event_log`'a.
+  - Kabul: 50 ve 100 eşzamanlı gönderimde hiçbiri kaybolmaz, hepsi zaman damgasıyla kayıtlı; süre bitince gelen gönderi kurala göre reddedilir; dijitalleştirme kuyruğunun boşalma süresi ölçülüp yazılır.
+- [ ] **11.4 Sahne ve oylama** — web sahne ekranı (tam ekran; lobi, sayaç, gönderi sayısı, slaytlar ve süre çubuğu), slayt sırası kayıtlı ve karışık; telefonlarda oy ekranı kendiliğinden açılır (5 büyük seçenek); oy yalnızca o slaytın penceresinde, `UQ(submissionId, voterId)`, kendi eserine oy yok; kurucu duraklatır, slayt geçer, gönderiyi gösteriden çıkarır (kayıtla); arka plandaki telefona push.
+  - Kabul: 100 katılımcı aynı slaytta oy verince her oy tam bir kez sayılır; pencere dışı ve yinelenen oy reddedilir (testli); sahne yenilenince kaldığı slayttan sürer.
+- [ ] **11.5 Sonuç gösterisi ve arşiv** — puanlama (ortalama; eşitlikte daha çok 5, daha çok oy, daha erken gönderim), sahnede ilk 5'in 5'ten 1'e görsel açılışı (GSAP/Motion, `prefers-reduced-motion`), telefonlarda kendi sırası ve ilk 5, kazananlara bildirim, eser sayfasında rozet, etkinlik arşiv sayfası, isteğe bağlı kulüp paylaşımı.
+  - Kabul: sonuç `live_event_votes`'tan yeniden hesaplanınca aynı çıkar (testli); gösteri 1440 px ve projeksiyon çözünürlüğünde ekran görüntüsüyle kontrol edilir.
+- [ ] **11.6 Telefonun web tarayıcısından katılım** — mobil web'de katıl, `capture` ile telefon kamerasından çek, ham kare presigned PUT, köşe ve dijitalleştirme sunucuda, oy ve sonuç ekranları. Önce `CLAUDE.md`'deki "Eser görseli yalnızca mobil uygulamadan yüklenir" kuralı kullanıcı onayıyla güncellenir (öneri: yalnızca etkinlik gönderileri için).
+  - Kabul: Android Chrome ve iOS Safari'de uygulamasız katılım → çekim → gönderim → oy → sonuç uçtan uca çalışır (gerçek telefonla).
+- [ ] **11.7 Yük testi ve prova** — k6 senaryosu: 100 sanal katılımcı katılır, kanala bağlanır, gönderir, her slaytta oy verir, sonucu alır; ölçüm raporu `docs/` altında; birkaç gerçek telefonla canlı prova. Aynı test 10.1'de prod'da tekrarlanır.
+  - Kabul: hata yok, yanıtların %95'i ≤ 500 ms, durum gecikmesi ≤ 1 sn, oy sayısı birebir doğru, gönderim kaybı yok.
+
+> **Faz 11 promptu:** "EVENTS.md'yi oku. 11.1'i planla: veri modeli, yetki satırları, sihirbaz adımları ve §11'deki açık soruları bana sor."
 
 ---
 
@@ -279,7 +306,7 @@ Okunacak: `ARCHITECTURE.md §3, §11, §12, §15`
 **Diğer**
 - Satış / pazar yeri: eser fiyatı, "satıldı" kırmızı nokta işareti, teklif, ödeme sağlayıcısı (ücretli; ayrı karar).
 - Takip, yorumlar, koleksiyonlar/sanal sergiler, sanatçı istatistikleri (görüntülenme).
-- Halk oylamalı yarışmalar, yarışma sertifikası (PDF), kulüp etkinlik takvimi.
+- Uzun süreli yarışmalarda halk oylaması, yarışma sertifikası (PDF), kulüp etkinlik takvimi. Yeni canlı etkinlik türleri Faz 11'deki tür kaydına eklenir; yalnızca duyuru olan etkinlikler zaten var (etkinlik paylaşımı, Faz 6).
 - `kullanici.tuval.app` alt alan adı ve özel alan adı bağlama.
 - AR ile "duvarında gör" (eseri gerçek boyutuyla kendi duvarında görme — `heightCm × widthCm` sayesinde mümkün).
 - Büyük eserler için parça çekip birleştirme (stitching), Display P3 çıktı.
@@ -300,6 +327,7 @@ Okunacak: `ARCHITECTURE.md §3, §11, §12, §15`
 | Kapsam şişmesi | Hiçbir şeyin bitmemesi | Faz sırası, kabul kriterleri, Backlog disiplini |
 | iOS yayın maliyeti ve Apple girişi şartı | iOS gecikir | Android-first, Sign in with Apple Faz 10'da |
 | Telif şikâyetleri | İçerik riski | Şikâyet akışı, hızlı kaldırma, kullanım şartları |
+| Canlı etkinlikte bağlantı kopması ya da yük | Etkinlik yarıda kalır, oylar kaybolur | Durum ve oylar veritabanında, tam anlık görüntülü SSE + yoklama yedeği, 100 katılımcılık yük testi ve gerçek prova (11.7), her zaman açık barındırma (10.1) |
 
 ---
 
