@@ -156,7 +156,7 @@ tuval/
 │  │  │  │  ├─ notifications/
 │  │  │  │  ├─ reports/
 │  │  │  │  └─ admin/
-│  │  │  ├─ jobs/               # artwork.process, post.publish, posts.sweep-scheduled, cleanup.*, digitize.run
+│  │  │  ├─ jobs/               # artwork.process, post.publish, posts.sweep-scheduled, cleanup.*, digitize.run, live-event.advance, live-events.sweep
 │  │  │  ├─ lib/                # storage, permissions, errors, rate-limit, logger, html-sanitize
 │  │  │  └─ seed/
 │  │  └─ Dockerfile
@@ -251,12 +251,13 @@ Kurallar:
   - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz: `competitionPhase()` (`packages/shared/src/schemas/competition.ts`) → `draft | upcoming | open | judging | results | cancelled`; `judging` durumu dakikalık taramayla yazılır ama okuma ona güvenmez.
 - **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `shortlistedAt?` (jürinin kısa listesi), `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"; ≤ 60), `submittedAt` · `UQ(competitionId, artworkId)` · indeksler `(competitionId, status)`, `(userId)`, `(artworkId)`. Geri çekmek satırı `withdrawn` yapar; aynı eserle yeniden katılım satırı yeniden açar.
   - Uygulama: `apps/api/src/modules/competitions/` (Faz 6.7), migration `0012_competitions` (`posts.competitionId` FK'sı da, `set null`).
-- **live_events** (11.1, `docs/EVENTS.md §5`): `id`, `clubId FK`, `type: 'live_drawing'`, `title`, `slug UQ` (yayınlanana kadar başlığı izler), `description jsonb` (paragraflar, ≤ 4000), `coverKey?` (`live-events/{id}/{sha8}.webp`), `location?` (≤ 140), `audience: 'club_members'|'all_users'`, `capacity int` (2–`EVENT_MAX_CAPACITY` = 100), `settings jsonb` (türe göre Zod birleşimi `liveEventSettingsSchema`; `live_drawing`: `drawMinutes` 5–240, `submitGraceSeconds` 0–600, `slideSeconds` 10–120, `anonymousVoting`), `status: 'draft'|'published'|'lobby'|'drawing'|'voting'|'results'|'finished'|'cancelled'`, `scheduledAt?` (yayın ister, ileride olmalı), `joinCode?` (6 rakam; `status = 'lobby'` iken tekil kısmi indeks), `lobbyOpenedAt?`, aşama ve sahne alanları (11.2–11.5: `drawingStartedAt?`, `drawingEndsAt?`, `submitClosesAt?`, `votingStartedAt?`, `resultsAt?`, `slideIndex?`, `slideStartedAt?`, `paused`), `createdBy?`, `publishedAt?`, `cancelledAt?`, `deletedAt?` (yalnızca taslak) · indeksler `(clubId, createdAt desc)`, `(status, scheduledAt)`.
+- **live_events** (11.1, `docs/EVENTS.md §5`): `id`, `clubId FK`, `type: 'live_drawing'`, `title`, `slug UQ` (yayınlanana kadar başlığı izler), `description jsonb` (paragraflar, ≤ 4000), `coverKey?` (`live-events/{id}/{sha8}.webp`), `location?` (≤ 140), `audience: 'club_members'|'all_users'`, `capacity int` (2–`EVENT_MAX_CAPACITY` = 100), `settings jsonb` (türe göre Zod birleşimi `liveEventSettingsSchema`; `live_drawing`: `drawMinutes` 5–240, `submitGraceSeconds` 0–600, `slideSeconds` 10–120, `anonymousVoting`), `status: 'draft'|'published'|'lobby'|'drawing'|'submitting'|'closed'|'voting'|'results'|'finished'|'cancelled'` (`submitting`: çizim süresi bitti, gönderim payı sürüyor; `closed`: gönderim kapandı, oylama bekleniyor), `scheduledAt?` (yayın ister, ileride olmalı), `joinCode?` (6 rakam; `status = 'lobby'` iken tekil kısmi indeks), `lobbyOpenedAt?`, aşama ve sahne alanları (11.2–11.5: `drawingStartedAt?`, `drawingEndsAt?`, `submitClosesAt?`, `votingStartedAt?`, `resultsAt?`, `slideIndex?`, `slideStartedAt?`, `paused`), `revision int` (kanalın gördüğü her değişiklikte artar, 11.2), `createdBy?`, `publishedAt?`, `cancelledAt?`, `deletedAt?` (yalnızca taslak) · indeksler `(clubId, createdAt desc)`, `(status, scheduledAt)`.
   - Yayın aynı transaction'da bağlı `event` paylaşımını yazar (`posts.liveEventId`, `set null`; `eventStartsAt` = `scheduledAt`, `eventLocation`, görünürlük kapsamı izler: üyeler → `members`, herkes → `public`); etkinlik düzenlenince paylaşım da güncellenir, iptalde `archived`.
   - Yayından sonra kapsam sabit, kontenjan katılanların altına inmez; çalışan, biten, iptal edilen etkinlik değişmez (`LIVE_EVENT_LOCKED`).
 - **live_event_participants**: `id`, `eventId FK`, `userId FK`, `status: 'joined'|'left'|'removed'`, `joinedAt` · `UQ(eventId, userId)` · indeksler `(eventId, status, joinedAt)`, `(userId)`. Katılım ve ayrılma etkinlik satırı `FOR UPDATE` ile kilitlenerek yapılır: son yere aynı anda iki kişi gelirse biri `LIVE_EVENT_FULL` alır.
-- **live_event_log** (yalnızca ekleme): `id`, `eventId FK`, `at`, `actorId?`, `kind` (`created`, `published`, `edited`, `lobby_opened`, `joined`, `left`, `cancelled`, …), `payload jsonb` · indeks `(eventId, at)`.
+- **live_event_log** (yalnızca ekleme): `id`, `eventId FK`, `at`, `actorId?`, `kind` (`created`, `published`, `edited`, `lobby_opened`, `joined`, `left`, `cancelled`, `drawing_started`, `drawing_extended`, `drawing_ended`, `submissions_closed`, …), `payload jsonb` · indeks `(eventId, at)`. Zamanla gelen geçişler `actorId` boş ve `at` = olduğu an ile yazılır.
   - Uygulama: `apps/api/src/modules/live-events/` (Faz 11.1), migration `0017_live_events`.
+  - **Durum makinesi ve canlı kanal (11.2, `EVENTS.md §6`):** geçişler `run.ts`'te etkinlik satırı kilitlenerek yazılır ve aynı transaction'da `signalLiveEvent` (`revision + 1` ve `pg_notify('live_event', id)`; bildirim commit'te çıkar) çağrılır; katılım, ayrılma, düzenleme, lobi, iptal de sinyal verir. Zamanla gelen geçişler (çizim bitti → `submitting`/`closed`, pay bitti → `closed`): bir sonraki an için `live-event.advance` işi (`startAfter`, 1 sn yoklama), her dakika `live-events.sweep` güvenlik ağı; okuyanlar durumu `liveEventStatusAt(event, now)` ile görür, geciken iş hiç görünmez. Her API süreci havuz dışı tek bağlantıyla `LISTEN live_event` yapar (`channel.ts`; kopunca 0,5 → 10 sn ile yeniden bağlanır ve izlenen her etkinliği yeniden okur); bir bildirimde etkinliği **bir kez** okuyup o süreçte bağlı herkese gönderir. Akış bağlantıları veritabanı bağlantısı tutmaz; yavaş okuyan bağlantı ara durumları atlar, yalnızca en yenisini alır.
 
 ### 5.8 Sistem
 - **notifications**: `id`, `userId` (cascade), `type` (`club.post_published`, `club.join_requested`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`, `createdAt` · indeksler `(userId, createdAt desc, id desc)`, `(userId) where readAt is null`. Migration `0013_notifications` (6.8; `competitions.reminderSentAt` de).
@@ -422,7 +423,7 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | GET | `/competitions/:id/entries` | `?page=` (48'lik) `entriesVisibility`'ye göre (`always`: açılıştan, `after_deadline`: son tarihten sonra, `admins_only`: yalnızca yöneticiler; görünmüyorsa 403); jüri diskalifiyeleri ve kısa listeyi de görür |
 | POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + eserlerde rozet + katılımcılara `competition.results` bildirimi |
 
-**Canlı etkinlikler** (11.1, `docs/EVENTS.md`)
+**Canlı etkinlikler** (11.1, 11.2, `docs/EVENTS.md`)
 | Method | Yol | Açıklama |
 |---|---|---|
 | GET | `/live-events` | `?state=upcoming|past&page=` (24'lük; listelenen kulüplerin tüm kullanıcılara açık etkinlikleri; yaklaşan ve canlı: en yakın başlangıç önce, geçmiş: bitenler) |
@@ -435,6 +436,9 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | POST | `/live-events/:id/join` · `/leave` | Katıl / ayrıl (yayında veya lobide; `LIVE_EVENT_FULL`, `LIVE_EVENT_CLOSED`); dakikada 20 |
 | POST | `/live-events/join-by-code` | `{ code }` (açık lobi; `LIVE_EVENT_CODE_INVALID`, kapsam yine geçerli); dakikada 10 |
 | POST | `/live-events/:id/media/upload-url` · `/media/complete` | Kapak (yarışmalarla aynı akış) |
+| GET | `/live-events/:id/stream` | Canlı kanal (SSE): açılışta ve her değişiklikte tam `LiveEventState` (aşama, `serverNow`, son anlar, sayılar, `viewer`; yönetene kod ve katılımcılar), `id` = `revision`, `retry: 1000`, 15 sn'de bir yorum satırı; `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`. Göremeyene 404 |
+| GET | `/live-events/:id/state` | Aynı anlık görüntü; akış açılamazsa 2 sn'de bir yoklanır |
+| POST | `/live-events/:id/start-drawing` · `/extend-drawing` · `/end-drawing` · `/close-submissions` | Kurucu (admin/owner): lobiden çizimi başlat (katılım kapanır, kod silinir) / `{ minutes }` (1–60) ekle, pay da kayar / şimdi bitir, pay başlar / gönderimi erken kapat. Yanlış aşamada `LIVE_EVENT_LOCKED`; tekrar etmek bir şey değiştirmez. Yanıt `LiveEventState` |
 
 **Diğer**
 | Method | Yol | Açıklama |

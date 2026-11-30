@@ -21,7 +21,16 @@ async function joinErrorOf(res: Response): Promise<JoinError> {
  * Joining a live event and leaving it (ROADMAP 11.1). The server renders the page again
  * afterwards; the API checks the audience, the capacity and the state.
  */
-export function JoinActions({ eventId, joined }: { eventId: string; joined: boolean }) {
+export function JoinActions({
+  eventId,
+  joined,
+  canLeave = true,
+}: {
+  eventId: string;
+  joined: boolean;
+  /** Leaving is open until the drawing starts. */
+  canLeave?: boolean;
+}) {
   const t = useTranslations('liveEvents.page');
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -41,17 +50,19 @@ export function JoinActions({ eventId, joined }: { eventId: string; joined: bool
       {joined ? (
         <>
           <p role="status" className="type-body">
-            {t('joined')}
+            {canLeave ? t('joined') : t('joinedRunning')}
           </p>
-          <Button
-            type="button"
-            variant="ghost"
-            className="-ml-3"
-            disabled={busy}
-            onClick={() => void run('leave')}
-          >
-            {busy ? t('leaving') : t('leave')}
-          </Button>
+          {canLeave ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="-ml-3"
+              disabled={busy}
+              onClick={() => void run('leave')}
+            >
+              {busy ? t('leaving') : t('leave')}
+            </Button>
+          ) : null}
         </>
       ) : (
         <Button type="button" size="lg" disabled={busy} onClick={() => void run('join')}>

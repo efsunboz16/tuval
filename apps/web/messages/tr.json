@@ -1682,6 +1682,7 @@
       "saved": "Kaydedildi",
       "previous": "Geri",
       "lockedNote": "Etkinlik yayında: kimlerin katılabileceği artık değişmez. Kontenjan katılanların altına inemez.",
+      "runningNote": "Etkinlik sürüyor: ayarları artık değişmez. Çizimi Lobi adımından yönetirsin.",
       "finishedNote": "Bu etkinlik bitti ya da iptal edildi; artık değişmez.",
       "fields": {
         "title": "Etkinliğin adı",
@@ -1744,9 +1745,9 @@
         "participants": "Katılımcılar",
         "participantsCount": "{count} / {capacity} kişi",
         "noParticipants": "Henüz katılan yok.",
-        "refresh": "Yenile",
         "closed": "Lobi kapalı.",
-        "failed": "Olmadı. Tekrar dene."
+        "failed": "Olmadı. Tekrar dene.",
+        "reconnecting": "Bağlantı yeniden kuruluyor; liste birkaç saniyede bir yenileniyor."
       },
       "delete": "Taslağı sil",
       "deleteConfirm": "Taslak silinsin mi? Bu geri alınamaz.",
@@ -1761,6 +1762,22 @@
         "CONFLICT": "Bu arada başka biri kaydetti. Sayfayı yenileyip tekrar dene.",
         "VALIDATION_ERROR": "Bazı alanlar geçerli değil. Başlangıç ileri bir tarih olmalı.",
         "generic": "Kaydedilemedi. Tekrar dene."
+      },
+      "run": {
+        "title": "Çizim",
+        "intro": "Herkes hazır olunca çizimi başlat. Süre tüm ekranlarda sunucu saatiyle aynı anda işler; bittiğinde fotoğraf göndermek için ek süre başlar.",
+        "start": "Çizimi başlat",
+        "confirmStart": "Başlatılsın mı? Katılım kapanır, süre herkes için başlar.",
+        "confirm": "Evet, başlat",
+        "cancel": "Vazgeç",
+        "extend": "+{minutes} dk",
+        "extendLabel": "Süreyi {minutes} dakika uzat",
+        "end": "Çizimi şimdi bitir",
+        "closeSubmissions": "Gönderimi kapat",
+        "drawingLeft": "Çizim için kalan süre",
+        "submitLeft": "Fotoğraf göndermek için kalan süre",
+        "closedNote": "Gönderimler kapandı. Oylama sahnesi bir sonraki adımda açılacak.",
+        "failed": "Olmadı. Tekrar dene."
       }
     }
   },
@@ -2159,6 +2176,8 @@
       "published": "Yayında",
       "lobby": "Lobi açık",
       "drawing": "Çizim sürüyor",
+      "submitting": "Gönderim sürüyor",
+      "closed": "Gönderim kapandı",
       "voting": "Oylama",
       "results": "Sonuçlar",
       "finished": "Bitti",
@@ -2193,6 +2212,7 @@
       "leave": "Ayrıl",
       "leaving": "Ayrılıyor…",
       "joined": "Katıldın. Etkinlik başlayınca buradan devam edeceksin.",
+      "joinedRunning": "Katıldın. Etkinlik sürüyor; süre yukarıda.",
       "blocked": {
         "sign_in": "Katılmak için giriş yap.",
         "not_eligible": "Bu etkinliğe yalnızca kulüp üyeleri katılabilir.",
@@ -2225,6 +2245,11 @@
         "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
         "generic": "Olmadı. Tekrar dene."
       }
+    },
+    "live": {
+      "drawingLeft": "Çizim için kalan süre",
+      "submitLeft": "Fotoğraf göndermek için kalan süre",
+      "reconnecting": "Bağlantı yeniden kuruluyor; durum birkaç saniyede bir yenileniyor."
     }
   }
 }

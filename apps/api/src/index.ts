@@ -9,6 +9,7 @@ import { startWorker } from './jobs/worker';
 import { createPgBossQueue } from './lib/jobs';
 import { createRevalidator } from './lib/revalidate';
 import { createSmtpMailer } from './lib/mailer';
+import { createLiveChannel, createPgChangeSource } from './modules/live-events/channel';
 import { createExpoPushSender } from './modules/push/expo';
 import { createRuntime } from './runtime';
 
@@ -54,6 +55,14 @@ if (env.WORKER_INLINE) {
   logger.info('WORKER_INLINE=false: jobs are worked by a separate process (pnpm start:worker)');
 }
 
+// Live events' channel: every process hears every change through Postgres (EVENTS.md §6).
+const liveChannel = createLiveChannel({
+  db,
+  logger,
+  source: createPgChangeSource({ connectionString: env.DATABASE_URL, logger }),
+});
+await liveChannel.start();
+
 const app = createApp({
   logger,
   appUrl: env.APP_URL,
@@ -66,6 +75,7 @@ const app = createApp({
   revalidator,
   clubs: { requiresApproval: env.CLUB_REQUIRES_APPROVAL },
   digitizer: digitizer !== undefined,
+  liveChannel,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
@@ -79,6 +89,8 @@ function shutdown(signal: string) {
   shuttingDown = true;
   logger.info(`${signal} received, shutting down`);
 
+  // Open streams would keep the server from closing; clients reconnect to the next one.
+  void liveChannel.close();
   server.close(() => {
     // Running jobs get a moment to finish; unfinished ones are retried after a restart.
     boss

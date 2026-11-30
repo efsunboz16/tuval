@@ -1,4 +1,4 @@
-import { POST_COVER_SIZE, type LiveEventSummary } from '@tuval/shared';
+import { LIVE_EVENT_RUNNING, POST_COVER_SIZE, type LiveEventSummary } from '@tuval/shared';
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
@@ -8,7 +8,7 @@ import { liveEventPath } from '@/lib/live-event-paths';
 import { cn } from '@/lib/utils';
 
 /** Running now: the stage is up. */
-const LIVE = new Set(['lobby', 'drawing', 'voting', 'results']);
+const LIVE = new Set(['lobby', ...LIVE_EVENT_RUNNING]);
 
 /**
  * One live event in the ruled grid, as competitions are (DESIGN.md §5.3, the Iskusstvo

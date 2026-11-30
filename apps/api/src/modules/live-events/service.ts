@@ -2,6 +2,7 @@ import {
   defaultLiveEventSettings,
   LIVE_EVENT_JOIN_CODE_LENGTH,
   LIVE_EVENT_JOINABLE,
+  LIVE_EVENT_RUNNING,
   LIVE_EVENT_SCHEDULE_MAX_DAYS,
   LIVE_EVENTS_PAGE_SIZE,
   liveEventSettingsSchema,
@@ -54,6 +55,7 @@ import {
   listParticipants,
   lockLiveEvent,
   markParticipantLeft,
+  signalLiveEvent,
   updateLiveEventById,
   updateLiveEventIfUnchanged,
   upsertParticipant,
@@ -68,17 +70,17 @@ import {
  * `event` post that follows the event, as a competition's announcement does), opening
  * the lobby with a join code, cancelling. People see one by its audience
  * (`live_event.view`) and join it (`live_event.join`) up to its capacity; every step
- * goes to `live_event_log`. The running phases come with the live channel (11.2–11.5).
+ * goes to `live_event_log`. Every change people watch live is signalled to the channel
+ * (`signalLiveEvent`, 11.2); the running phases are in `run.ts`.
  */
 
 const SLUG_ATTEMPTS = 5;
 const CODE_ATTEMPTS = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const RUNNING = new Set(['drawing', 'voting', 'results']);
 
 // ── Finding an event ───────────────────────────────────────────────────────────────────
 
-interface Found {
+export interface Found {
   event: LiveEvent;
   club: Club;
   clubResource: ClubResource;
@@ -90,7 +92,11 @@ interface Found {
 const notFound = () => new AppError('NOT_FOUND', 'Live event not found');
 
 /** The event and its club, as this actor sees them; 404 for what they may not see. */
-async function eventFor(db: Db, actor: Actor | null, event: LiveEvent | undefined): Promise<Found> {
+export async function eventFor(
+  db: Db,
+  actor: Actor | null,
+  event: LiveEvent | undefined,
+): Promise<Found> {
   const club = event ? await findClubById(db, event.clubId) : undefined;
   if (!event || !club) throw notFound();
   const membership = actor ? await findMembership(db, club.id, actor.userId) : undefined;
@@ -334,7 +340,11 @@ function assertChangeable(
 ): void {
   const changed = Object.keys(values);
   if (changed.length === 0) return;
-  if (RUNNING.has(event.status) || event.status === 'finished' || event.status === 'cancelled') {
+  if (
+    LIVE_EVENT_RUNNING.includes(event.status) ||
+    event.status === 'finished' ||
+    event.status === 'cancelled'
+  ) {
     locked(changed[0] ?? 'event');
   }
   if (values.settings && values.settings.type !== event.type) locked('settings');
@@ -437,6 +447,7 @@ export async function updateLiveEvent(
           payload: { fields: Object.keys(values) },
         });
         await syncEventPost(db, updated, now);
+        await signalLiveEvent(db, event.id);
         notifyLiveEvent(revalidator, club);
         notifyPost(revalidator, club);
       }
@@ -520,6 +531,7 @@ export async function publishLiveEvent(
       updatedAt: now,
     });
     await appendLog(tx, { eventId: event.id, at: now, actorId: admin.userId, kind: 'published' });
+    await signalLiveEvent(tx, event.id);
     return { event: updated, post };
   });
   if (!published) throw notFound();
@@ -572,6 +584,7 @@ export async function openLobby(
           actorId: admin.userId,
           kind: 'lobby_opened',
         });
+        await signalLiveEvent(tx, event.id);
         return updated;
       });
       if (!opened) throw notFound();
@@ -613,6 +626,7 @@ export async function cancelLiveEvent(
       await updatePostById(tx, post.id, { status: 'archived', updatedAt: now });
     }
     await appendLog(tx, { eventId: event.id, at: now, actorId: admin.userId, kind: 'cancelled' });
+    await signalLiveEvent(tx, event.id);
     return updated;
   });
   if (!cancelled) throw notFound();
@@ -646,6 +660,7 @@ async function join(db: Db, actor: Actor, found: Found, now: Date): Promise<Live
     }
     await upsertParticipant(tx, lockedRow.id, actor.userId, now);
     await appendLog(tx, { eventId: lockedRow.id, at: now, actorId: actor.userId, kind: 'joined' });
+    await signalLiveEvent(tx, lockedRow.id);
     return current + 1;
   });
   return { slug: found.event.slug, participantCount: count };
@@ -702,6 +717,7 @@ export async function leaveLiveEvent(
     }
     if (await markParticipantLeft(tx, lockedRow.id, actor.userId, now)) {
       await appendLog(tx, { eventId: lockedRow.id, at: now, actorId: actor.userId, kind: 'left' });
+      await signalLiveEvent(tx, lockedRow.id);
     }
     return (await countParticipants(tx, [lockedRow.id])).get(lockedRow.id) ?? 0;
   });

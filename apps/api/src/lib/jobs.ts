@@ -25,6 +25,10 @@ export interface JobPayloads {
   'cleanup.expired-sessions': Record<string, never>;
   /** Every minute: notifications written since go out as pushes (ROADMAP 8.8). */
   'notifications.send-push': Record<string, never>;
+  /** A live event's time has come: the drawing is up, or the grace (`startAfter`, 11.2). */
+  'live-event.advance': { eventId: string };
+  /** Every minute: live events a lost `live-event.advance` left behind. */
+  'live-events.sweep': Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -40,6 +44,8 @@ export const JOB_NAMES = [
   'competitions.sweep-deadlines',
   'cleanup.expired-sessions',
   'notifications.send-push',
+  'live-event.advance',
+  'live-events.sweep',
 ] as const satisfies readonly JobName[];
 
 /**
@@ -74,6 +80,13 @@ const RETRY_OVERRIDES: Partial<Record<JobName, RetryOptions>> = {
     retryDelay: 5,
     retryBackoff: false,
     expireInSeconds: 120,
+  },
+  // A whole room is waiting on it: retried at once, and the sweep is behind it anyway.
+  'live-event.advance': {
+    retryLimit: 3,
+    retryDelay: 1,
+    retryBackoff: false,
+    expireInSeconds: 60,
   },
 };
 

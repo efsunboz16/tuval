@@ -64,6 +64,8 @@ export const liveEvents = pgTable(
     slideIndex: integer(),
     slideStartedAt: timestamp({ withTimezone: true }),
     paused: boolean().notNull().default(false),
+    /** Grows with every change people see live; the channel's messages carry it (11.2). */
+    revision: integer().notNull().default(0),
     /** null once the account is gone. */
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     publishedAt: timestamp({ withTimezone: true }),

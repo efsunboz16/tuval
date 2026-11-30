@@ -1,5 +1,5 @@
 import { LIVE_EVENT_ACTIVE, type LiveEventAudience, type LiveEventListState } from '@tuval/shared';
-import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import {
@@ -99,6 +99,40 @@ export async function updateLiveEventById(
     .where(and(eq(liveEvents.id, id), live))
     .returning();
   return row;
+}
+
+/** The Postgres channel that says an event changed (EVENTS.md §6); its payload is the id. */
+export const LIVE_EVENT_CHANNEL = 'live_event';
+
+/**
+ * Tells the live channel the event changed: its revision grows and every API process
+ * hears about it. Inside a transaction the notice goes out on commit, so nobody reads the
+ * change before it is there.
+ */
+export async function signalLiveEvent(db: Db, id: string): Promise<void> {
+  await db.execute(sql`
+    with bumped as (
+      update ${liveEvents} set revision = revision + 1 where id = ${id} returning id
+    )
+    select pg_notify(${LIVE_EVENT_CHANNEL}, id::text) from bumped`);
+}
+
+/** Events whose time has moved them on, though the stored status says otherwise. */
+export async function listOverdueLiveEvents(db: Db, now: Date): Promise<string[]> {
+  const rows = await db
+    .select({ id: liveEvents.id })
+    .from(liveEvents)
+    .where(
+      and(
+        live,
+        or(
+          and(eq(liveEvents.status, 'drawing'), lte(liveEvents.drawingEndsAt, now)),
+          and(eq(liveEvents.status, 'submitting'), lte(liveEvents.submitClosesAt, now)),
+        ),
+      ),
+    )
+    .limit(100);
+  return rows.map((row) => row.id);
 }
 
 // ── Lists ──────────────────────────────────────────────────────────────────────────────

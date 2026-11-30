@@ -1,4 +1,4 @@
-import { POST_COVER_SIZE } from '@tuval/shared';
+import { LIVE_EVENT_ACTIVE, LIVE_EVENT_JOINABLE, POST_COVER_SIZE } from '@tuval/shared';
 import { ArrowLeftIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,10 +8,12 @@ import type { ReactNode } from 'react';
 
 import { ClubLogo } from '@/components/clubs/club-logo';
 import { JoinActions } from '@/components/live-events/join-actions';
+import { LiveCountdown, LivePlaces, LiveStatusBadge } from '@/components/live-events/live-now';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { clubPath } from '@/lib/club-paths';
 import { COMPETITIONS_PATH } from '@/lib/competition-paths';
+import { LiveEventChannelProvider } from '@/lib/live-event-channel';
 import { clubLiveEventEditPath, liveEventPath } from '@/lib/live-event-paths';
 import { loadLiveEvent } from '@/lib/live-events';
 import { postPath, signInPathFor } from '@/lib/paths';
@@ -51,7 +53,8 @@ export async function generateMetadata({
 /**
  * A live event's page (ROADMAP 11.1, EVENTS.md §4): what, when, where, for whom, how many
  * places are left, and joining. The stage's QR code opens this page on phones. The API
- * decides who sees it at all (members-only events, private clubs).
+ * decides who sees it at all (members-only events, private clubs). While it is out and
+ * not over, the status, the places and the countdown come live (ROADMAP 11.2).
  */
 export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/[slug]'>) {
   const { slug } = await params;
@@ -71,7 +74,7 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
     });
   const path = liveEventPath(event.slug);
 
-  return (
+  const page = (
     <article className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)] gap-10 px-(--page-margin) py-8 lg:gap-14 lg:py-12">
       <header className="grid gap-6">
         <Link
@@ -83,7 +86,7 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <Badge>{t(`type.${event.type}`)}</Badge>
-          <Badge variant="outline">{t(`status.${event.status}`)}</Badge>
+          <LiveStatusBadge initial={event.status} />
         </div>
         <h1 className="max-w-[24ch] type-h1 text-balance">{event.title}</h1>
         <Link
@@ -150,22 +153,23 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
             {event.location ? <Fact label={t('page.where')}>{event.location}</Fact> : null}
             <Fact label={t('page.who')}>{t(`audience.${event.audience}`)}</Fact>
             <Fact label={t('page.places')}>
-              <span className="tabular-nums">
-                {t('page.placesValue', {
-                  count: event.participantCount,
-                  capacity: event.capacity,
-                })}
-              </span>
+              <LivePlaces initial={event.participantCount} capacity={event.capacity} />
             </Fact>
             <Fact label={t('page.drawTime')}>
               {t('page.drawMinutes', { count: event.settings.drawMinutes })}
             </Fact>
           </dl>
 
+          <LiveCountdown />
+
           {event.status === 'cancelled' ? (
             <p className="type-body text-muted-foreground">{t('page.cancelledNote')}</p>
           ) : viewer.joined || viewer.canJoin ? (
-            <JoinActions eventId={event.id} joined={viewer.joined} />
+            <JoinActions
+              eventId={event.id}
+              joined={viewer.joined}
+              canLeave={LIVE_EVENT_JOINABLE.includes(event.status)}
+            />
           ) : viewer.blockedBy ? (
             <div className="grid justify-items-start gap-3">
               <p className="type-body text-muted-foreground">
@@ -200,6 +204,12 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
         </aside>
       </div>
     </article>
+  );
+
+  return LIVE_EVENT_ACTIVE.includes(event.status) ? (
+    <LiveEventChannelProvider eventId={event.id}>{page}</LiveEventChannelProvider>
+  ) : (
+    page
   );
 }
 

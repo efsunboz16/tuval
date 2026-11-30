@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import { createAccount, uniqueSurname } from './accounts';
 import { makeLiveClub } from './platform-admin';
 
-// Live events (ROADMAP 11.1): a club admin picks the type, fills in the wizard and
+// Live events (ROADMAP 11.1, 11.2): a club admin picks the type, fills in the wizard and
 // publishes (its event post reaches the club page); opens the lobby, which shows a QR
 // code and a six-digit code; someone else signs in on another browser and joins with the
-// code; the lobby lists them. Screenshots of each step at both widths go with the report.
+// code; the lobby lists them by itself (the live channel). The admin then runs the
+// drawing and the guest's page follows without reloading. Screenshots of each step at
+// both widths go with the report.
 
 const HOUR = 60 * 60 * 1000;
 
@@ -86,11 +88,38 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(guestPage.getByRole('heading', { name: title })).toBeVisible();
   await expect(guestPage.getByText('Katıldın.')).toBeVisible();
   await guestPage.screenshot({ path: testInfo.outputPath('7-joined.png'), fullPage: true });
-  await guest.close();
 
-  await page.getByRole('button', { name: 'Yenile' }).click();
-  await expect(page.locator('[data-slot=live-event-participants] li')).toHaveCount(1);
+  // The lobby lists them without reloading.
+  await expect(page.locator('[data-slot=live-event-participants] li')).toHaveCount(1, {
+    timeout: 5_000,
+  });
   await shot('8-lobby-joined');
+
+  // The drawing starts; the guest's page shows it and the countdown, live.
+  await page.getByRole('button', { name: 'Çizimi başlat' }).click();
+  await page.getByRole('button', { name: 'Evet, başlat' }).click();
+  const countdown = page.locator('[data-slot=live-event-countdown]');
+  await expect(countdown).toHaveText(/^(40|39):\d\d$/);
+  const guestStatus = guestPage.locator('[data-slot=live-event-status]');
+  await expect(guestStatus).toHaveText('Çizim sürüyor', { timeout: 3_000 });
+  await expect(guestPage.locator('[data-slot=live-event-countdown]')).toContainText(/(40|39):\d\d/);
+  await expect(guestPage.getByRole('button', { name: 'Ayrıl' })).toHaveCount(0);
+  await shot('9-drawing');
+  await guestPage.screenshot({ path: testInfo.outputPath('10-guest-drawing.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Süreyi 5 dakika uzat' }).click();
+  await expect(countdown).toHaveText(/^(45|44):\d\d$/);
+  await expect(guestPage.locator('[data-slot=live-event-countdown]')).toContainText(
+    /(45|44):\d\d/,
+    { timeout: 3_000 },
+  );
+  await page.getByRole('button', { name: 'Çizimi şimdi bitir' }).click();
+  await expect(guestStatus).toHaveText('Gönderim sürüyor', { timeout: 3_000 });
+  await page.getByRole('button', { name: 'Gönderimi kapat' }).click();
+  await expect(page.getByText('Gönderimler kapandı.', { exact: false })).toBeVisible();
+  await expect(guestStatus).toHaveText('Gönderim kapandı', { timeout: 3_000 });
+  await shot('11-closed');
+  await guest.close();
 
   // Listed under the competitions (cached for a minute, so other events may show
   // before this one; the API tests check what is listed).

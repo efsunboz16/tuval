@@ -6,6 +6,7 @@ import {
   LIVE_EVENT_AUDIENCES,
   LIVE_EVENT_DESCRIPTION_MAX,
   LIVE_EVENT_LOCATION_MAX,
+  LIVE_EVENT_RUNNING,
   LIVE_EVENT_TITLE_MAX,
   liveDrawingSettingsSchema,
   splitParagraphs,
@@ -143,7 +144,9 @@ export function LiveEventWizard({
   const [error, setError] = useState<SaveError | null>(null);
 
   const draft = event.status === 'draft';
+  // Nothing of the setup changes once it runs (the API says LIVE_EVENT_LOCKED).
   const finished = !['draft', 'published', 'lobby'].includes(event.status);
+  const running = LIVE_EVENT_RUNNING.includes(event.status);
   const set = <K extends keyof Fields>(key: K, value: Fields[K]) =>
     setFields((current) => ({ ...current, [key]: value }));
 
@@ -258,7 +261,9 @@ export function LiveEventWizard({
         </ol>
       </nav>
 
-      {finished ? (
+      {running ? (
+        <FormMessage tone="success">{t('runningNote')}</FormMessage>
+      ) : finished ? (
         <FormMessage tone="success">{t('finishedNote')}</FormMessage>
       ) : !draft && FORM_STEPS.includes(step) ? (
         <FormMessage tone="success">{t('lockedNote')}</FormMessage>

@@ -1,0 +1,1 @@
+ALTER TABLE "live_events" ADD COLUMN "revision" integer DEFAULT 0 NOT NULL;

@@ -20,6 +20,7 @@ import type { ClubSettings } from './modules/clubs/service';
 import { createHealthRoutes, type HealthDeps } from './modules/health/route';
 import { createHomeRoutes } from './modules/home/route';
 import { createInviteRoutes } from './modules/invites/route';
+import type { LiveChannel } from './modules/live-events/channel';
 import { createLiveEventRoutes } from './modules/live-events/route';
 import { createNotificationRoutes } from './modules/notifications/route';
 import { createReportRoutes } from './modules/reports/route';
@@ -45,6 +46,8 @@ export interface AppDeps extends HealthDeps {
   clubs: ClubSettings;
   /** Server digitization is set up (ROADMAP 9.4); off, the app digitizes on the phone. */
   digitizer?: boolean;
+  /** The live events' channel hub (ROADMAP 11.2). */
+  liveChannel: LiveChannel;
 }
 
 export function createApp({
@@ -59,6 +62,7 @@ export function createApp({
   revalidator,
   clubs,
   digitizer = false,
+  liveChannel,
 }: AppDeps) {
   const app = createRouter();
 
@@ -131,7 +135,17 @@ export function createApp({
       '/api/v1/competitions',
       createCompetitionRoutes({ db, getSession, storage, revalidator }),
     )
-    .route('/api/v1/live-events', createLiveEventRoutes({ db, getSession, storage, revalidator }))
+    .route(
+      '/api/v1/live-events',
+      createLiveEventRoutes({
+        db,
+        getSession,
+        storage,
+        revalidator,
+        jobs,
+        channel: liveChannel,
+      }),
+    )
     .route('/api/v1/notifications', createNotificationRoutes({ db, getSession }))
     .route('/api/v1/reports', createReportRoutes({ db, getSession }))
     .route('/api/v1/upload-sessions', createUploadSessionRoutes({ db, getSession, appUrl }))

@@ -1,7 +1,16 @@
-import { POST_COVER_SIZE, type LiveEventDetail } from '@tuval/shared';
+import {
+  formatCountdown,
+  LIVE_EVENT_ACTIVE,
+  LIVE_EVENT_JOINABLE,
+  liveStateDeadline,
+  liveStateStatusAt,
+  POST_COVER_SIZE,
+  remainingMs,
+  type LiveEventDetail,
+} from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +20,7 @@ import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/state
 import { t } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
+import { useLiveEventChannel, useServerNow } from '@/lib/live-event-channel';
 import { refreshLiveEvents, useLiveEvent } from '@/lib/queries';
 import { makeStyles, spacing, type } from '@/theme';
 
@@ -29,14 +39,31 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * A live event (ROADMAP 11.1, EVENTS.md §4): what, when, where, for whom, the places
+ * A live event (ROADMAP 11.1, 11.2, EVENTS.md §4): what, when, where, for whom, the places
  * left, and joining or leaving. The stage's QR code and the six-digit code lead here.
+ * While it is out and not over, the status, the places and the countdown come live; a new
+ * status reads the event again, so joining follows.
  */
 function LiveEventView({ event }: { event: LiveEventDetail }) {
   const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<JoinError | null>(null);
   const { viewer } = event;
+  const channel = useLiveEventChannel(LIVE_EVENT_ACTIVE.includes(event.status) ? event.id : null);
+  const live = channel.state;
+  const ticking = live?.status === 'drawing' || live?.status === 'submitting';
+  const serverNow = useServerNow(channel.offsetMs, ticking);
+  const status = live ? liveStateStatusAt(live, serverNow) : event.status;
+  const deadline = live ? liveStateDeadline(live, status) : null;
+  const participantCount = live?.participantCount ?? event.participantCount;
+
+  const stored = live?.status ?? event.status;
+  const shown = useRef(event.status);
+  useEffect(() => {
+    if (stored === shown.current) return;
+    shown.current = stored;
+    void refreshLiveEvents();
+  }, [stored]);
 
   async function act(action: 'join' | 'leave') {
     setBusy(true);
@@ -72,7 +99,7 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
       ) : null}
       <View style={styles.headerText}>
         <Text style={styles.kind}>
-          {t(`liveEvents.type.${event.type}`)} · {t(`liveEvents.status.${event.status}`)}
+          {t(`liveEvents.type.${event.type}`)} · {t(`liveEvents.status.${status}`)}
         </Text>
         <Text style={styles.name} accessibilityRole="header">
           {event.title}
@@ -108,7 +135,7 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
         <Fact
           label={t('liveEvents.page.places')}
           value={t('liveEvents.page.placesValue', {
-            count: event.participantCount,
+            count: participantCount,
             capacity: event.capacity,
           })}
         />
@@ -118,17 +145,37 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
         />
       </View>
 
+      {deadline ? (
+        <View style={styles.countdown} accessibilityLiveRegion="none">
+          <Text style={styles.cellName}>
+            {status === 'drawing'
+              ? t('liveEvents.live.drawingLeft')
+              : t('liveEvents.live.submitLeft')}
+          </Text>
+          <Text style={styles.timer} accessibilityRole="timer">
+            {formatCountdown(remainingMs(deadline, 0, serverNow))}
+          </Text>
+          {channel.mode === 'polling' ? (
+            <Text style={styles.note}>{t('liveEvents.live.reconnecting')}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
       <View style={styles.section}>
         {event.status === 'cancelled' ? (
           <Text style={styles.note}>{t('liveEvents.page.cancelledNote')}</Text>
         ) : viewer.joined ? (
           <>
             <Text style={styles.body} accessibilityLiveRegion="polite">
-              {t('liveEvents.page.joined')}
+              {LIVE_EVENT_JOINABLE.includes(event.status)
+                ? t('liveEvents.page.joined')
+                : t('liveEvents.page.joinedRunning')}
             </Text>
-            <Button variant="outline" disabled={busy} onPress={() => void act('leave')}>
-              {t('liveEvents.page.leave')}
-            </Button>
+            {LIVE_EVENT_JOINABLE.includes(event.status) ? (
+              <Button variant="outline" disabled={busy} onPress={() => void act('leave')}>
+                {t('liveEvents.page.leave')}
+              </Button>
+            ) : null}
           </>
         ) : viewer.canJoin ? (
           <Button disabled={busy} onPress={() => void act('join')}>
@@ -236,4 +283,12 @@ const useStyles = makeStyles((c) => ({
   body: { ...type('body'), color: c.text },
   note: { ...type('body'), color: c.muted },
   links: { alignItems: 'flex-start', gap: spacing[1] },
+  countdown: {
+    gap: spacing[1],
+    paddingVertical: spacing[2],
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: c.cetvel,
+  },
+  timer: { ...type('display'), color: c.text, fontVariant: ['tabular-nums'] },
 }));

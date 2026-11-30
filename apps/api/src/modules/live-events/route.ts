@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   errorBodySchema,
+  extendLiveDrawingSchema,
   joinLiveEventByCodeSchema,
   liveEventDetailSchema,
   liveEventJoinedSchema,
@@ -8,20 +9,25 @@ import {
   liveEventMediaUploadRequestSchema,
   liveEventsPageSchema,
   liveEventsQuerySchema,
+  liveEventStateSchema,
   managedLiveEventSchema,
   mediaUploadTicketSchema,
   updateLiveEventSchema,
 } from '@tuval/shared';
 import type { Context } from 'hono';
+import { streamSSE } from 'hono/streaming';
 
 import type { Db } from '../../db/client';
+import type { JobQueue } from '../../lib/jobs';
 import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import type { Revalidator } from '../../lib/revalidate';
 import { createRouter, type AppEnv } from '../../lib/router';
 import { requireSession, type GetSession } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
+import type { LiveChannel } from './channel';
 import { completeLiveEventUpload, createLiveEventUploadUrl } from './media';
+import { closeSubmissions, endDrawing, extendDrawing, startDrawing } from './run';
 import {
   cancelLiveEvent,
   deleteLiveEvent,
@@ -35,6 +41,7 @@ import {
   publishLiveEvent,
   updateLiveEvent,
 } from './service';
+import { getLiveEventState, liveStateFor, liveViewer, type LoadedLiveState } from './state';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -47,6 +54,11 @@ const body = <Schema extends z.ZodType>(schema: Schema) => ({
 });
 const managed = {
   200: json(managedLiveEventSchema, 'Live event'),
+  404: notFound,
+  ...errorResponses,
+};
+const running = {
+  200: json(liveEventStateSchema, 'The event as it now is'),
   404: notFound,
   ...errorResponses,
 };
@@ -180,21 +192,96 @@ const completeUploadRoute = createRoute({
   responses: managed,
 });
 
+const streamRoute = createRoute({
+  method: 'get',
+  path: '/{id}/stream',
+  tags: [TAG],
+  summary: 'The live channel (SSE): the whole state now and on every change',
+  description:
+    'Each message is a `LiveEventState` with the server clock and its `revision` as the id. ' +
+    'A comment line keeps the connection open every 15 s; `retry` asks for reconnecting ' +
+    'after 1 s. When this cannot open, poll `/state` every 2 s.',
+  request: { params: idParam },
+  responses: {
+    200: {
+      description: 'Server-sent events',
+      content: { 'text/event-stream': { schema: liveEventStateSchema } },
+    },
+    404: notFound,
+  },
+});
+
+const stateRoute = createRoute({
+  method: 'get',
+  path: '/{id}/state',
+  tags: [TAG],
+  summary: 'The live channel’s message, for polling when the stream cannot open',
+  request: { params: idParam },
+  responses: { 200: json(liveEventStateSchema, 'The event as it now is'), 404: notFound },
+});
+
+const startDrawingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/start-drawing',
+  tags: [TAG],
+  summary: 'Start the drawing from the lobby: the countdown starts for everyone',
+  request: { params: idParam },
+  responses: running,
+});
+
+const extendDrawingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/extend-drawing',
+  tags: [TAG],
+  summary: 'Add minutes to a running drawing; the grace for photos moves along',
+  request: { params: idParam, ...body(extendLiveDrawingSchema) },
+  responses: running,
+});
+
+const endDrawingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/end-drawing',
+  tags: [TAG],
+  summary: 'End the drawing now; the grace for photos starts',
+  request: { params: idParam },
+  responses: running,
+});
+
+const closeSubmissionsRoute = createRoute({
+  method: 'post',
+  path: '/{id}/close-submissions',
+  tags: [TAG],
+  summary: 'Take no more photos, before the grace is over',
+  request: { params: idParam },
+  responses: running,
+});
+
+/** A comment line keeps proxies from closing a quiet stream. */
+export const LIVE_STREAM_HEARTBEAT_MS = 15_000;
+
 export interface LiveEventRouteDeps {
   db: Db;
   getSession: GetSession;
   storage: Storage;
   revalidator: Revalidator;
+  jobs: JobQueue;
+  channel: LiveChannel;
 }
 
 const byUser = (c: Context<AppEnv>) => c.get('actor').userId;
 
-/** /api/v1/live-events (ROADMAP 11.1). Reading is open; the management view and writes need a session. */
+/**
+ * /api/v1/live-events (ROADMAP 11.1, 11.2). Reading, the live channel and its polling
+ * fallback are open (each checks who may see the event); the management view and writes
+ * need a session.
+ */
 export function createLiveEventRoutes({
   db,
   getSession,
   storage,
   revalidator,
+  jobs,
+  channel,
 }: LiveEventRouteDeps) {
   const router = createRouter();
   const required = requireSession(getSession);
@@ -213,9 +300,67 @@ export function createLiveEventRoutes({
   const viewer = (c: Context<AppEnv>) => getSession(c.req.raw.headers);
   const id = (c: { req: { valid: (target: 'param') => { id: string } } }) =>
     c.req.valid('param').id;
+  const run = { db, jobs, revalidator };
 
   return router
     .openapi(listRoute, async (c) => c.json(await listLiveEvents(db, c.req.valid('query')), 200))
+    .openapi(streamRoute, async (c) => {
+      const eventId = id(c);
+      const who = await liveViewer(db, await viewer(c), eventId);
+      const response = streamSSE(c, async (stream) => {
+        await stream.write('retry: 1000\n\n');
+        await new Promise<void>((resolve) => {
+          // Only the newest state matters: a slow reader skips the ones it missed.
+          let pending: LoadedLiveState | null = null;
+          let writing = false;
+          let unsubscribe = () => {};
+          const finish = () => {
+            clearInterval(heartbeat);
+            unsubscribe();
+            resolve();
+          };
+          const pump = async () => {
+            writing = true;
+            while (pending && !stream.aborted && !stream.closed) {
+              const state = liveStateFor(pending, who, new Date());
+              pending = null;
+              await stream.writeSSE({ id: String(state.revision), data: JSON.stringify(state) });
+            }
+            writing = false;
+          };
+          const heartbeat = setInterval(() => {
+            if (!writing) void stream.write(': ping\n\n');
+          }, LIVE_STREAM_HEARTBEAT_MS);
+          stream.onAbort(finish);
+          unsubscribe = channel.subscribe(eventId, {
+            send(state) {
+              pending = state;
+              if (!writing) void pump();
+            },
+            end: finish,
+          });
+        });
+      });
+      // Proxies (Next.js's rewrite, nginx) must pass each message on as it comes.
+      c.header('Cache-Control', 'no-cache, no-transform');
+      c.header('X-Accel-Buffering', 'no');
+      return response;
+    })
+    .openapi(stateRoute, async (c) =>
+      c.json(await getLiveEventState(db, await viewer(c), id(c)), 200),
+    )
+    .openapi(startDrawingRoute, async (c) =>
+      c.json(await startDrawing(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(extendDrawingRoute, async (c) =>
+      c.json(await extendDrawing(run, c.get('actor'), id(c), c.req.valid('json')), 200),
+    )
+    .openapi(endDrawingRoute, async (c) =>
+      c.json(await endDrawing(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(closeSubmissionsRoute, async (c) =>
+      c.json(await closeSubmissions(run, c.get('actor'), id(c)), 200),
+    )
     .openapi(manageRoute, async (c) =>
       c.json(await getManagedLiveEvent(db, c.get('actor'), id(c)), 200),
     )

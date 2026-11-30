@@ -12,14 +12,18 @@ export const LIVE_EVENT_TYPES = ['live_drawing'] as const;
 export type LiveEventType = (typeof LIVE_EVENT_TYPES)[number];
 
 /**
- * Where an event stands (EVENTS.md §3). 11.1 moves draft → published → lobby, and to
- * cancelled; the running states come with the live channel (11.2–11.5).
+ * Where an event stands (EVENTS.md §3): draft → published → lobby → drawing → submitting
+ * (the drawing time is over, photos still come in) → closed (waiting for the vote) →
+ * voting → results → finished; cancelled from any of them once out. The server moves
+ * drawing and submitting on by their times (`liveEventStatusAt`).
  */
 export const LIVE_EVENT_STATUSES = [
   'draft',
   'published',
   'lobby',
   'drawing',
+  'submitting',
+  'closed',
   'voting',
   'results',
   'finished',
@@ -38,6 +42,16 @@ export const LIVE_EVENT_ACTIVE: readonly LiveEventStatus[] = [
   'published',
   'lobby',
   'drawing',
+  'submitting',
+  'closed',
+  'voting',
+  'results',
+];
+/** On the stage now: joining is over and it is not yet finished. */
+export const LIVE_EVENT_RUNNING: readonly LiveEventStatus[] = [
+  'drawing',
+  'submitting',
+  'closed',
   'voting',
   'results',
 ];
@@ -238,6 +252,127 @@ export type LiveEventMediaUploadRequest = z.infer<typeof liveEventMediaUploadReq
 
 export const liveEventMediaCompleteSchema = z.object({ key: z.string().min(1).max(200) });
 export type LiveEventMediaCompleteInput = z.infer<typeof liveEventMediaCompleteSchema>;
+
+// ── The live channel (ROADMAP 11.2, EVENTS.md §6) ──────────────────────────────────────
+
+/** How much the organiser may add to the drawing time at once. */
+export const LIVE_EVENT_EXTEND_MAX_MINUTES = 60;
+
+/** POST /live-events/:id/extend-drawing */
+export const extendLiveDrawingSchema = z.object({
+  minutes: z.number().int().min(1).max(LIVE_EVENT_EXTEND_MAX_MINUTES),
+});
+export type ExtendLiveDrawingInput = z.infer<typeof extendLiveDrawingSchema>;
+
+/**
+ * Every message on GET /live-events/:id/stream (and GET /live-events/:id/state): the whole
+ * state, so a missed message never matters. `revision` grows with every change.
+ */
+export const liveEventStateSchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  revision: z.number().int(),
+  status: z.enum(LIVE_EVENT_STATUSES),
+  /** The server's clock when this was sent; countdowns run on it (`clockOffsetMs`). */
+  serverNow: isoDate,
+  scheduledAt: isoDate.nullable(),
+  drawingStartedAt: isoDate.nullable(),
+  drawingEndsAt: isoDate.nullable(),
+  /** The last moment a photo is taken in. */
+  submitClosesAt: isoDate.nullable(),
+  paused: z.boolean(),
+  capacity: z.number().int(),
+  participantCount: z.number().int(),
+  viewer: z.object({ joined: z.boolean(), manages: z.boolean() }),
+  /** Only for those who run it: the code on the stage and who is in. */
+  manage: z
+    .object({
+      joinCode: z.string().nullable(),
+      participants: z.array(liveEventParticipantSchema),
+    })
+    .nullable(),
+});
+export type LiveEventState = z.infer<typeof liveEventStateSchema>;
+
+/** The times that move an event on by themselves. */
+export interface LiveEventClock {
+  status: LiveEventStatus;
+  drawingEndsAt: Date | null;
+  submitClosesAt: Date | null;
+}
+
+/**
+ * The status an event is in at `now`, from the stored one and its times: a drawing whose
+ * time is up is submitting (or closed, with no grace), a submitting one past its close is
+ * closed. The server stores these on time (a job at each moment and a sweep every minute);
+ * reading through this keeps a late job from ever showing.
+ */
+export function liveEventStatusAt(event: LiveEventClock, now: Date): LiveEventStatus {
+  const at = now.getTime();
+  const closed = !event.submitClosesAt || event.submitClosesAt.getTime() <= at;
+  if (event.status === 'drawing') {
+    if (!event.drawingEndsAt || event.drawingEndsAt.getTime() > at) return 'drawing';
+    return closed ? 'closed' : 'submitting';
+  }
+  if (event.status === 'submitting') return closed ? 'closed' : 'submitting';
+  return event.status;
+}
+
+/** When the event next moves on by itself; null when only a person moves it. */
+export function nextLiveEventDeadline(event: LiveEventClock): Date | null {
+  if (event.status === 'drawing') return event.drawingEndsAt;
+  if (event.status === 'submitting') return event.submitClosesAt;
+  return null;
+}
+
+/**
+ * How far the server's clock is ahead of this device's, in ms, from a message's
+ * `serverNow`. Pass when the request went out (polling) to take off half the round trip;
+ * a pushed message arrives once, so its offset errs by at most the one-way delay.
+ */
+export function clockOffsetMs(serverNow: string, receivedAt: number, sentAt = receivedAt): number {
+  return Date.parse(serverNow) - (sentAt + receivedAt) / 2;
+}
+
+/** Milliseconds left until `deadline` on the server's clock, never below zero. */
+export function remainingMs(deadline: string | null, offsetMs: number, localNow: number): number {
+  if (!deadline) return 0;
+  return Math.max(0, Date.parse(deadline) - (localNow + offsetMs));
+}
+
+/**
+ * A channel message's status at the server's `now` (ms): a countdown that reaches zero
+ * shows the next phase at once, before the server's own message comes.
+ */
+export function liveStateStatusAt(state: LiveEventState, serverNow: number): LiveEventStatus {
+  const date = (iso: string | null) => (iso ? new Date(iso) : null);
+  return liveEventStatusAt(
+    {
+      status: state.status,
+      drawingEndsAt: date(state.drawingEndsAt),
+      submitClosesAt: date(state.submitClosesAt),
+    },
+    new Date(serverNow),
+  );
+}
+
+/** The moment a countdown runs to in this status, or null. */
+export function liveStateDeadline(state: LiveEventState, status: LiveEventStatus): string | null {
+  if (status === 'drawing') return state.drawingEndsAt;
+  if (status === 'submitting') return state.submitClosesAt;
+  return null;
+}
+
+/** A countdown as people read it: "4:05", "44:59", "1:02:03"; seconds rounded up. */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${minutes}:${seconds}`;
+}
 
 /** The stage's QR code: the event's page with the code, for phones to open. */
 export function liveEventJoinPath(slug: string): string {

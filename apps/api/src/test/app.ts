@@ -3,6 +3,7 @@ import type { Db } from '../db/client';
 import { createLogger } from '../lib/logger';
 import { createMemoryRevalidator } from '../lib/revalidate';
 import type { Actor } from '../lib/session';
+import { createLiveChannel } from '../modules/live-events/channel';
 import { createMemoryJobQueue } from './jobs';
 import { createMemoryStorage } from './storage';
 
@@ -25,6 +26,11 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     jobs: createMemoryJobQueue(),
     revalidator: createMemoryRevalidator(),
     clubs: { requiresApproval: false },
+    // Without a source: in a test's transaction no notice ever arrives; tests refresh.
+    liveChannel: createLiveChannel({
+      db: overrides.db ?? (undefined as unknown as Db),
+      logger: testLogger,
+    }),
     ...overrides,
   });
 }

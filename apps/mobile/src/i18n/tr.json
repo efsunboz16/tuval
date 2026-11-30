@@ -1414,6 +1414,8 @@
       "published": "Yayında",
       "lobby": "Lobi açık",
       "drawing": "Çizim sürüyor",
+      "submitting": "Gönderim sürüyor",
+      "closed": "Gönderim kapandı",
       "voting": "Oylama",
       "results": "Sonuçlar",
       "finished": "Bitti",
@@ -1439,6 +1441,7 @@
       "join": "Katıl",
       "leave": "Ayrıl",
       "joined": "Katıldın. Etkinlik başlayınca buradan devam edeceksin.",
+      "joinedRunning": "Katıldın. Etkinlik sürüyor; süre yukarıda.",
       "blocked": {
         "sign_in": "Katılmak için giriş yap.",
         "not_eligible": "Bu etkinliğe yalnızca kulüp üyeleri katılabilir.",
@@ -1468,6 +1471,11 @@
         "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
         "generic": "Olmadı. Tekrar dene."
       }
+    },
+    "live": {
+      "drawingLeft": "Çizim için kalan süre",
+      "submitLeft": "Fotoğraf göndermek için kalan süre",
+      "reconnecting": "Bağlantı yeniden kuruluyor; durum birkaç saniyede bir yenileniyor."
     }
   }
 }
