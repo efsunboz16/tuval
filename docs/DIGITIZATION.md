@@ -92,6 +92,43 @@ S0 Ingest ─► S1 Sınır tespiti ─► S2 Perspektif düzeltme ─► S3 Ayd
   - Uygulama notu (1.2.0, kullanıcının ahşap masa çekimleri): uzun ahşap damarı ve karo derzleri en uzun çizgi gruplarını dolduruyordu; eserin kendi kenarı aday bile olamıyor, sonuç başlık bandı ya da hiçbir şey (bütün kare, "köşelerden emin olunamadı") oluyordu. Üç değişiklik: (1) çizgiler grubuna uzunluk × kenarın iki yanı arasındaki Lab farkıyla girer (taban %15; damar ince ve iki yanı aynı renk), grup başına 12 çizgi; (2) dörtgen puanı kenar kanıtıyla çarpılır: her kenarın iki yanı arasındaki fark (`fullContrast` 15'e kadar) ve köşeyi geçen uzantıdaki kenar desteğinin cezası (damar köşeyi geçip sürer, eserin kenarı biter); bu yalnızca sıralar, "eser var mı" eşiği (`minScore`) eski ölçekte kalır; (3) telefonun canlı köşeleri (`suggestedCorners`) bir öneridir, emir değil: öneriyle aynı alanı kaplayan adaylar (IoU ≥ 0,85; köşe uzaklığı değil: önizlemenin köşeleri birkaç yüzde kaymıştır ve onlara en yakın aday çoğu zaman kaba olanıdır) puanlarında 1,2 kat alır, kendi aralarındaki sıra değişmez; yalnızca dış çizgisi kenarlarca kazananınki kadar (en az %95'i) izlenen adaylar: masa deseninde birkaç yüzde kaymış bir önizleme dörtgeni, keskin bir kazananı daha belirsiz bir kenara çekiyordu. Telefon dedektörünün kendi güveni bunu ayırmıyor (iyi dörtgenlerde 1,00, kötülerde 0,98), sunucunun kazananı "zaten eminse öneriyi yok say" kuralı da yan yana iki eserde kameranın hangisini çerçevelediğini siliyordu. Öneri yalnızca hiçbir aday bulunamazsa kendisi kullanılır, tam çözünürlükte %1,5 içinde kenarlara oturtularak: adaylarla yarıştırılınca fırça izlerine kapılıp sonucu kötüleştirmişti. Bozuk bir öneri (fotoğraf dışı) hata değil, yok sayılır. A yarısında yalnızca S1: ortalama %5,11 → %4,96, medyan %0,46 → %0,25; öneriyle %4,77. Raporlar (B yarıları, `v1_auto` → `v1_suggested`): `real-v1` %5,73 → %5,46, `synthetic-v1/b` %2,31 → %2,26, `synthetic-v2/b` %3,43 → %3,52 (masa zeminli dört örnek, en çok biri: cihaz %7,6 kaymış, sunucu tek başına %0,02 buluyordu), `phone-v1` %0,72 = %0,72. 1.1.0'a göre tek başına: `real-v1` %5,83 → %5,73, `synthetic-v1/b` %2,24 → %2,31, `synthetic-v2/b` %4,09 → %3,43. Kullanıcının dört çekiminde (`phone-v1`, köşeler elle): %28,5 / %1,56 / %0,01 / %14,4 → %0,77 / %0,50 / %1,02 / %0,58 (üçüncüde elle konan üst köşeler kareden taşıyor).
   - Bilinen belirsizlik: paspartu ile kâğıt kenarı fotoğrafta aynı görünür (ikisi de düz bir şerit). Varsayılan, yalnızca resmin alınmasıdır (kullanıcı kararı, 9.4); kâğıdı eserden sayan durumda anahtar açılır. Ölçüm: `synthetic-v1`'de kâğıt kenarları doğru cevaba dahil olduğundan varsayılan köşe hatası %0,32'den %2,11'e çıkar, anahtar açıkken (`v1_auto_margin`) yine %0,32'dir.
 - ML (v3): hafif bir segmentasyon modeli (ör. MobileNet tabanlı U-Net/DeepLab, belge hizalama modelleri veya merkez noktası ipucuyla MobileSAM) → maske → en iyi uyan dörtgen.
+  - Uygulama notu (1.5.0, ROADMAP 9.7, `pipeline/segment.py`, eğitim `apps/digitizer/train/`):
+    - **Model.** torchvision LR-ASPP MobileNetV3-Large; omurga ImageNet ağırlıklarıyla başlar, tek çıktısı "eser". Fotoğraf 512 px'te okunur. ONNX'e çevrilir (`models/work-seg-2.onnx`, 12,9 MB, git'te) ve sunucuda `onnxruntime` ile CPU'da çalışır: 16 MP fotoğrafta ~31 ms (4 iş parçacığı). ONNX ile PyTorch çıktısı dışa aktarmada karşılaştırılır (fark ≤ 1e-3). Kayda model adı ve sha256'sı yazılır. Model dosyası yoksa S1 klasiktir ve kayıt bunu söyler. Cihazda çıkarım yok (kullanıcı kararı, 2026-11-30): canlı köşe JS worklet'te kalır.
+    - **Veri.** Eğitim yalnızca sentetik. Ölçüm simülatörü (`eval/synth.py`) eğitim sırasında değil önceden, 640 px'e küçültülerek 15.016 sahne çizer (`train.make_data`).
+      - Kaynak eserler: AIC'den indirilen 500 CC0 eser (`train.fetch_works`; seed eserleri hariç) ve A yarısındaki seed eserleri. B yarısının eserleri hiç görülmez.
+      - Koşullar: v1, v2 ve kart koşulları karışık. Çerçeve modelin kendi sorunu çıktı, o yüzden 5.000 sahnenin %75'i çerçeveli: yaldız, süslemeli, ahşap, siyah, gümüş, boyalı; bazısında iç pervaz. Çerçeve ve paspartu eserden sayılmaz.
+      - Eğitimde telefon bozulmaları da uygulanır: pozlama eğrisi, beyaz dengesi, doygunluk, keskinleştirme ya da bulanıklık, gürültü, JPEG.
+      - Kayıp: kenar bandında 5 kat ağırlıklı BCE ile Dice.
+    - **Eğitim.** RTX 5050'de (`torch 2.15 + cu132`) önce 10.000 çerçevesiz sahnede 30 tur (`seg-1`), sonra 15.016 sahnede 15 tur ince ayar (`seg-2`); toplam ~70 dk.
+      - `seg-1` müze fotoğraflarında çerçeveyi eser sanıyordu: `real-v1` A yarısında model tek başına %7,53, klasik %4,82.
+      - `seg-2`'de bu %4,30'a, maskeden dörtgene geçişte eşik 0,85 ve hafif açmayla (%2) %2,99'a indi. İnce bantlar maskeye köprüyle bağlanıp köşeleri dışarı çekiyordu.
+      - Canlı izleme: `train.monitor` (127.0.0.1:8765).
+    - **Maskeden dörtgen.** En büyük bölgenin dışbükey zarfı alınır; zarfın en büyük alanlı dört noktası dörtgendir. Maskeyle IoU'su modelin güvenidir.
+    - **S1'e giriş** (A yarısında seçildi, `train.tune_s1`):
+      - Model eminse (güven ≥ 0,95), yalnızca onun dörtgeniyle %90+ örtüşen klasik adaylar yarışır. Bu yalnızca sıralamayı ve aday kümesini değiştirir; kenarı yine klasik bulur ve tam boyutta oturtur.
+      - Örtüşen aday yoksa modelin dörtgeni %1 içinde kenarlara oturtulur.
+      - Model emin değilse uyuştuğu adaylar 1,5 kat puan alır.
+      - Hiçbir aday yoksa ve güven ≥ 0,8 ise bütün kare yerine modelin dörtgeni kullanılır.
+      - Kâğıt kenarı adımı (1.1.0, kullanıcı kararı 9.4: varsayılan yalnızca resim) korunur. Ama model eminken içeri adım ancak bulunan iç bölge sayfaya paralel bir dikdörtgense atılır (kare görünümde köşe sapması ≤ kenarın %5'i).
+        - Neden: `synthetic-burst/b`'de bir örnekte (`aic-49629-1`) içeri adım eserin çarpık bir onda birini bırakıyordu (%0,16 → %28,25).
+        - Önce denenen "iç bölge modelin yarısından büyük olsun" kuralı, geniş kenarlı baskıların gerçek kesimlerini de engelleyip 9.4 kararını sessizce değiştiriyordu; bırakıldı.
+        - Sınır geometriden seçildi. Çarpıklık dağılımına ise iki yarıda birlikte bakıldı: düzgün kesimler 0,00–0,03, çarpıklar 0,05–0,50.
+      - Model tek başına (`v3_model`) sentetikte çok daha iyi görünür ama bunun çoğu kâğıt kenarı tanımındandır: ölçüm etiketleri kenarı eserden sayar, 9.4 kararı keser. `phone-v1`'de de kötüdür (%0,72 → %1,15). Bu yüzden model bir aday olarak giriyor, tek başına karar vermiyor.
+    - **Ölçüm** (`v1_classic` = modelsiz → `v1_auto` = 1.5.0; köşe hatası %):
+
+      | Set | `v1_classic` | `v1_auto` |
+      |---|---|---|
+      | `real-v1` | 5,73 | 4,13 |
+      | `real-v1`, yalnızca B yarısı | 6,46 | 4,47 |
+      | `phone-v1` | 0,72 | 0,72 |
+      | `synthetic-v1/b` | 2,31 | 1,03 |
+      | `synthetic-v2/b` | 3,43 | 1,19 |
+      | `synthetic-card/b` | 3,91 | 0,74 |
+      | `synthetic-burst/b` | 2,75 | 0,92 |
+
+      - SSIM, LPIPS ve ΔE her sentetik sette iyileşir; örneğin `v2/b`'de ΔE 11,02 → 8,58, p95 24,89 → 16,56.
+      - Örnek bazında 0,3 puandan fazla kötüleşen tek örnek `synthetic-burst/b`'de: %0,48 → %1,54.
+      - Kalan hata: koyu ya da kırmızı süslü çerçevenin tamamını eser sanması (`commons-001`, `-003`). Daha çok gerçek çerçeveli fotoğraf ya da gerçek fotoğrafla ince ayar gerekir.
 - **Kullanıcı her zaman köşeleri düzeltebilir** (düzenle ekranı, Skia ile büyüteçli tutamaçlar).
 
 **S2 — Perspektif düzeltme**
@@ -218,13 +255,13 @@ Barındırma: geliştirmede lokal (`uvicorn`, port 8000); yayında ücretsiz CPU
 | **v0 — temel** | Faz 8 | Düz çekim veya galeriden seçim + elle 4 köşe + perspektif düzeltme (cihazda) + döndür. Karşılaştırma için sistem belge tarayıcısı (`expo-camera` `scanDocumentAsync`, güncel SDK'da; ya da `react-native-document-scanner-plugin`) deneysel seçenek olarak. **Not:** belge tarayıcıları metin belgeleri için temizlik/filtre uygulayabilir; renkli eserlerde renk sadakati ölçülmeden varsayılan yapılmaz | Akış uçtan uca çalışıyor |
 | **v1 — sunucu klasik** | Faz 9.1–9.4 | Rehberli kamera, S1–S4, S6–S8 Python'da, önce/sonra ekranı | Ölçüm setinde köşe hatası < %1, ΔE ort. referans çekime göre belirgin iyileşme |
 | **v2 — canlı + çoklu kare** | Faz 9.5–9.6 | VisionCamera + fast-opencv ile gerçek zamanlı köşe; otomatik çekim; çoklu kare parlama giderme; kalibrasyon kartı | Parlama alanında belirgin azalma, otomatik kabul oranı artışı |
-| **v3 — ML** | Faz 9.7 | Segmentasyon modeli, öğrenilmiş beyaz dengesi, gerekirse yansıma giderme; cihazda ONNX/TFLite | Klasik yöntemin başarısız olduğu vakalarda iyileşme |
+| **v3 — ML** | Faz 9.7 | Segmentasyon modeli (9.7'de yapıldı: sunucuda S1 adayı); öğrenilmiş beyaz dengesi, gerekirse yansıma giderme, cihazda ONNX/TFLite sonraya | Klasik yöntemin başarısız olduğu vakalarda iyileşme |
 
 ---
 
 ## §8 Kütüphaneler
 
 **Mobil:** `react-native-vision-camera` 5 (Nitro; frame processor için `react-native-vision-camera-worklets`, `react-native-worklets` üstünde), `@shopify/react-native-skia` (köşe tutamaçları, canlı köşe çizgisi, önizleme, önce/sonra), `expo-sensors`, `expo-image-manipulator` (v0 kırp/döndür), `react-native-fast-tflite` veya ONNX Runtime Mobile (v3). Canlı köşe tespiti `react-native-fast-opencv` yerine saf JS worklet (9.6a, kullanıcı kararı); ölçümde yetersiz kalırsa yeniden değerlendirilir.
-**Python:** `opencv-python-headless` (kalibrasyon kartı için `aruco` ve `mcc` modülleri de; `colour-checker-detection` gerekmedi, 9.6c), `numpy`, `scikit-image`, `colour-science`, `fastapi`, `uvicorn`, `onnxruntime`, `pytest`; ölçüm için `lpips` (PyTorch).
+**Python:** `opencv-python-headless` (kalibrasyon kartı için `aruco` ve `mcc` modülleri de; `colour-checker-detection` gerekmedi, 9.6c), `numpy`, `scikit-image`, `colour-science`, `fastapi`, `uvicorn`, `onnxruntime` (1.32, S1 modeli, 9.7), `pytest`; ölçüm için `lpips`, eğitim için `torch` + `torchvision` (CUDA 13.2 derlemesi; RTX 50 serisi CUDA 12.8+ ister), `onnx`, `onnxscript` (`uv sync --extra lpips --extra train`; servis imajına girmez).
 
 Hepsinin güncel sürümü ve Expo SDK uyumluluğu kurulumdan önce kontrol edilir.

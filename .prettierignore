@@ -22,3 +22,5 @@ apps/mobile/expo-env.d.ts
 # Local only (ignored by the apps' own .gitignore, which Prettier does not read)
 apps/digitizer/eval/data/
 apps/mobile/google-services.json
+apps/digitizer/train/data/
+apps/digitizer/train/runs/

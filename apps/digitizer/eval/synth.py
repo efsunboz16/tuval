@@ -105,6 +105,10 @@ class Conditions:
     mat: tuple[float, tuple[int, int, int]] | None = None  # width share, sRGB colour
     spotlight: tuple[float, float, float, float] | None = None  # x, y, radius, gain
     special_cast: str | None = None  # fluorescent | mixed
+    # Training scenes only (train/make_data.py, ROADMAP 9.7): a picture frame round the
+    # work (and its mat), width share of the work's long side and style. The evaluation
+    # sets never draw one, so they render as before.
+    frame: tuple[float, str] | None = None
 
     def to_json(self) -> dict[str, Any]:
         extra: dict[str, Any] = {}
@@ -118,6 +122,8 @@ class Conditions:
             extra["spotlight"] = [round(v, 3) for v in self.spotlight]
         if self.special_cast is not None:
             extra["specialCast"] = self.special_cast
+        if self.frame is not None:
+            extra["frame"] = {"share": round(self.frame[0], 3), "style": self.frame[1]}
         return extra | {
             "background": self.background,
             "pitch": round(self.pitch, 2),
@@ -393,7 +399,8 @@ def render(
     )[..., None]
     back = background(rng, cond.background, size)
     # v2: its own random stream, so v1 renders exactly as before.
-    extra = np.random.default_rng(rng.integers(2**63)) if cond.wall_rgb or cond.pattern else None
+    needs_extra = cond.wall_rgb or cond.pattern or cond.frame
+    extra = np.random.default_rng(rng.integers(2**63)) if needs_extra else None
     if cond.wall_rgb is not None:
         back = (
             back
@@ -402,6 +409,9 @@ def render(
         )
     if cond.pattern is not None and extra is not None:
         back = pattern_background(extra, cond.pattern, size)
+    if cond.frame is not None and extra is not None:
+        mat_pad = cond.mat[0] * max(ref_w, ref_h) if cond.mat is not None else 0.0
+        back = draw_frame(extra, cond.frame, (ref_w, ref_h), mat_pad, homography, size, back)
     if cond.mat is not None:
         share, colour = cond.mat
         pad = share * max(ref_w, ref_h)
@@ -442,6 +452,73 @@ def render(
         photo = cv2.GaussianBlur(photo, (0, 0), cond.blur_sigma)
     noisy = photo.astype(np.float32) + rng.normal(0, cond.noise_sigma, photo.shape)
     return np.clip(np.round(noisy), 0, 255).astype(np.uint8), quad, cond
+
+
+# --- picture frames (training scenes only, ROADMAP 9.7) ---------------------------------
+
+FRAME_STYLES = ("gold", "gold-ornate", "wood", "black", "silver", "white")
+FRAME_BASE = {  # sRGB
+    "gold": (196, 156, 78), "gold-ornate": (186, 146, 70), "wood": (92, 60, 38),
+    "black": (30, 28, 27), "silver": (172, 170, 164), "white": (226, 222, 214),
+}  # fmt: skip
+
+
+def draw_frame_conditions(rng: np.random.Generator) -> tuple[float, str]:
+    return float(rng.uniform(0.04, 0.16)), str(rng.choice(FRAME_STYLES))
+
+
+def draw_frame(
+    rng: np.random.Generator,
+    frame: tuple[float, str],
+    ref_size: tuple[int, int],
+    inner_pad: float,
+    homography: np.ndarray,
+    size: tuple[int, int],
+    back: np.ndarray,
+) -> np.ndarray:
+    """A picture frame on the wall round the work (and its mat), in linear RGB: a moulding
+    with a profile across it (ridges, a bevel), grain or ornament along it, and a shadow
+    on its inner edge. Drawn on the work's plane at a coarse scale, then warped."""
+    share, style = frame
+    ref_w, ref_h = ref_size
+    width = share * max(ref_w, ref_h)
+    pad = inner_pad + width
+    scale = min(1.0, 900 / (max(ref_w, ref_h) + 2 * pad))  # the frame needs no fine detail
+    fw, fh = round((ref_w + 2 * pad) * scale), round((ref_h + 2 * pad) * scale)
+    ys, xs = np.mgrid[0:fh, 0:fw].astype(np.float32)
+    to_edge = np.minimum.reduce([xs, ys, fw - 1 - xs, fh - 1 - ys])
+    band = width * scale
+    t = np.clip(to_edge / max(band, 1.0), 0, 1)  # 0 at the outer edge, 1 at the inner
+    along = np.where(np.minimum(xs, fw - 1 - xs) < np.minimum(ys, fh - 1 - ys), ys, xs)
+
+    ridges = int(rng.integers(1, 4))
+    profile = 0.82 + 0.25 * np.sin(np.pi * ridges * t + rng.uniform(0, np.pi)) ** 2
+    profile *= 1 - 0.35 * np.clip((t - 0.85) / 0.15, 0, 1)  # bevel into the shadow
+    base = srgb_to_linear(np.array([[FRAME_BASE[style]]], np.uint8))[0, 0]
+    tone = profile
+    if style == "wood":
+        grain = np.sin(along * rng.uniform(0.05, 0.2) + 3 * np.sin(along * 0.01))
+        tone = tone * (1 + 0.12 * grain)
+    if style == "gold-ornate":
+        low = rng.normal(0, 1, (max(2, fh // 12), max(2, fw // 12))).astype(np.float32)
+        ornament = cv2.resize(low, (fw, fh), interpolation=cv2.INTER_CUBIC)
+        tone = tone * (1 + 0.35 * np.tanh(ornament)) * (0.75 + 0.5 * (ornament > 0.6))
+    if style.startswith("gold"):
+        tone = tone * (1 + 0.15 * np.sin(along * 0.02 + rng.uniform(0, 6)))  # sheen
+    image = base * tone[..., None] * (1 + rng.normal(0, 0.03, (fh, fw, 1)).astype(np.float32))
+    inside = to_edge >= band
+    alpha = (~inside).astype(np.float32)
+    shift = np.array([[scale, 0, pad * scale], [0, scale, pad * scale], [0, 0, 1]], np.float64)
+    to_photo = homography @ np.linalg.inv(shift)
+    drawn = cv2.warpPerspective(image.astype(np.float32), to_photo, size, flags=cv2.INTER_LINEAR)
+    mask = cv2.warpPerspective(alpha, to_photo, size, flags=cv2.INTER_LINEAR)[..., None]
+    # The frame's shadow on what is inside it (mat or work edge), a little way in.
+    shadow = cv2.warpPerspective(
+        cv2.GaussianBlur(alpha, (0, 0), max(1.0, band * 0.08)), to_photo, size,
+        flags=cv2.INTER_LINEAR,
+    )[..., None]  # fmt: skip
+    back = back * (1 - 0.45 * np.clip(shadow - mask, 0, 1))
+    return drawn * mask + back * (1 - mask)
 
 
 # --- calibration card (ROADMAP 9.6c) ----------------------------------------------------

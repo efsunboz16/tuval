@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from eval.dataset import Sample, read_rgb
@@ -147,6 +148,40 @@ def v1_manual_no_card(sample: Sample, photo: np.ndarray) -> MethodResult:
     return MethodResult(result.corners, result.image)
 
 
+def _classic() -> Params:
+    """The current parameters without the segmentation model: S1 as 1.4.0 ran it."""
+    params = load_params(PIPELINE_VERSION)
+    params.pop("S1ml", None)
+    return params
+
+
+def v1_classic(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """`v1_auto` with the classic S1 only (ROADMAP 9.7's "before")."""
+    result = process(photo, _hints(sample, None), OUTPUT_MAX_EDGE, _classic())
+    return MethodResult(result.corners, result.image)
+
+
+def v3_model(sample: Sample, photo: np.ndarray) -> MethodResult:
+    """The segmentation model's quad alone, fitted to the edges, no classic candidates:
+    what the model knows by itself."""
+    from pipeline.detect import _fit_quad, edge_map
+    from pipeline.segment import segment
+
+    params = load_params(PIPELINE_VERSION)
+    found = segment(photo, params["S1ml"])
+    if found.quad is None:
+        return v1_classic(sample, photo)
+    s1 = params["S1"]
+    h, w = photo.shape[:2]
+    scale = min(1.0, s1["workLongEdge"] / max(h, w))
+    small = cv2.resize(photo, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+    support = cv2.dilate(edge_map(small, s1), np.ones((3, 3), np.uint8))
+    detection = _fit_quad(photo, found.quad, support, scale, s1, "learnedReach", "learned")
+    hints = _hints(sample, detection.corners)
+    result = process(photo, hints, OUTPUT_MAX_EDGE, params)
+    return MethodResult(result.corners, result.image)
+
+
 def external(results_dir: Path) -> Method:
     """Outputs made elsewhere, such as the phone's document scanner: `<id>.jpg` per sample."""
 
@@ -171,6 +206,8 @@ METHODS: dict[str, Method] = {
     "v2_burst_manual": v2_burst_manual,
     "v1_no_card": v1_no_card,
     "v1_manual_no_card": v1_manual_no_card,
+    "v1_classic": v1_classic,
+    "v3_model": v3_model,
 }
 
 

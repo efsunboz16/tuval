@@ -12,11 +12,15 @@ dependencies = [
   "uvicorn>=0.54.0",
   "httpx2>=2.16.2",
   "pillow>=13.0.0",
+  # S1's segmentation model (ROADMAP 9.7), on the CPU.
+  "onnxruntime>=1.32.0",
 ]
 
 [project.optional-dependencies]
 # LPIPS needs PyTorch; without it the report leaves that column empty.
 lpips = ["lpips>=0.1.4", "torch>=2.15.0"]
+# Training the segmentation model (ROADMAP 9.7, train/): never in the service image.
+train = ["torch>=2.15.0", "torchvision>=0.29.1", "onnx>=1.23.2", "onnxscript>=0.7.2"]
 
 [dependency-groups]
 dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
@@ -25,13 +29,15 @@ dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
 package = false
 
 [[tool.uv.index]]
-# CPU wheels keep the optional LPIPS install small; the GPU build waits for ROADMAP 9.7.
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
+# CUDA 13.2 builds: the RTX 50 series needs CUDA 12.8 or later (ROADMAP 9.7); they run
+# on the CPU too. Only the optional extras use PyTorch, the service image does not.
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
 explicit = true
 
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = { index = "pytorch-cu132" }
+torchvision = { index = "pytorch-cu132" }
 
 [tool.ruff]
 line-length = 100

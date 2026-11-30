@@ -4,3 +4,6 @@ __pycache__/
 .ruff_cache/
 # Photos and references never go in the repo (artists' work, large files).
 eval/data/
+# Training images and checkpoints (ROADMAP 9.7): downloaded or made locally.
+train/data/
+train/runs/

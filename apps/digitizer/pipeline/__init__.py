@@ -3,6 +3,9 @@
     S0 decode → S1 edge → S2 perspective → S5 glare → S3 light → S4 colour → S6 detail
     → S7 JPEG → S8 score
 
+S1 also asks a segmentation model (1.5.0, ROADMAP 9.7, pipeline/segment.py) where the
+work is; its quad is a candidate the classic detector weighs, and without the model file
+S1 is the classic one.
 A calibration card beside the work (1.4.0, ROADMAP 9.6c) is looked for first: S1 does not
 take it for the work, S3 and S4 leave it out of the surround, and S4 corrects the colour
 by it. Without a card everything runs as in 1.3.0.
@@ -41,9 +44,10 @@ from pipeline.light import flatten_light, sample_surround
 from pipeline.output import encode_jpeg
 from pipeline.params import Params, load_params
 from pipeline.quality import assess
+from pipeline.segment import segment
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.4.0"
+PIPELINE_VERSION = "1.5.0"
 
 
 @dataclass(frozen=True)
@@ -131,7 +135,17 @@ def process(
                 except QuadInvalidError:
                     suggestion = None  # a stale or broken suggestion is ignored, not an error
             avoid = None if card is None else card.quad
-            found = detect(photo, p["S1"], hints.surface, suggestion, avoid)
+            # The segmentation model's quad (1.5.0, ROADMAP 9.7): a candidate S1 weighs.
+            learned = segment(photo, p["S1ml"]) if "S1ml" in p else None
+            found = detect(
+                photo,
+                p["S1"],
+                hints.surface,
+                suggestion,
+                avoid,
+                None if learned is None else learned.quad,
+                0.0 if learned is None else learned.confidence,
+            )
             corners, confidence, alternate = found.corners, found.confidence, found.outer
             record["S1"] = {
                 "source": "detected",
@@ -139,6 +153,8 @@ def process(
                 "confidence": confidence,
                 "suggested": suggestion is not None,
             }
+            if learned is not None:
+                record["S1"]["learned"] = learned.notes
 
     if card is not None:
         inside = share_inside(card.quad, corners)

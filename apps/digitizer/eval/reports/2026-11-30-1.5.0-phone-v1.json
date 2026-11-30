@@ -1,0 +1,248 @@
+{
+  "meta": {
+    "version": "1.5.0",
+    "date": "2026-11-30",
+    "commit": "6dd7973",
+    "dataset": "phone-v1",
+    "samples": 4,
+    "methods": ["v1_classic", "v1_auto", "v3_model"],
+    "lpips": true,
+    "compare": null,
+    "split": null
+  },
+  "summary": {
+    "v1_classic": {
+      "corner_error_pct": 0.7178599995815381,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_out_pct": 0.07497000694588987,
+      "ms": 2364.616850000175
+    },
+    "v1_auto": {
+      "corner_error_pct": 0.7178599995815381,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_out_pct": 0.07497000694588987,
+      "ms": 2439.4973749999735
+    },
+    "v3_model": {
+      "corner_error_pct": 1.1466330057675096,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_out_pct": 0.07588936769226381,
+      "ms": 1645.018725
+    }
+  },
+  "rows": [
+    {
+      "sample": "phone-001",
+      "method": "v1_classic",
+      "corner_error_pct": 0.7739197913439296,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2297.4676000003456,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-001",
+      "method": "v1_auto",
+      "corner_error_pct": 0.7739197913439296,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2465.13270000014,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-001",
+      "method": "v3_model",
+      "corner_error_pct": 1.998066987811597,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 1794.9275000000853,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-002",
+      "method": "v1_classic",
+      "corner_error_pct": 0.5010534712154454,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.17573347296966732,
+      "ms": 2577.3920000001453,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-002",
+      "method": "v1_auto",
+      "corner_error_pct": 0.5010534712154454,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.17573347296966732,
+      "ms": 2730.0967999999557,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-002",
+      "method": "v3_model",
+      "corner_error_pct": 0.9853682936560564,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.17978389088700458,
+      "ms": 1700.7536000000982,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-003",
+      "method": "v1_classic",
+      "corner_error_pct": 1.0156512909038873,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2655.7087000001047,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-003",
+      "method": "v1_auto",
+      "corner_error_pct": 1.0156512909038873,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 2784.0265000004365,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-003",
+      "method": "v3_model",
+      "corner_error_pct": 1.0217874745040145,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.0,
+      "ms": 1604.7507000002952,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-004",
+      "method": "v1_classic",
+      "corner_error_pct": 0.5808154448628902,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.12414655481389218,
+      "ms": 1927.8991000001042,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-004",
+      "method": "v1_auto",
+      "corner_error_pct": 0.5808154448628902,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.12414655481389218,
+      "ms": 1778.7334999993618,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    },
+    {
+      "sample": "phone-004",
+      "method": "v3_model",
+      "corner_error_pct": 0.5813092670983699,
+      "ssim": null,
+      "lpips": null,
+      "delta_e_mean": null,
+      "delta_e_p95": null,
+      "glare_in_pct": null,
+      "glare_out_pct": 0.12377357988205068,
+      "ms": 1479.643099999521,
+      "groups": {
+        "surface": "paper",
+        "background": "wood table"
+      },
+      "error": null
+    }
+  ]
+}

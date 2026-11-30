@@ -54,8 +54,16 @@ def detect(
     surface: str = "paper",
     suggestion: np.ndarray | None = None,
     avoid: np.ndarray | None = None,
+    learned: np.ndarray | None = None,
+    learned_confidence: float = 0.0,
 ) -> Detection:
     """The work's quad in an RGB uint8 photo. Falls back to the whole frame (confidence 0).
+
+    `learned` is the segmentation model's quad (ROADMAP 9.7, pipeline/segment.py) and
+    `learned_confidence` how well a quad fits its mask. When the model is sure, only
+    candidates covering the same area compete, and with none of them its own quad is
+    fitted to the edges; when it is unsure, the candidates it agrees with get a bonus.
+    Without one where nothing passes `minScore`, it stands in for the whole frame.
 
     `avoid` is a calibration card's quad (ROADMAP 9.6c): a candidate that is mostly the
     card is not the work. One that holds the card is kept: S4 checks the card is outside.
@@ -99,6 +107,23 @@ def detect(
             (score * bonus if is_close else score, q, m + "+suggested" if is_close else m)
             for (score, q, m), is_close in zip(scored, close, strict=True)
         ]
+    use_learned = learned is not None and "learnedOverlap" in params  # 1.5.0 on
+    trusted = use_learned and learned_confidence >= params["learnedTrust"]
+    mine = None if learned is None else order_corners(np.asarray(learned, dtype=np.float64) * scale)
+    if use_learned:
+        near = [overlap(q, mine, (sw, sh)) >= params["learnedOverlap"] for _, q, _ in scored]
+        if trusted:
+            scored = [
+                (sc, q, m + "+learned") for (sc, q, m), n in zip(scored, near, strict=True) if n
+            ]
+            if not scored:
+                return _fit_quad(photo, learned, support, scale, params, "learnedReach", "learned")
+        else:
+            bonus = params["learnedBonus"]
+            scored = [
+                (sc * bonus if n else sc, q, m + "+learned" if n else m)
+                for (sc, q, m), n in zip(scored, near, strict=True)
+            ]
     best, best_score, best_method = None, -1.0, "none"
     for score, quad, method in scored:
         if score > best_score:
@@ -106,6 +131,8 @@ def detect(
     # The side evidence ranks the candidates; whether any is a work at all is judged on
     # the outline and area alone, on the scale `minScore` was set for.
     if best is None or quad_score(best, support, (sw, sh), params) < params["minScore"]:
+        if use_learned and learned_confidence >= params["learnedMinConfidence"]:
+            return _fit_quad(photo, learned, support, scale, params, "learnedReach", "learned")
         if suggestion is not None:
             # Nothing found here, but the camera saw a quad: better than the whole frame.
             return _from_suggestion(photo, suggestion, support, scale, params)
@@ -136,6 +163,15 @@ def detect(
         ]
         for candidate, method in ranked:
             on_plain = inner_on_plain(small, candidate, params)
+            # With a model sure of the work, a step inwards (a print's paper margin) must
+            # find a picture parallel to the sheet: on a plain stretch inside a work the
+            # flood once left a skewed tenth of the picture.
+            if (
+                trusted
+                and on_plain is not None
+                and _skew(on_plain, candidate) > params["learnedPlainSkew"]
+            ):
+                on_plain = None
             if on_plain is not None and not is_card(on_plain):
                 outer = candidate / scale
                 best, best_method = on_plain, method + "+plain"
@@ -508,13 +544,37 @@ def _from_suggestion(
     """The camera's quad when the pipeline found none of its own (1.2.0): fitted to the
     edges near it at full size (within `suggestReach` of the diagonal, then the usual
     reach), or taken as it is when fitting finds nothing better."""
-    quad = order_corners(np.asarray(suggestion, dtype=np.float64))
-    fitted = refine(photo, quad, {**params, "refineReach": params["suggestReach"]})
+    return _fit_quad(photo, suggestion, support, scale, params, "suggestReach", "suggested")
+
+
+def _skew(inner: np.ndarray, outer: np.ndarray) -> float:
+    """How far `inner` is from a rectangle parallel to `outer`, seen square-on: the
+    largest corner distance to its own bounding box, as a share of the outer's side."""
+    square = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], np.float32)
+    to_square = cv2.getPerspectiveTransform(order_corners(outer).astype(np.float32), square)
+    seen = cv2.perspectiveTransform(order_corners(inner).astype(np.float32)[None], to_square)[0]
+    (x0, y0), (x1, y1) = seen.min(axis=0), seen.max(axis=0)
+    box = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+    return float(np.linalg.norm(seen - box, axis=1).max())
+
+
+def _fit_quad(
+    photo: np.ndarray,
+    given: np.ndarray,
+    support: np.ndarray,
+    scale: float,
+    params: dict[str, Any],
+    reach: str,
+    method: str,
+) -> Detection:
+    """A quad from elsewhere (the camera, the model) fitted to the edges near it."""
+    quad = order_corners(np.asarray(given, dtype=np.float64))
+    fitted = refine(photo, quad, {**params, "refineReach": params[reach]})
     fitted = refine(photo, fitted, params)
     before = outline_support(quad * scale, support)
     after = outline_support(fitted * scale, support)
     corners, confidence = (fitted, after) if after >= before else (quad, before)
-    return Detection(corners, round(float(confidence), 3), "suggested")
+    return Detection(corners, round(float(confidence), 3), method)
 
 
 def overlap(a: np.ndarray, b: np.ndarray, size: tuple[int, int]) -> float:

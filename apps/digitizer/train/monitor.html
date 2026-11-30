@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Segmentasyon eğitimi · canlı</title>
+    <style>
+      :root {
+        --surface-0: #f6f6f4;
+        --surface-1: #ffffff;
+        --border: #e4e4e0;
+        --text-primary: #191919;
+        --text-secondary: #666666;
+        --grid: #ececec;
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --track: #ececec;
+        --good: #0aac23;
+        --warning: #fbb315;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface-0: #111111;
+          --surface-1: #191919;
+          --border: #2c2c2c;
+          --text-primary: #efefef;
+          --text-secondary: #9c9c9c;
+          --grid: #2a2a2a;
+          --series-1: #338ced;
+          --series-2: #e76624;
+          --track: #2c2c2c;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--surface-0);
+        color: var(--text-primary);
+        font:
+          14px/1.45 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 20px 48px;
+        display: grid;
+        gap: 20px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 12px;
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--text-secondary);
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--good);
+      }
+      .dot.stale {
+        background: var(--warning);
+      }
+      section {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .tile .label {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .tile .value {
+        font-size: 24px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      .tile .sub {
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        height: 8px;
+        background: var(--track);
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 10px 0 4px;
+      }
+      .bar > div {
+        height: 100%;
+        background: var(--series-1);
+        border-radius: 4px;
+        transition: width 0.4s;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .thumbs img {
+        width: 100%;
+        aspect-ratio: 4/3;
+        object-fit: contain;
+        background: var(--surface-0);
+        border-radius: 6px;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .chart h3 {
+        font-size: 13px;
+        margin: 0 0 2px;
+        font-weight: 600;
+      }
+      .chart .hint {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 14px;
+        height: 2px;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      svg text {
+        fill: var(--text-secondary);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tip {
+        position: fixed;
+        pointer-events: none;
+        background: var(--surface-1);
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 12px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        display: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .preview img {
+        width: 100%;
+        border-radius: 6px;
+        margin-top: 8px;
+      }
+      .key {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .key b {
+        font-weight: 600;
+      }
+      .empty {
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+      details {
+        margin-top: 12px;
+        font-size: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 4px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      .tune td.best {
+        font-weight: 700;
+      }
+      .tune td small {
+        color: var(--text-secondary);
+        font-weight: 400;
+        margin-left: 4px;
+      }
+      .tune td.pending {
+        color: var(--text-secondary);
+      }
+      .tune th {
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--text-secondary);
+        vertical-align: bottom;
+      }
+      .variants {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 2px 12px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 12px;
+      }
+      .variants b {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 8px;
+      }
+      .scroll {
+        overflow-x: auto;
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Segmentasyon eğitimi</h1>
+          <div class="muted">Eser maskesi modeli (ROADMAP 9.7) · <span id="runName">—</span></div>
+        </div>
+        <span class="live"
+          ><span class="dot" id="dot"></span><span id="updated">bağlanıyor…</span></span
+        >
+      </header>
+
+      <section class="tune" id="tuneBox" hidden>
+        <h2>S1 kural ayarı · A yarısı</h2>
+        <div class="tiles">
+          <div class="tile">
+            <div class="label">İşlenen fotoğraf</div>
+            <div class="value" id="uDone">—</div>
+            <div class="sub" id="uTotal"></div>
+          </div>
+          <div class="tile">
+            <div class="label">Şu an</div>
+            <div class="value" id="uNow" style="font-size: 18px">—</div>
+            <div class="sub" id="uLast"></div>
+          </div>
+          <div class="tile">
+            <div class="label">Hız</div>
+            <div class="value" id="uRate">—</div>
+            <div class="sub">fotoğraf / dakika</div>
+          </div>
+          <div class="tile">
+            <div class="label">Kalan süre (kaba)</div>
+            <div class="value" id="uEta">—</div>
+            <div class="sub" id="uElapsed"></div>
+          </div>
+        </div>
+        <div class="bar"><div id="uBar" style="width: 0"></div></div>
+        <div class="row"><span id="uPct"></span><span id="uState"></span></div>
+        <div class="scroll"><table id="uTable"></table></div>
+        <div class="note">
+          Köşe hatası, köşegenin yüzdesi; küçük olan iyi. Hücrede ortalama, yanında medyan. Her
+          satırda en iyi ortalama kalın. Sentetik A setlerindeki eserler eğitimde de vardı: oradaki
+          sayılar iyimser, karar B yarısında verilecek.
+        </div>
+        <div class="variants" id="uVariants"></div>
+      </section>
+
+      <section>
+        <h2>Eğitim sahneleri</h2>
+        <div class="tiles">
+          <div class="tile">
+            <div class="label">Üretilen</div>
+            <div class="value" id="sMade">—</div>
+            <div class="sub" id="sTarget"></div>
+          </div>
+          <div class="tile">
+            <div class="label">Hız</div>
+            <div class="value" id="sRate">—</div>
+            <div class="sub">sahne / dakika (son 2 dk)</div>
+          </div>
+          <div class="tile">
+            <div class="label">Kalan süre</div>
+            <div class="value" id="sEta">—</div>
+            <div class="sub">bu hızla</div>
+          </div>
+        </div>
+        <div class="bar"><div id="sBar" style="width: 0"></div></div>
+        <div class="row"><span id="sPct"></span><span id="sLog"></span></div>
+        <div class="thumbs" id="thumbs"></div>
+      </section>
+
+      <section>
+        <h2>Eğitim</h2>
+        <div id="trainEmpty" class="empty">
+          Eğitim henüz başlamadı: sahneler bitince başlayacak.
+        </div>
+        <div id="train" hidden>
+          <div class="tiles">
+            <div class="tile">
+              <div class="label">Tur</div>
+              <div class="value" id="tEpoch">—</div>
+              <div class="sub" id="tStep"></div>
+            </div>
+            <div class="tile">
+              <div class="label">Ayrılan sahnelerde köşe hatası</div>
+              <div class="value" id="tCorner">—</div>
+              <div class="sub" id="tBest"></div>
+            </div>
+            <div class="tile">
+              <div class="label">Ayrılan sahnelerde IoU</div>
+              <div class="value" id="tIou">—</div>
+              <div class="sub">maske örtüşmesi</div>
+            </div>
+            <div class="tile">
+              <div class="label">Kalan süre</div>
+              <div class="value" id="tEta">—</div>
+              <div class="sub" id="tElapsed"></div>
+            </div>
+          </div>
+          <div class="bar"><div id="tBar" style="width: 0"></div></div>
+          <div class="row"><span id="tPct"></span><span id="tLoss"></span></div>
+          <div class="charts">
+            <div class="chart">
+              <h3>Kayıp</h3>
+              <div class="legend">
+                <span><i style="background: var(--series-1)"></i>Eğitim</span
+                ><span><i style="background: var(--series-2)"></i>Ayrılan sahneler</span>
+              </div>
+              <svg
+                id="cLoss"
+                viewBox="0 0 360 180"
+                role="img"
+                aria-label="Tur başına eğitim ve ayrılan sahne kaybı"
+              ></svg>
+            </div>
+            <div class="chart">
+              <h3>Köşe hatası, %</h3>
+              <div class="hint">Köşegenin yüzdesi; düşük iyi</div>
+              <svg
+                id="cCorner"
+                viewBox="0 0 360 180"
+                role="img"
+                aria-label="Tur başına köşe hatası"
+              ></svg>
+            </div>
+            <div class="chart">
+              <h3>IoU</h3>
+              <div class="hint">Maske örtüşmesi; yüksek iyi</div>
+              <svg id="cIou" viewBox="0 0 360 180" role="img" aria-label="Tur başına IoU"></svg>
+            </div>
+          </div>
+          <details>
+            <summary>Tablo</summary>
+            <table id="table"></table>
+          </details>
+          <div class="preview" id="previewBox" hidden>
+            <h2 style="margin-top: 16px">Ayrılan sahnelerde son tahmin</h2>
+            <div class="key">
+              <b style="color: var(--series-1)">Mavi</b>: doğru sınır ·
+              <b style="color: var(--series-2)">Turuncu</b>: modelin tahmini
+            </div>
+            <img id="preview" alt="Ayrılan altı sahnede doğru sınır ve modelin tahmini" />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>GPU</h2>
+        <div class="tiles" id="gpu"><div class="empty">nvidia-smi okunamadı.</div></div>
+      </section>
+    </main>
+    <div class="tip" id="tip"></div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const fmtTime = (s) => {
+        if (!isFinite(s) || s < 0) return '—';
+        s = Math.round(s);
+        const h = Math.floor(s / 3600),
+          m = Math.floor((s % 3600) / 60);
+        return h ? `${h} sa ${m} dk` : m ? `${m} dk` : `${s} sn`;
+      };
+      const nf = (v, d = 0) =>
+        v == null
+          ? '—'
+          : v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      let lastScenes = '',
+        lastPreview = null;
+
+      function lineChart(svg, series, opts) {
+        // series: [{name, color, points:[[x,y]...]}] — one y-axis, thin 2px lines, ≥8px markers.
+        const W = 360,
+          H = 180,
+          L = 40,
+          R = 8,
+          T = 8,
+          B = 24;
+        const all = series.flatMap((s) => s.points);
+        svg.innerHTML = '';
+        if (!all.length) return;
+        const xs = all.map((p) => p[0]),
+          ys = all.map((p) => p[1]);
+        const x0 = Math.min(...xs, 1),
+          x1 = Math.max(...xs, 2);
+        let y0 = opts.min ?? Math.min(...ys),
+          y1 = opts.max ?? Math.max(...ys);
+        if (y1 - y0 < 1e-9) {
+          y1 += 1e-3;
+          y0 -= 1e-3;
+        }
+        const pad = (y1 - y0) * 0.08;
+        if (opts.min == null) y0 -= pad;
+        if (opts.max == null) y1 += pad;
+        const sx = (x) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
+        const sy = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+        const ns = 'http://www.w3.org/2000/svg';
+        const el = (tag, attrs) => {
+          const e = document.createElementNS(ns, tag);
+          for (const k in attrs) e.setAttribute(k, attrs[k]);
+          svg.appendChild(e);
+          return e;
+        };
+        for (let i = 0; i <= 4; i++) {
+          const v = y0 + ((y1 - y0) * i) / 4,
+            y = sy(v);
+          el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 });
+          el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end' }).textContent = nf(
+            v,
+            opts.decimals ?? 2,
+          );
+        }
+        const ticks = Math.min(6, x1 - x0 + 1);
+        for (let i = 0; i < ticks; i++) {
+          const v = Math.round(x0 + ((x1 - x0) * i) / Math.max(1, ticks - 1));
+          el('text', { x: sx(v), y: H - 6, 'text-anchor': 'middle' }).textContent = v;
+        }
+        for (const s of series) {
+          if (!s.points.length) continue;
+          el('polyline', {
+            points: s.points.map((p) => `${sx(p[0])},${sy(p[1])}`).join(' '),
+            fill: 'none',
+            stroke: s.color,
+            'stroke-width': 2,
+            'stroke-linejoin': 'round',
+            'stroke-linecap': 'round',
+          });
+          const last = s.points[s.points.length - 1];
+          el('circle', {
+            cx: sx(last[0]),
+            cy: sy(last[1]),
+            r: 4,
+            fill: s.color,
+            stroke: 'var(--surface-1)',
+            'stroke-width': 2,
+          });
+        }
+        // Hover: crosshair + tooltip with every series at that epoch.
+        const cross = el('line', {
+          y1: T,
+          y2: H - B,
+          stroke: 'var(--text-secondary)',
+          'stroke-width': 1,
+          'stroke-dasharray': '3 3',
+          visibility: 'hidden',
+        });
+        const hit = el('rect', {
+          x: L,
+          y: T,
+          width: W - L - R,
+          height: H - T - B,
+          fill: 'transparent',
+        });
+        const tip = $('tip');
+        hit.addEventListener('mousemove', (ev) => {
+          const box = svg.getBoundingClientRect();
+          const vx = ((ev.clientX - box.left) / box.width) * W;
+          const epoch = Math.round(x0 + ((vx - L) / (W - L - R)) * (x1 - x0));
+          const rows = series
+            .map((s) => {
+              const p = s.points.find((q) => q[0] === epoch);
+              return p
+                ? `<div><span style="color:${s.color}">●</span> ${s.name}: <b>${nf(p[1], opts.decimals ?? 3)}</b></div>`
+                : '';
+            })
+            .join('');
+          if (!rows) {
+            tip.style.display = 'none';
+            cross.setAttribute('visibility', 'hidden');
+            return;
+          }
+          cross.setAttribute('x1', sx(epoch));
+          cross.setAttribute('x2', sx(epoch));
+          cross.setAttribute('visibility', 'visible');
+          tip.innerHTML = `<div class="muted">Tur ${epoch}</div>${rows}`;
+          tip.style.display = 'block';
+          tip.style.left = `${ev.clientX + 14}px`;
+          tip.style.top = `${ev.clientY + 14}px`;
+        });
+        hit.addEventListener('mouseleave', () => {
+          tip.style.display = 'none';
+          cross.setAttribute('visibility', 'hidden');
+        });
+      }
+
+      async function poll() {
+        let st;
+        try {
+          st = await (await fetch('/status', { cache: 'no-store' })).json();
+        } catch {
+          $('dot').classList.add('stale');
+          $('updated').textContent = 'bağlantı yok';
+          return;
+        }
+        $('dot').classList.remove('stale');
+        $('updated').textContent = 'canlı · ' + new Date().toLocaleTimeString('tr-TR');
+
+        renderTune(st.tune);
+        const s = st.scenes,
+          pct = Math.min(100, (s.made / s.target) * 100);
+        $('sMade').textContent = nf(s.made);
+        $('sTarget').textContent = `hedef ${nf(s.target)}`;
+        $('sRate').textContent = nf(s.perMinute);
+        $('sBar').style.width = pct + '%';
+        $('sPct').textContent = `%${nf(pct, 1)}`;
+        $('sEta').textContent =
+          s.made >= s.target
+            ? 'bitti'
+            : s.perMinute > 0
+              ? fmtTime(((s.target - s.made) / s.perMinute) * 60)
+              : '—';
+        const key = s.latest.join();
+        if (key !== lastScenes) {
+          lastScenes = key;
+          $('thumbs').innerHTML = s.latest
+            .map((n) => `<img src="/scene?name=${n}" alt="Sahne ${n}" loading="lazy">`)
+            .join('');
+        }
+
+        const run = st.run;
+        if (run && (run.history.length || run.progress)) {
+          $('trainEmpty').hidden = true;
+          $('train').hidden = false;
+          $('runName').textContent = run.name;
+          const h = run.history,
+            p = run.progress,
+            last = h[h.length - 1];
+          if (p) {
+            const done = ((p.epoch - 1) * p.steps + p.step) / (p.epochs * p.steps);
+            const elapsed = p.updated - p.began;
+            $('tEpoch').textContent = `${p.epoch} / ${p.epochs}`;
+            $('tStep').textContent = `adım ${nf(p.step)} / ${nf(p.steps)}`;
+            $('tBar').style.width = done * 100 + '%';
+            $('tPct').textContent = `%${nf(done * 100, 1)}`;
+            $('tLoss').textContent = `bu turdaki ortalama kayıp ${nf(p.loss, 3)}`;
+            $('tEta').textContent =
+              done >= 0.999 ? 'bitti' : fmtTime((elapsed / done) * (1 - done));
+            $('tElapsed').textContent = `geçen ${fmtTime(elapsed)}`;
+          }
+          if (last) {
+            const best = Math.min(...h.map((r) => r.cornerPct));
+            $('tCorner').textContent = `%${nf(last.cornerPct, 2)}`;
+            $('tBest').textContent = `en iyi %${nf(best, 2)}`;
+            $('tIou').textContent = nf(last.iou, 3);
+          }
+          lineChart(
+            $('cLoss'),
+            [
+              {
+                name: 'Eğitim',
+                color: 'var(--series-1)',
+                points: h.map((r) => [r.epoch, r.train]),
+              },
+              {
+                name: 'Ayrılan sahneler',
+                color: 'var(--series-2)',
+                points: h.map((r) => [r.epoch, r.loss]),
+              },
+            ],
+            { decimals: 3 },
+          );
+          lineChart(
+            $('cCorner'),
+            [
+              {
+                name: 'Köşe hatası %',
+                color: 'var(--series-1)',
+                points: h.map((r) => [r.epoch, r.cornerPct]),
+              },
+            ],
+            { min: 0, decimals: 2 },
+          );
+          lineChart(
+            $('cIou'),
+            [{ name: 'IoU', color: 'var(--series-1)', points: h.map((r) => [r.epoch, r.iou]) }],
+            { decimals: 3 },
+          );
+          $('table').innerHTML =
+            '<tr><th>Tur</th><th>Eğitim kaybı</th><th>Ayrılan kayıp</th><th>Köşe %</th><th>IoU</th><th>Süre</th></tr>' +
+            h
+              .map(
+                (r) =>
+                  `<tr><td>${r.epoch}</td><td>${nf(r.train, 4)}</td><td>${nf(r.loss, 4)}</td><td>${nf(r.cornerPct, 3)}</td><td>${nf(r.iou, 4)}</td><td>${fmtTime(r.seconds)}</td></tr>`,
+              )
+              .join('');
+          if (run.preview && run.preview !== lastPreview) {
+            lastPreview = run.preview;
+            $('previewBox').hidden = false;
+            $('preview').src = `/preview?name=${encodeURIComponent(run.name)}&t=${run.preview}`;
+          }
+        }
+
+        const g = st.gpu;
+        if (g) {
+          $('gpu').innerHTML = [
+            ['Kullanım', `%${nf(g.util)}`, g.name],
+            ['Bellek', `${nf(g.memUsed / 1024, 1)} GB`, `${nf(g.memTotal / 1024, 1)} GB içinden`],
+            ['Sıcaklık', `${nf(g.temp)} °C`, ''],
+            ['Güç', g.power == null ? '—' : `${nf(g.power)} W`, ''],
+          ]
+            .map(
+              ([l, v, sub]) =>
+                `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`,
+            )
+            .join('');
+        }
+      }
+      const VARIANTS = {
+        classic: ['Klasik', 'Modelsiz S1 (1.4.0)'],
+        'trust.95/ov.85': [
+          'Güven .95 · örtüşme .85',
+          'Model eminse (≥ 0,95) yalnızca onunla %85 örtüşen adaylar yarışır; yoksa modelin dörtgeni kenarlara oturtulur',
+        ],
+        'trust.95/ov.8': ['Güven .95 · örtüşme .80', 'Aynısı, örtüşme sınırı %80'],
+        'trust.95/ov.9': ['Güven .95 · örtüşme .90', 'Aynısı, örtüşme sınırı %90'],
+        'trust.9/ov.9': ['Güven .90 · örtüşme .90', 'Güven sınırı 0,90, örtüşme %90'],
+        'never/b2': [
+          'Yalnızca bonus ×2',
+          'Model hiç karar vermez; onunla örtüşen adayların puanı 2 katına çıkar',
+        ],
+        'model+plain/.95': [
+          'Model + düz kenar (.95)',
+          'Model eminse (≥ 0,95) dörtgen onun; sonra klasikteki gibi düz kâğıt kenarı kesilir (9.4 kararı), kenarlı hâli anahtara gider',
+        ],
+        'model+plain/.9': ['Model + düz kenar (.90)', 'Aynısı, güven sınırı 0,90'],
+        'model+plain/.97': ['Model + düz kenar (.97)', 'Aynısı, güven sınırı 0,97'],
+        chosen: [
+          'Seçilen kural',
+          'Güven .95, örtüşme .90; model eminken içeri adım (kâğıt kenarı) ancak iç bölge sayfaya paralel bir dikdörtgense',
+        ],
+        model: [
+          'Model tek başına',
+          'Modelin dörtgeni kenarlara oturtulur; klasik adaylar ve düz kenar adımı yok (ölçüm etiketleri kâğıt kenarını eserden sayar)',
+        ],
+      };
+      const SET_NAMES = {
+        'real-v1': 'real-v1 (müze fotoğrafları)',
+        'phone-v1': 'phone-v1 (senin çekimlerin)',
+      };
+
+      function renderTune(u) {
+        if (!u) return;
+        $('tuneBox').hidden = false;
+        const elapsed = (u.finished ? u.updated : Date.now() / 1000) - u.started;
+        const rate = u.done / Math.max(elapsed / 60, 1e-6);
+        $('uDone').textContent = nf(u.done);
+        $('uTotal').textContent = `${nf(u.total)} fotoğraftan`;
+        const current =
+          u.sets.find((r) => r.done < r.total && r.done > 0) ||
+          u.sets.find((r) => r.done < r.total);
+        $('uNow').textContent = u.finished ? 'bitti' : current ? current.name : '—';
+        $('uLast').textContent = current && current.last ? `son: ${current.last}` : '';
+        $('uRate').textContent = nf(rate, 1);
+        $('uEta').textContent = u.finished
+          ? 'bitti'
+          : rate > 0
+            ? fmtTime(((u.total - u.done) / rate) * 60)
+            : '—';
+        $('uElapsed').textContent = `geçen ${fmtTime(elapsed)}`;
+        const pct = (u.done / Math.max(u.total, 1)) * 100;
+        $('uBar').style.width = pct + '%';
+        $('uPct').textContent = `%${nf(pct, 1)}`;
+        $('uState').textContent = u.failed
+          ? 'hata oluştu'
+          : u.finished
+            ? 'tamamlandı'
+            : 'çalışıyor';
+        const head =
+          '<tr><th>Set</th><th>İlerleme</th>' +
+          u.variants.map((v) => `<th>${(VARIANTS[v] || [v])[0]}</th>`).join('') +
+          '</tr>';
+        const body = u.sets
+          .map((r) => {
+            const values = u.variants.map((v) => r.means[v]).filter((x) => x != null);
+            const best = values.length ? Math.min(...values) : null;
+            const cells = u.variants
+              .map((v) => {
+                const m = r.means[v];
+                if (m == null) return '<td class="pending">—</td>';
+                const cls = Math.abs(m - best) < 1e-9 ? ' class="best"' : '';
+                return `<td${cls}>%${nf(m, 2)}<small>${nf(r.medians[v], 2)}</small></td>`;
+              })
+              .join('');
+            return `<tr><td>${SET_NAMES[r.name] || r.name}</td><td>${r.done} / ${r.total}</td>${cells}</tr>`;
+          })
+          .join('');
+        $('uTable').innerHTML = head + body;
+        $('uVariants').innerHTML = u.variants
+          .map(
+            (v) => `<b>${(VARIANTS[v] || [v])[0]}</b><span>${(VARIANTS[v] || ['', ''])[1]}</span>`,
+          )
+          .join('');
+      }
+
+      poll();
+      setInterval(poll, 3000);
+    </script>
+  </body>
+</html>

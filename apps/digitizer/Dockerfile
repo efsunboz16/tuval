@@ -20,6 +20,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY app ./app
 COPY pipeline ./pipeline
+# S1's segmentation model (ROADMAP 9.7): ONNX, run on the CPU by onnxruntime.
+COPY models ./models
 
 RUN useradd --system --uid 10001 --no-create-home digitizer
 USER digitizer
