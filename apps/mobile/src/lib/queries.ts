@@ -369,6 +369,59 @@ export function useCompetitionCandidates(id: string) {
   });
 }
 
+// ── Live events (ROADMAP 11.1) ─────────────────────────────────────────────────────────
+
+/** Events for all users of listed clubs: upcoming and running. */
+export function useLiveEvents() {
+  return useQuery({
+    queryKey: ['live-events'],
+    queryFn: async () =>
+      read(
+        await api['live-events'].$get({ query: { state: 'upcoming', page: '1' } }),
+        'GET /live-events',
+      ),
+  });
+}
+
+/** A club's upcoming events, as the viewer may see them. */
+export function useClubLiveEvents(slug: string) {
+  return useInfiniteQuery({
+    queryKey: ['club-live-events', slug],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      read(
+        await api.clubs[':slug']['live-events'].$get({
+          param: { slug },
+          query: { state: 'upcoming', page: String(pageParam) },
+        }),
+        'GET /clubs/:slug/live-events',
+      ),
+    getNextPageParam: nextPage,
+  });
+}
+
+/** An event with whether the viewer joined; fresh each time (places change by the minute). */
+export function useLiveEvent(slug: string) {
+  return useQuery({
+    queryKey: ['live-event', slug],
+    meta: { persist: false },
+    staleTime: 0,
+    queryFn: async () =>
+      readOrNull(
+        await api['live-events'][':slug'].$get({ param: { slug } }),
+        'GET /live-events/:slug',
+      ),
+  });
+}
+
+/** After joining or leaving: the event and its lists read again. */
+export function refreshLiveEvents(): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: (query) =>
+      ['live-event', 'live-events', 'club-live-events'].includes(String(query.queryKey[0])),
+  });
+}
+
 /** After entering or withdrawing: the competition and its lists read again. */
 export function refreshCompetitions(): Promise<void> {
   return queryClient.invalidateQueries({

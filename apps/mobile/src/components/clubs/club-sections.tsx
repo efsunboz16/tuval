@@ -1,4 +1,4 @@
-import type { ClubDetail, CompetitionSummary } from '@tuval/shared';
+import type { ClubDetail, CompetitionSummary, LiveEventSummary } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -8,9 +8,15 @@ import { Button } from '@/components/button';
 import { PostRow } from '@/components/post/post-row';
 import { EmptyState, LoadError, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
-import { formatDay } from '@/lib/dates';
+import { formatDateTime, formatDay } from '@/lib/dates';
 import { artworkHref } from '@/lib/navigation';
-import { useClubArtworks, useClubCompetitions, useClubMembers, useClubPosts } from '@/lib/queries';
+import {
+  useClubArtworks,
+  useClubCompetitions,
+  useClubLiveEvents,
+  useClubMembers,
+  useClubPosts,
+} from '@/lib/queries';
 import { makeStyles, spacing, type, useColors } from '@/theme';
 
 // The club page's four tabs (ROADMAP 8.7), each read a page at a time with "Daha fazla".
@@ -168,6 +174,62 @@ export function ClubCompetitions({ slug }: { slug: string }) {
     >
       {items.map((competition) => (
         <CompetitionRow key={competition.id} competition={competition} />
+      ))}
+    </PagedList>
+  );
+}
+
+/** A live event in a list: type and state, title, time and places (ROADMAP 11.1). */
+export function LiveEventRow({ event }: { event: LiveEventSummary }) {
+  const styles = useStyles();
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/etkinlikler/[slug]', params: { slug: event.slug } })}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.kind}>
+          {t(`liveEvents.type.${event.type}`)} · {t(`liveEvents.status.${event.status}`)}
+        </Text>
+        <Text style={styles.title}>{event.title}</Text>
+        <Text style={styles.meta}>
+          {[
+            event.scheduledAt ? formatDateTime(event.scheduledAt) : null,
+            t('liveEvents.page.placesValue', {
+              count: event.participantCount,
+              capacity: event.capacity,
+            }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </View>
+      {event.coverUrl ? (
+        <Image
+          source={{ uri: event.coverUrl }}
+          contentFit="cover"
+          cachePolicy="disk"
+          accessibilityIgnoresInvertColors
+          style={styles.thumb}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function ClubLiveEvents({ slug }: { slug: string }) {
+  const events = useClubLiveEvents(slug);
+  const items = events.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <PagedList
+      query={events}
+      loaded={Boolean(events.data)}
+      empty={items.length === 0 ? t('clubs.page.liveEventsEmpty') : null}
+    >
+      {items.map((event) => (
+        <LiveEventRow key={event.id} event={event} />
       ))}
     </PagedList>
   );

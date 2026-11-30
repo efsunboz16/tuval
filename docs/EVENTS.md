@@ -162,6 +162,8 @@ Uygulamayı indirmeyen biri, etkinlik sayfasını telefonun tarayıcısında aç
 
 ## §11 Açık sorular (plan aşamasında netleşir; önerim parantez içinde)
 
+**Karar (2026-11-30, 11.1 planı):** kullanıcı aşağıdaki önerilerin hepsini onayladı. Ayrıca katılım yayından çizim başlayana kadar açık (yayında ve lobide); ayrılma da o zamana kadar.
+
 1. **5 seçenek ne?** (Öneri: her görsel için 1–5 puan, Kahoot gibi beş büyük renkli düğme; sonuç ortalamaya göre.) Alternatif: her slaytta "beğendim" gibi tek oy.
 2. **Oylamada isimler gizli mi?** (Öneri: gizli, sonuçta açılır.)
 3. **Gönderim payı:** çizim süresi bitince fotoğraf için ek süre? (Öneri: 2 dk, kurucu değiştirebilir.)

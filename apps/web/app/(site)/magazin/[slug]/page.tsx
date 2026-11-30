@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { canFeature } from '@/lib/admin';
 import { competitionPath } from '@/lib/competition-paths';
+import { liveEventPath } from '@/lib/live-event-paths';
 import { loadPost } from '@/lib/magazine';
 import { MAGAZINE_PATH, postPath, signInPathFor } from '@/lib/paths';
 import { getSession } from '@/lib/session';
@@ -112,6 +113,11 @@ export default async function PostPage(props: Props) {
               {post.competitionSlug ? (
                 <Button asChild variant="outline" size="sm">
                   <Link href={competitionPath(post.competitionSlug)}>{t('competition')}</Link>
+                </Button>
+              ) : null}
+              {post.liveEventSlug ? (
+                <Button asChild size="sm">
+                  <Link href={liveEventPath(post.liveEventSlug)}>{t('liveEvent')}</Link>
                 </Button>
               ) : null}
               <ShareButton title={post.title} />

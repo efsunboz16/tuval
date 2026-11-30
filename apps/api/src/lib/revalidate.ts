@@ -43,7 +43,12 @@ export type ContentEvent =
    * 6.7). `listed`: its club is in the directory, so /yarismalar and the home page's open
    * competitions change too.
    */
-  | { type: 'competition'; clubSlug: string; listed: boolean };
+  | { type: 'competition'; clubSlug: string; listed: boolean }
+  /**
+   * A live event went out, changed, opened its lobby or was cancelled (ROADMAP 11.1).
+   * `listed`: its club is in the directory, so the events under /yarismalar change too.
+   */
+  | { type: 'live_event'; clubSlug: string; listed: boolean };
 
 /** Where public works and artists' names appear. */
 const PUBLIC_LISTS = [CACHE_TAG.home, CACHE_TAG.gallery, CACHE_TAG.search, CACHE_TAG.posts];
@@ -78,6 +83,8 @@ export function tagsFor(event: ContentEvent): string[] {
         clubCacheTag(event.clubSlug),
         ...(event.listed ? [CACHE_TAG.competitions, CACHE_TAG.home] : []),
       ];
+    case 'live_event':
+      return [clubCacheTag(event.clubSlug), ...(event.listed ? [CACHE_TAG.liveEvents] : [])];
   }
 }
 

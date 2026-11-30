@@ -143,7 +143,7 @@ export async function loadClubMembers(
 // --- the club page's tabs ------------------------------------------------------------
 
 /** The tab's name in the URL (`?sekme=uyeler`) → what it shows. */
-export const CLUB_TABS = ['paylasimlar', 'galeri', 'yarismalar', 'uyeler'] as const;
+export const CLUB_TABS = ['paylasimlar', 'galeri', 'yarismalar', 'etkinlikler', 'uyeler'] as const;
 export type ClubTab = (typeof CLUB_TABS)[number];
 
 export function parseClubTab(params: Params): ClubTab {

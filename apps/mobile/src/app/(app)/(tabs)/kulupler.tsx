@@ -5,19 +5,25 @@ import { Link, useRouter } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LiveEventRow } from '@/components/clubs/club-sections';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
-import { useClubs } from '@/lib/queries';
+import { useClubs, useLiveEvents } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { makeStyles, radius, spacing, type, useColors } from '@/theme';
 
-/** Kulüpler: your clubs first (from /me), then the directory. The club page comes in 8.7. */
+/**
+ * Kulüpler: your clubs first (from /me), the upcoming live events open to everyone and
+ * joining one by its code (ROADMAP 11.1), then the directory.
+ */
 export default function ClubsScreen() {
   const styles = useStyles();
   const c = useColors();
 
   const { me, refreshMe } = useSession();
   const clubs = useClubs();
+  const events = useLiveEvents();
+  const upcoming = events.data?.items.slice(0, 3) ?? [];
   const items = clubs.data?.pages.flatMap((page) => page.items) ?? [];
   const mine = me?.clubs ?? [];
 
@@ -38,6 +44,7 @@ export default function ClubsScreen() {
             onRefresh={() => {
               void refreshMe();
               void clubs.refetch();
+              void events.refetch();
             }}
           />
         }
@@ -73,6 +80,21 @@ export default function ClubsScreen() {
               >
                 <Feather name="camera" size={18} color={c.text} />
                 <Text style={styles.scanText}>{t('clubs.scan.button')}</Text>
+              </Pressable>
+            </Link>
+            <Text style={[styles.heading, styles.directory]} accessibilityRole="header">
+              {t('liveEvents.upcoming')}
+            </Text>
+            {upcoming.map((event) => (
+              <LiveEventRow key={event.id} event={event} />
+            ))}
+            <Link href="/etkinlikler/kod" asChild>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.scan, pressed && styles.pressed]}
+              >
+                <Feather name="hash" size={18} color={c.text} />
+                <Text style={styles.scanText}>{t('liveEvents.codeButton')}</Text>
               </Pressable>
             </Link>
             <Text style={[styles.heading, styles.directory]} accessibilityRole="header">

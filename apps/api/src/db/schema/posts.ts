@@ -6,6 +6,7 @@ import { user } from './auth';
 import { clubs } from './clubs';
 import { competitions } from './competitions';
 import { createdAt, id, updatedAt } from './columns';
+import { liveEvents } from './live-events';
 
 /** Tiptap's JSON document, as the editor saves it (ROADMAP 6.5). */
 export type PostContent = Record<string, unknown>;
@@ -42,6 +43,8 @@ export const posts = pgTable(
     eventLocation: text(),
     /** The competition a `competition` or `results` post presents (ROADMAP 6.7). */
     competitionId: uuid().references(() => competitions.id, { onDelete: 'set null' }),
+    /** The live event an `event` post presents and follows (ROADMAP 11.1). */
+    liveEventId: uuid().references(() => liveEvents.id, { onDelete: 'set null' }),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

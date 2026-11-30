@@ -45,7 +45,7 @@ export function LinkGate({ address }: { address: string }) {
   // The welcome step, or no API: the kept link opens once the app is reachable and ready.
   if (status !== 'signedOut') return kept ? <Redirect href={HOME_OF[status]} /> : null;
 
-  const upload = link.kind === 'upload';
+  const kind = link.kind === 'upload' ? 'upload' : link.kind === 'invite' ? 'invite' : 'liveEvent';
   return (
     <Screen
       footer={
@@ -68,11 +68,9 @@ export function LinkGate({ address }: { address: string }) {
     >
       <View style={styles.text}>
         <Text style={styles.title} accessibilityRole="header">
-          {t(upload ? 'link.uploadTitle' : 'link.inviteTitle')}
+          {t(`link.${kind}Title`)}
         </Text>
-        <Text style={styles.body}>
-          {t(upload ? 'link.uploadSignedOut' : 'link.inviteSignedOut')}
-        </Text>
+        <Text style={styles.body}>{t(`link.${kind}SignedOut`)}</Text>
       </View>
     </Screen>
   );

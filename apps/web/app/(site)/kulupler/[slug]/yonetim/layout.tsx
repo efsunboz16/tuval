@@ -13,6 +13,7 @@ import {
   clubSettingsPath,
 } from '@/lib/club-paths';
 import { clubCompetitionsManagePath } from '@/lib/competition-paths';
+import { clubLiveEventsManagePath } from '@/lib/live-event-paths';
 import { canManageClub, canWriteClubPosts, loadClub, loadJoinRequests } from '@/lib/clubs';
 import { WELCOME_PATH } from '@/lib/paths';
 import { requireSession } from '@/lib/session';
@@ -45,6 +46,11 @@ export default async function ClubManageLayout({
         {
           href: clubCompetitionsManagePath(club.slug),
           label: t('manage.nav.competitions'),
+          count: 0,
+        },
+        {
+          href: clubLiveEventsManagePath(club.slug),
+          label: t('manage.nav.liveEvents'),
           count: 0,
         },
         { href: clubMembersManagePath(club.slug), label: t('manage.nav.members'), count: pending },

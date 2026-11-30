@@ -96,7 +96,8 @@
       "where": "Nerede"
     },
     "openWork": "Esere git",
-    "competition": "Yarışmaya git"
+    "competition": "Yarışmaya git",
+    "liveEvent": "Etkinliğe katıl"
   },
   "search": {
     "title": "Ara",
@@ -1076,6 +1077,7 @@
         "paylasimlar": "Paylaşımlar",
         "galeri": "Galeri",
         "yarismalar": "Yarışmalar",
+        "etkinlikler": "Etkinlikler",
         "uyeler": "Üyeler"
       },
       "postsEmpty": "Bu kulüp henüz bir şey paylaşmadı.",
@@ -1087,7 +1089,8 @@
       "membersHidden": "Üye listesini yalnızca kulübün üyeleri görür.",
       "membersMore": "İlk {count} üye gösteriliyor.",
       "galleryPagination": "Galeri sayfaları",
-      "competitionsEmpty": "Kulübün henüz yayınlanmış yarışması yok."
+      "competitionsEmpty": "Kulübün henüz yayınlanmış yarışması yok.",
+      "liveEventsEmpty": "Bu kulübün yaklaşan etkinliği yok."
     },
     "form": {
       "name": "Kulübün adı",
@@ -1147,7 +1150,8 @@
         "members": "Üyeler",
         "pending": "{count} bekleyen istek",
         "posts": "Paylaşımlar",
-        "competitions": "Yarışmalar"
+        "competitions": "Yarışmalar",
+        "liveEvents": "Etkinlikler"
       },
       "settings": {
         "title": "Ayarlar",
@@ -1635,6 +1639,129 @@
         "duplicateRank": "İki katılım aynı sırayı alamaz."
       },
       "keep": "Vazgeç"
+    },
+    "manageLiveEvents": {
+      "title": "Etkinlikler",
+      "intro": "Etkinliğin türünü seç, adım adım doldur ve yayınla. Yayınlanınca kulüp sayfasına ve magazine bir etkinlik paylaşımı düşer.",
+      "create": "Yeni etkinlik",
+      "form": {
+        "type": "Etkinlik türü",
+        "title": "Etkinliğin adı",
+        "titleRequired": "Bir ad yaz.",
+        "start": "Taslağı başlat",
+        "starting": "Başlatılıyor…"
+      },
+      "errors": {
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Taslak başlatılamadı. Tekrar dene."
+      },
+      "list": {
+        "title": "Kulübün etkinlikleri",
+        "empty": "Henüz etkinlik yok.",
+        "edit": "Düzenle",
+        "editName": "{title} etkinliğini düzenle",
+        "when": "{date}",
+        "noDate": "Tarih seçilmedi",
+        "participants": "{count, plural, other {# katılımcı}}"
+      }
+    },
+    "liveEventWizard": {
+      "back": "Etkinlikler",
+      "stepsLabel": "Kurulum adımları",
+      "steps": {
+        "tur": "Tür",
+        "bilgi": "Bilgiler",
+        "kapsam": "Kapsam ve tarih",
+        "sureler": "Süreler",
+        "onizleme": "Önizleme",
+        "lobi": "Lobi"
+      },
+      "save": "Kaydet ve devam et",
+      "saveOnly": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kaydedildi",
+      "previous": "Geri",
+      "lockedNote": "Etkinlik yayında: kimlerin katılabileceği artık değişmez. Kontenjan katılanların altına inemez.",
+      "finishedNote": "Bu etkinlik bitti ya da iptal edildi; artık değişmez.",
+      "fields": {
+        "title": "Etkinliğin adı",
+        "description": "Açıklama",
+        "descriptionHint": "Boş satır yeni paragraf başlatır.",
+        "location": "Yer",
+        "locationHint": "Örneğin resim atölyesi ya da konferans salonu.",
+        "audience": "Kimler katılabilir",
+        "audienceHint": "Gizli bir kulüpte “tüm kullanıcılar” seçilse de etkinliği yalnızca üyeler görür.",
+        "capacity": "Kontenjan",
+        "capacityHint": "En az {min}, en çok {max} kişi.",
+        "scheduledAt": "Başlangıç",
+        "timezone": "Saatler Türkiye saatiyle.",
+        "drawMinutes": "Çizim süresi (dakika)",
+        "drawMinutesHint": "{min}–{max} dakika.",
+        "submitGrace": "Gönderim payı (saniye)",
+        "submitGraceHint": "Çizim bitince fotoğrafı çekip göndermek için ek süre. Önerilen 120 saniye.",
+        "slideSeconds": "Her eserin sahnede kalma süresi (saniye)",
+        "slideSecondsHint": "Oylamada her gönderi bu kadar gösterilir. Önerilen 30 saniye.",
+        "anonymousVoting": "Oylamada isimleri gizle (sonuçta açılır)"
+      },
+      "cover": {
+        "label": "Kapak görseli",
+        "previewAlt": "Etkinliğin kapak görseli",
+        "choose": "Görsel seç",
+        "change": "Değiştir",
+        "remove": "Kaldır",
+        "uploading": "Yükleniyor…",
+        "hint": "JPEG, PNG ya da WebP, en çok 10 MB. 16:10 oranında kırpılır.",
+        "errors": {
+          "wrongType": "Yalnızca JPEG, PNG ya da WebP.",
+          "tooLarge": "Dosya 10 MB'tan büyük.",
+          "unreadable": "Görsel okunamadı.",
+          "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+          "failed": "Yüklenemedi. Tekrar dene."
+        }
+      },
+      "preview": {
+        "title": "Önizleme",
+        "intro": "Katılımcılar etkinliği böyle görecek.",
+        "missing": "Yayınlamadan önce eksikler: {fields}.",
+        "fieldNames": {
+          "title": "ad",
+          "scheduledAt": "başlangıç"
+        }
+      },
+      "publish": "Yayınla",
+      "publishing": "Yayınlanıyor…",
+      "published": "Etkinlik yayınlandı",
+      "view": "Etkinlik sayfasını gör",
+      "lobby": {
+        "title": "Lobi",
+        "intro": "Etkinlik günü lobiyi aç: sahnede QR kod ve 6 haneli kod görünür, katılımcılar telefonlarıyla katılır.",
+        "notYet": "Lobi, etkinlik yayınlanınca açılabilir.",
+        "open": "Lobiyi aç",
+        "opening": "Açılıyor…",
+        "code": "Katılım kodu",
+        "qrAlt": "Etkinlik sayfasının QR kodu",
+        "scan": "Telefonunun kamerasıyla okut ya da {address} adresine girip kodu yaz.",
+        "participants": "Katılımcılar",
+        "participantsCount": "{count} / {capacity} kişi",
+        "noParticipants": "Henüz katılan yok.",
+        "refresh": "Yenile",
+        "closed": "Lobi kapalı.",
+        "failed": "Olmadı. Tekrar dene."
+      },
+      "delete": "Taslağı sil",
+      "deleteConfirm": "Taslak silinsin mi? Bu geri alınamaz.",
+      "deleting": "Siliniyor…",
+      "cancel": "Etkinliği iptal et",
+      "cancelConfirm": "Etkinlik iptal edilsin mi? Paylaşımı kaldırılır, katılımcılar etkinliğe giremez.",
+      "cancelling": "İptal ediliyor…",
+      "keep": "Vazgeç",
+      "errors": {
+        "LIVE_EVENT_LOCKED": "Bu alan artık değiştirilemez.",
+        "LIVE_EVENT_INCOMPLETE": "Yayınlamak için eksikleri doldur.",
+        "CONFLICT": "Bu arada başka biri kaydetti. Sayfayı yenileyip tekrar dene.",
+        "VALIDATION_ERROR": "Bazı alanlar geçerli değil. Başlangıç ileri bir tarih olmalı.",
+        "generic": "Kaydedilemedi. Tekrar dene."
+      }
     }
   },
   "invite": {
@@ -2005,6 +2132,98 @@
         "post_unfeatured": "paylaşımı seçkiden çıkardı",
         "report_resolved": "bir şikâyeti çözdü",
         "report_rejected": "bir şikâyeti reddetti"
+      }
+    }
+  },
+  "liveEvents": {
+    "title": "Etkinlikler",
+    "metaDescription": "Kulüplerin canlı etkinlikleri: canlı çizim yarışmaları ve diğerleri.",
+    "sectionTitle": "Etkinlikler",
+    "sectionIntro": "Kulüplerin canlı etkinlikleri. Katıl, belirlenen sürede çiz, eserini gönder ve oyla.",
+    "sections": {
+      "upcoming": "Yaklaşan ve canlı",
+      "past": "Biten etkinlikler"
+    },
+    "empty": {
+      "upcoming": "Şu an yaklaşan etkinlik yok.",
+      "past": "Henüz biten etkinlik yok."
+    },
+    "type": {
+      "live_drawing": "Canlı çizim"
+    },
+    "typeHint": {
+      "live_drawing": "Katılımcılar belirlenen sürede çizer, eserinin fotoğrafını çekip gönderir. Sonra gönderiler sahnede gösterilir, herkes telefonundan oy verir ve ilk 5 açıklanır."
+    },
+    "status": {
+      "draft": "Taslak",
+      "published": "Yayında",
+      "lobby": "Lobi açık",
+      "drawing": "Çizim sürüyor",
+      "voting": "Oylama",
+      "results": "Sonuçlar",
+      "finished": "Bitti",
+      "cancelled": "İptal edildi"
+    },
+    "audience": {
+      "club_members": "Yalnızca kulüp üyeleri",
+      "all_users": "Tüm kullanıcılar"
+    },
+    "card": {
+      "when": "Tarih",
+      "places": "{count} / {capacity} kişi",
+      "full": "Dolu",
+      "live": "Şimdi canlı"
+    },
+    "codeLink": "Katılım kodun mu var?",
+    "page": {
+      "back": "Etkinlikler",
+      "organizer": "Düzenleyen",
+      "when": "Ne zaman",
+      "where": "Nerede",
+      "who": "Kimler katılabilir",
+      "places": "Kontenjan",
+      "placesValue": "{count} / {capacity} kişi katıldı",
+      "drawTime": "Çizim süresi",
+      "drawMinutes": "{count, plural, other {# dakika}}",
+      "about": "Etkinlik hakkında",
+      "announcement": "Duyuruyu oku",
+      "manage": "Etkinliği yönet",
+      "join": "Katıl",
+      "joining": "Katılıyor…",
+      "leave": "Ayrıl",
+      "leaving": "Ayrılıyor…",
+      "joined": "Katıldın. Etkinlik başlayınca buradan devam edeceksin.",
+      "blocked": {
+        "sign_in": "Katılmak için giriş yap.",
+        "not_eligible": "Bu etkinliğe yalnızca kulüp üyeleri katılabilir.",
+        "full": "Kontenjan doldu.",
+        "closed": "Katılım kapandı."
+      },
+      "signIn": "Giriş yap",
+      "errors": {
+        "LIVE_EVENT_FULL": "Kontenjan az önce doldu.",
+        "LIVE_EVENT_CLOSED": "Katılım kapandı.",
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Olmadı. Tekrar dene."
+      },
+      "cancelledNote": "Bu etkinlik iptal edildi.",
+      "metaDescription": "{club} kulübünün etkinliği: {date}."
+    },
+    "code": {
+      "title": "Etkinliğe katıl",
+      "intro": "Sahnedeki 6 haneli kodu yaz.",
+      "label": "Katılım kodu",
+      "submit": "Katıl",
+      "submitting": "Katılıyor…",
+      "signIn": "Kodla katılmak için önce giriş yap.",
+      "errors": {
+        "shape": "Kod 6 rakamdan oluşur.",
+        "LIVE_EVENT_CODE_INVALID": "Bu kodla açık bir etkinlik yok. Kodu kontrol et.",
+        "LIVE_EVENT_FULL": "Kontenjan doldu.",
+        "LIVE_EVENT_CLOSED": "Katılım kapandı.",
+        "FORBIDDEN": "Bu etkinliğe katılamazsın.",
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Olmadı. Tekrar dene."
       }
     }
   }

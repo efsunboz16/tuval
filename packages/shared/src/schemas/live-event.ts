@@ -1,0 +1,245 @@
+import { z } from 'zod';
+
+import { LIVE_EVENT_AUDIENCES } from '../permissions';
+import { competitionPersonSchema } from './competition';
+import { PROFILE_MEDIA_MAX_BYTES, PROFILE_MEDIA_TYPES } from './media';
+import { postClubSchema } from './post';
+
+// Live events (ROADMAP 11.1, docs/EVENTS.md): a club's one-off, timed events people join.
+
+/** The kinds of live event; the wizard's first step. More come later (EVENTS.md §1). */
+export const LIVE_EVENT_TYPES = ['live_drawing'] as const;
+export type LiveEventType = (typeof LIVE_EVENT_TYPES)[number];
+
+/**
+ * Where an event stands (EVENTS.md §3). 11.1 moves draft → published → lobby, and to
+ * cancelled; the running states come with the live channel (11.2–11.5).
+ */
+export const LIVE_EVENT_STATUSES = [
+  'draft',
+  'published',
+  'lobby',
+  'drawing',
+  'voting',
+  'results',
+  'finished',
+  'cancelled',
+] as const;
+export type LiveEventStatus = (typeof LIVE_EVENT_STATUSES)[number];
+
+/** A participant: still in, left of their own accord, or taken out by the organiser. */
+export const LIVE_EVENT_PARTICIPANT_STATUSES = ['joined', 'left', 'removed'] as const;
+export type LiveEventParticipantStatus = (typeof LIVE_EVENT_PARTICIPANT_STATUSES)[number];
+
+/** Joining (and leaving) is open in these states. */
+export const LIVE_EVENT_JOINABLE: readonly LiveEventStatus[] = ['published', 'lobby'];
+/** Out and not over: the upcoming and live list. */
+export const LIVE_EVENT_ACTIVE: readonly LiveEventStatus[] = [
+  'published',
+  'lobby',
+  'drawing',
+  'voting',
+  'results',
+];
+
+/** The platform's ceiling on an event's participants (EVENTS.md §8; user's decision). */
+export const EVENT_MAX_CAPACITY = 100;
+export const EVENT_MIN_CAPACITY = 2;
+export const LIVE_EVENT_TITLE_MAX = 140;
+export const LIVE_EVENT_DESCRIPTION_MAX = 4000;
+export const LIVE_EVENT_LOCATION_MAX = 140;
+/** Events are scheduled at most a year ahead. */
+export const LIVE_EVENT_SCHEDULE_MAX_DAYS = 365;
+export const LIVE_EVENTS_PAGE_SIZE = 24;
+export const LIVE_EVENTS_MAX_PAGE = 100;
+/** The code people type on their phone to join from the stage (EVENTS.md §3). */
+export const LIVE_EVENT_JOIN_CODE_LENGTH = 6;
+
+const isoDate = z.iso.datetime();
+
+// ── Types and their settings ──────────────────────────────────────────────────────────
+
+/** A live drawing contest: draw for a while, send a photo, vote on the stage (§3). */
+export const liveDrawingSettingsSchema = z.object({
+  type: z.literal('live_drawing'),
+  drawMinutes: z.number().int().min(5).max(240),
+  /** After the drawing time, to photograph and send. */
+  submitGraceSeconds: z.number().int().min(0).max(600),
+  /** How long each submission is on the stage while people vote. */
+  slideSeconds: z.number().int().min(10).max(120),
+  /** Names stay hidden while voting, shown with the results (§11.2). */
+  anonymousVoting: z.boolean(),
+});
+export type LiveDrawingSettings = z.infer<typeof liveDrawingSettingsSchema>;
+
+/** Settings by type: a new type is a new member here. */
+export const liveEventSettingsSchema = z.discriminatedUnion('type', [liveDrawingSettingsSchema]);
+export type LiveEventSettings = z.infer<typeof liveEventSettingsSchema>;
+
+/** What a new event of each type starts with. */
+export function defaultLiveEventSettings(type: LiveEventType): LiveEventSettings {
+  switch (type) {
+    case 'live_drawing':
+      return {
+        type,
+        drawMinutes: 45,
+        submitGraceSeconds: 120,
+        slideSeconds: 30,
+        anonymousVoting: true,
+      };
+  }
+}
+
+// ── Reading ───────────────────────────────────────────────────────────────────────────
+
+/** An event in a list: under /yarismalar, a club's tab, the app. */
+export const liveEventSummarySchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  type: z.enum(LIVE_EVENT_TYPES),
+  title: z.string(),
+  /** POST_COVER_SIZE; null when it has none. */
+  coverUrl: z.url().nullable(),
+  club: postClubSchema,
+  status: z.enum(LIVE_EVENT_STATUSES),
+  scheduledAt: isoDate.nullable(),
+  location: z.string().nullable(),
+  audience: z.enum(LIVE_EVENT_AUDIENCES),
+  capacity: z.number().int(),
+  participantCount: z.number().int(),
+});
+export type LiveEventSummary = z.infer<typeof liveEventSummarySchema>;
+
+/** Why the viewer may not join now. */
+export const LIVE_EVENT_JOIN_BLOCKS = ['sign_in', 'not_eligible', 'full', 'closed'] as const;
+export type LiveEventJoinBlock = (typeof LIVE_EVENT_JOIN_BLOCKS)[number];
+
+/** GET /live-events/:slug */
+export const liveEventDetailSchema = liveEventSummarySchema.extend({
+  description: z.array(z.string()),
+  settings: liveEventSettingsSchema,
+  /** The event post in the magazine and on the club page. */
+  postSlug: z.string().nullable(),
+  viewer: z.object({
+    joined: z.boolean(),
+    canJoin: z.boolean(),
+    /** Why not, when not joined; null when they may, or already did. */
+    blockedBy: z.enum(LIVE_EVENT_JOIN_BLOCKS).nullable(),
+    /** Runs the event: edits, opens the lobby, the stage. */
+    manages: z.boolean(),
+  }),
+});
+export type LiveEventDetail = z.infer<typeof liveEventDetailSchema>;
+
+const pageQuery = z.object({
+  page: z.coerce.number().int().min(1).max(LIVE_EVENTS_MAX_PAGE).default(1),
+});
+
+/** Upcoming and running, soonest first; or past (finished), latest first. */
+export const LIVE_EVENT_LIST_STATES = ['upcoming', 'past'] as const;
+export type LiveEventListState = (typeof LIVE_EVENT_LIST_STATES)[number];
+
+/** GET /live-events: events open to all users, of listed clubs. */
+export const liveEventsQuerySchema = pageQuery.extend({
+  state: z.enum(LIVE_EVENT_LIST_STATES).default('upcoming'),
+});
+export type LiveEventsQuery = z.infer<typeof liveEventsQuerySchema>;
+
+/** GET /clubs/:slug/live-events: what the viewer may see of the club's events. */
+export const clubLiveEventsQuerySchema = liveEventsQuerySchema;
+export type ClubLiveEventsQuery = z.infer<typeof clubLiveEventsQuerySchema>;
+
+export const liveEventsPageSchema = z.object({
+  items: z.array(liveEventSummarySchema),
+  page: z.number().int().min(1),
+  pageCount: z.number().int().min(0),
+});
+export type LiveEventsPage = z.infer<typeof liveEventsPageSchema>;
+
+// ── Running one (the club's admins and owner) ─────────────────────────────────────────
+
+/** POST /clubs/:slug/live-events: a draft of a type, with its title. */
+export const createLiveEventSchema = z.object({
+  type: z.enum(LIVE_EVENT_TYPES),
+  title: z.string().trim().min(1).max(LIVE_EVENT_TITLE_MAX),
+});
+export type CreateLiveEventInput = z.infer<typeof createLiveEventSchema>;
+
+/**
+ * PATCH /live-events/:id: the wizard's steps. Once published, the type's settings, the
+ * text and the place still change; who it is for and when only while it is not yet
+ * running, and the capacity never below those who joined.
+ */
+export const updateLiveEventSchema = z
+  .object({
+    /** The version the editor started from; a save by someone else meanwhile is CONFLICT. */
+    expectedUpdatedAt: isoDate,
+    title: z.string().trim().min(1).max(LIVE_EVENT_TITLE_MAX),
+    /** Plain text; blank lines separate paragraphs. */
+    description: z.string().max(LIVE_EVENT_DESCRIPTION_MAX),
+    location: z.string().trim().max(LIVE_EVENT_LOCATION_MAX).nullable(),
+    audience: z.enum(LIVE_EVENT_AUDIENCES),
+    capacity: z.number().int().min(EVENT_MIN_CAPACITY).max(EVENT_MAX_CAPACITY),
+    scheduledAt: isoDate.nullable(),
+    settings: liveEventSettingsSchema,
+    /** Only removing: a cover is set by uploading one. */
+    cover: z.null(),
+  })
+  .partial()
+  .required({ expectedUpdatedAt: true });
+export type UpdateLiveEventInput = z.infer<typeof updateLiveEventSchema>;
+
+export const liveEventParticipantSchema = competitionPersonSchema.extend({
+  joinedAt: isoDate,
+});
+export type LiveEventParticipant = z.infer<typeof liveEventParticipantSchema>;
+
+/** GET /live-events/:id/manage: for the wizard and the lobby. */
+export const managedLiveEventSchema = liveEventSummarySchema.extend({
+  description: z.string(),
+  settings: liveEventSettingsSchema,
+  /** Open while the lobby is (EVENTS.md §3); null otherwise. */
+  joinCode: z.string().nullable(),
+  /** Those who joined, earliest first. */
+  participants: z.array(liveEventParticipantSchema),
+  postSlug: z.string().nullable(),
+  updatedAt: isoDate,
+});
+export type ManagedLiveEvent = z.infer<typeof managedLiveEventSchema>;
+
+/** GET /clubs/:slug/live-events/manage: every event of the club, drafts too. */
+export const managedLiveEventsSchema = z.object({ items: z.array(managedLiveEventSchema) });
+export type ManagedLiveEvents = z.infer<typeof managedLiveEventsSchema>;
+
+// ── Joining ───────────────────────────────────────────────────────────────────────────
+
+/** POST /live-events/join-by-code: the code on the stage. */
+export const joinLiveEventByCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{${LIVE_EVENT_JOIN_CODE_LENGTH}}$`)),
+});
+export type JoinLiveEventByCodeInput = z.infer<typeof joinLiveEventByCodeSchema>;
+
+/** POST /live-events/:id/join, /join-by-code: where the person now is. */
+export const liveEventJoinedSchema = z.object({
+  slug: z.string(),
+  participantCount: z.number().int(),
+});
+export type LiveEventJoined = z.infer<typeof liveEventJoinedSchema>;
+
+/** POST /live-events/:id/media/upload-url: the cover, as for posts. */
+export const liveEventMediaUploadRequestSchema = z.object({
+  mime: z.enum(PROFILE_MEDIA_TYPES),
+  bytes: z.number().int().min(1).max(PROFILE_MEDIA_MAX_BYTES),
+});
+export type LiveEventMediaUploadRequest = z.infer<typeof liveEventMediaUploadRequestSchema>;
+
+export const liveEventMediaCompleteSchema = z.object({ key: z.string().min(1).max(200) });
+export type LiveEventMediaCompleteInput = z.infer<typeof liveEventMediaCompleteSchema>;
+
+/** The stage's QR code: the event's page with the code, for phones to open. */
+export function liveEventJoinPath(slug: string): string {
+  return `/etkinlikler/${slug}`;
+}

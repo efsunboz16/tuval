@@ -3,11 +3,14 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { CompetitionGrid } from '@/components/competitions/competition-grid';
+import { LiveEventGrid } from '@/components/live-events/live-event-grid';
 import { SectionHeading } from '@/components/home/section-heading';
 import { SmoothScroll } from '@/components/shell/smooth-scroll';
 import { EmptyState } from '@/components/ui/empty-state';
 import { COMPETITIONS_PATH } from '@/lib/competition-paths';
 import { loadCompetitions } from '@/lib/competitions';
+import { LIVE_EVENT_CODE_PATH } from '@/lib/live-event-paths';
+import { loadLiveEvents } from '@/lib/live-events';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('competitions');
@@ -32,12 +35,15 @@ function parsePage(value: string | string[] | undefined): number {
  */
 export default async function CompetitionsPage({ searchParams }: PageProps<'/yarismalar'>) {
   const pastPage = parsePage((await searchParams).sayfa);
-  const [open, upcoming, past] = await Promise.all([
+  const [open, upcoming, past, events, pastEvents] = await Promise.all([
     loadCompetitions('open'),
     loadCompetitions('upcoming'),
     loadCompetitions('past', pastPage),
+    loadLiveEvents('upcoming'),
+    loadLiveEvents('past'),
   ]);
   const t = await getTranslations('competitions');
+  const tEvents = await getTranslations('liveEvents');
   const pageHref = (page: number) =>
     page > 1
       ? `${COMPETITIONS_PATH}?sayfa=${page}#yarismalar-past`
@@ -67,6 +73,33 @@ export default async function CompetitionsPage({ searchParams }: PageProps<'/yar
             <CompetitionGrid competitions={upcoming.items} />
           </section>
         ) : null}
+
+        <section
+          id="etkinlikler"
+          aria-labelledby="etkinlikler-title"
+          className="grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-6"
+        >
+          <SectionHeading id="etkinlikler-title" title={tEvents('sectionTitle')} />
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <p className="max-w-[60ch] type-body text-muted-foreground">
+              {tEvents('sectionIntro')}
+            </p>
+            <Link href={LIVE_EVENT_CODE_PATH} className="type-label underline underline-offset-4">
+              {tEvents('codeLink')}
+            </Link>
+          </div>
+          {events.items.length === 0 ? (
+            <EmptyState>{tEvents('empty.upcoming')}</EmptyState>
+          ) : (
+            <LiveEventGrid events={events.items} />
+          )}
+          {pastEvents.items.length > 0 ? (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-6">
+              <h3 className="type-h4">{tEvents('sections.past')}</h3>
+              <LiveEventGrid events={pastEvents.items} />
+            </div>
+          ) : null}
+        </section>
 
         <section aria-labelledby="yarismalar-past" className="grid grid-cols-[minmax(0,1fr)] gap-6">
           <SectionHeading id="yarismalar-past" title={t('sections.past')} />

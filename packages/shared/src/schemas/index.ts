@@ -11,6 +11,7 @@ export * from './digitize';
 export * from './home';
 export * from './invite';
 export * from './join-request';
+export * from './live-event';
 export * from './media';
 export * from './notification';
 export * from './post';

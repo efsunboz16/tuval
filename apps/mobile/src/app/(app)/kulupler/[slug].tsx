@@ -11,6 +11,7 @@ import { ClubJoin } from '@/components/clubs/club-join';
 import {
   ClubCompetitions,
   ClubGallery,
+  ClubLiveEvents,
   ClubMembers,
   ClubPosts,
 } from '@/components/clubs/club-sections';
@@ -20,7 +21,7 @@ import { formatDay } from '@/lib/dates';
 import { refreshClub, useClub } from '@/lib/queries';
 import { makeStyles, spacing, type } from '@/theme';
 
-const TABS = ['paylasimlar', 'galeri', 'yarismalar', 'uyeler'] as const;
+const TABS = ['paylasimlar', 'galeri', 'yarismalar', 'etkinlikler', 'uyeler'] as const;
 type Tab = (typeof TABS)[number];
 
 /** Cover 3:1, as the web's club header (DESIGN.md §5.3). */
@@ -171,6 +172,7 @@ export default function ClubScreen() {
         {tab === 'paylasimlar' ? <ClubPosts slug={data.slug} /> : null}
         {tab === 'galeri' ? <ClubGallery club={data} /> : null}
         {tab === 'yarismalar' ? <ClubCompetitions slug={data.slug} /> : null}
+        {tab === 'etkinlikler' ? <ClubLiveEvents slug={data.slug} /> : null}
         {tab === 'uyeler' ? <ClubMembers club={data} /> : null}
       </>
     );

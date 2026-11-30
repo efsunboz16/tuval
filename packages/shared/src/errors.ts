@@ -79,6 +79,16 @@ export const ERROR_STATUS = {
   COMPETITION_NOT_JUDGING: 409,
   /** A work entered in a running competition cannot be deleted; withdraw it first. */
   ARTWORK_IN_COMPETITION: 409,
+  /** A live event goes out with what participants need: a time and the type's settings (ROADMAP 11.1). */
+  LIVE_EVENT_INCOMPLETE: 400,
+  /** Published: who it is for and when it is are fixed until cancelled; running or finished: nothing changes. */
+  LIVE_EVENT_LOCKED: 409,
+  /** Joining is open from publishing until the drawing starts, and leaving too. */
+  LIVE_EVENT_CLOSED: 409,
+  /** As many participants as the event takes. */
+  LIVE_EVENT_FULL: 409,
+  /** No event's lobby has this join code open. */
+  LIVE_EVENT_CODE_INVALID: 404,
   /** One's own work, post, club or account cannot be reported. */
   REPORT_OWN_TARGET: 400,
   /** The report has been answered already. */

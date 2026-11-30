@@ -447,7 +447,9 @@
     "inviteSignedOut": "Kulübe katılmak için giriş yap. Girişten sonra davet yeniden açılır.",
     "signIn": "Giriş yap",
     "signUp": "Hesap oluştur",
-    "later": "Vazgeç"
+    "later": "Vazgeç",
+    "liveEventTitle": "Etkinliğe katıl",
+    "liveEventSignedOut": "Etkinliğe katılmak için giriş yap. Girişten sonra etkinlik yeniden açılır."
   },
   "invite": {
     "title": "Kulübe davet",
@@ -525,6 +527,7 @@
         "paylasimlar": "Paylaşımlar",
         "galeri": "Galeri",
         "yarismalar": "Yarışmalar",
+        "etkinlikler": "Etkinlikler",
         "uyeler": "Üyeler"
       },
       "postsEmpty": "Bu kulüp henüz bir şey paylaşmadı.",
@@ -532,7 +535,8 @@
       "competitionsEmpty": "Kulübün henüz yayınlanmış yarışması yok.",
       "more": "Daha fazla göster",
       "notFound": "Bu kulüp bulunamadı ya da görme iznin yok.",
-      "inviteOnlyHint": "Bu kulübe yöneticinin paylaştığı davet bağlantısı ya da QR koduyla katılırsın."
+      "inviteOnlyHint": "Bu kulübe yöneticinin paylaştığı davet bağlantısı ya da QR koduyla katılırsın.",
+      "liveEventsEmpty": "Bu kulübün yaklaşan etkinliği yok."
     },
     "join": {
       "join": "Kulübe katıl",
@@ -1394,5 +1398,76 @@
     "light": "Açık",
     "dark": "Koyu (Gece galerisi)",
     "note": "Telefonla aynı seçiliyken uygulama, telefonun açık ya da koyu ayarını izler."
+  },
+  "liveEvents": {
+    "title": "Etkinlikler",
+    "upcoming": "Yaklaşan etkinlikler",
+    "codeButton": "Kodla katıl",
+    "type": {
+      "live_drawing": "Canlı çizim"
+    },
+    "typeHint": {
+      "live_drawing": "Katılımcılar belirlenen sürede çizer, eserinin fotoğrafını çekip gönderir. Sonra gönderiler sahnede gösterilir, herkes telefonundan oy verir ve ilk 5 açıklanır."
+    },
+    "status": {
+      "draft": "Taslak",
+      "published": "Yayında",
+      "lobby": "Lobi açık",
+      "drawing": "Çizim sürüyor",
+      "voting": "Oylama",
+      "results": "Sonuçlar",
+      "finished": "Bitti",
+      "cancelled": "İptal edildi"
+    },
+    "audience": {
+      "club_members": "Yalnızca kulüp üyeleri",
+      "all_users": "Tüm kullanıcılar"
+    },
+    "page": {
+      "title": "Etkinlik",
+      "notFound": "Etkinlik bulunamadı ya da görme iznin yok.",
+      "organizer": "Düzenleyen",
+      "when": "Ne zaman",
+      "where": "Nerede",
+      "who": "Kimler katılabilir",
+      "places": "Kontenjan",
+      "placesValue": "{count} / {capacity} kişi katıldı",
+      "drawTime": "Çizim süresi",
+      "drawMinutes": "{count} dakika",
+      "about": "Etkinlik hakkında",
+      "announcement": "Duyuruyu oku",
+      "join": "Katıl",
+      "leave": "Ayrıl",
+      "joined": "Katıldın. Etkinlik başlayınca buradan devam edeceksin.",
+      "blocked": {
+        "sign_in": "Katılmak için giriş yap.",
+        "not_eligible": "Bu etkinliğe yalnızca kulüp üyeleri katılabilir.",
+        "full": "Kontenjan doldu.",
+        "closed": "Katılım kapandı."
+      },
+      "errors": {
+        "LIVE_EVENT_FULL": "Kontenjan az önce doldu.",
+        "LIVE_EVENT_CLOSED": "Katılım kapandı.",
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Olmadı. Tekrar dene."
+      },
+      "cancelledNote": "Bu etkinlik iptal edildi."
+    },
+    "code": {
+      "title": "Kodla katıl",
+      "lead": "Sahnedeki 6 haneli kodu yaz ya da QR kodu okut.",
+      "label": "Katılım kodu",
+      "submit": "Katıl",
+      "scan": "QR kodu okut",
+      "errors": {
+        "shape": "Kod 6 rakamdan oluşur.",
+        "LIVE_EVENT_CODE_INVALID": "Bu kodla açık bir etkinlik yok. Kodu kontrol et.",
+        "LIVE_EVENT_FULL": "Kontenjan doldu.",
+        "LIVE_EVENT_CLOSED": "Katılım kapandı.",
+        "FORBIDDEN": "Bu etkinliğe katılamazsın.",
+        "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
+        "generic": "Olmadı. Tekrar dene."
+      }
+    }
   }
 }

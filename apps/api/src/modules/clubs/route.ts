@@ -12,6 +12,11 @@ import {
   clubPostsPageSchema,
   clubCompetitionsQuerySchema,
   competitionsPageSchema,
+  clubLiveEventsQuerySchema,
+  createLiveEventSchema,
+  liveEventsPageSchema,
+  managedLiveEventSchema,
+  managedLiveEventsSchema,
   createCompetitionSchema,
   managedCompetitionSchema,
   managedCompetitionsSchema,
@@ -56,6 +61,7 @@ import {
   listClubCompetitions,
   listManagedCompetitions,
 } from '../competitions/service';
+import { createLiveEvent, listClubLiveEvents, listManagedLiveEvents } from '../live-events/service';
 import { createClubInvite, listClubInvites, revokeClubInvite } from '../invites/service';
 import {
   joinClub,
@@ -393,6 +399,45 @@ const createCompetitionRoute = createRoute({
   },
 });
 
+const liveEventsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/live-events',
+  tags: ['Clubs'],
+  summary: 'The club page’s live events tab: upcoming or past; members-only ones for members',
+  request: { params: slugParam, query: clubLiveEventsQuerySchema },
+  responses: {
+    200: json(liveEventsPageSchema, 'A page of live events'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const manageLiveEventsRoute = createRoute({
+  method: 'get',
+  path: '/{slug}/live-events/manage',
+  tags: ['Clubs'],
+  summary: 'Every live event of the club, drafts too (admins and owner)',
+  request: { params: slugParam },
+  responses: {
+    200: json(managedLiveEventsSchema, 'Live events'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const createLiveEventRoute = createRoute({
+  method: 'post',
+  path: '/{slug}/live-events',
+  tags: ['Clubs'],
+  summary: 'Start a live event draft of a type, with its title (admins and owner)',
+  request: { params: slugParam, ...body(createLiveEventSchema) },
+  responses: {
+    201: json(managedLiveEventSchema, 'The new draft'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
 export interface ClubRouteDeps {
   db: Db;
   storage: Storage;
@@ -428,6 +473,7 @@ export function createClubRoutes({
   router.post('/:slug/join-requests', rateLimit({ limit: 10, windowMs: HOUR, key: byUser }));
   router.post('/:slug/posts', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:slug/competitions', rateLimit({ limit: 20, windowMs: HOUR, key: byUser }));
+  router.post('/:slug/live-events', rateLimit({ limit: 20, windowMs: HOUR, key: byUser }));
   router.post('/:slug/*', writeLimit);
 
   /** The signed-in viewer on routes open to visitors. */
@@ -545,6 +591,26 @@ export function createClubRoutes({
     .openapi(createCompetitionRoute, async (c) =>
       c.json(
         await createCompetition(db, c.get('actor'), c.req.valid('param').slug, c.req.valid('json')),
+        201,
+      ),
+    )
+    .openapi(liveEventsRoute, async (c) =>
+      c.json(
+        await listClubLiveEvents(
+          db,
+          await viewer(c),
+          c.req.valid('param').slug,
+          c.req.valid('query'),
+        ),
+        200,
+      ),
+    )
+    .openapi(manageLiveEventsRoute, async (c) =>
+      c.json(await listManagedLiveEvents(db, await viewer(c), c.req.valid('param').slug), 200),
+    )
+    .openapi(createLiveEventRoute, async (c) =>
+      c.json(
+        await createLiveEvent(db, c.get('actor'), c.req.valid('param').slug, c.req.valid('json')),
         201,
       ),
     )

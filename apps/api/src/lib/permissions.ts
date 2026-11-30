@@ -6,6 +6,7 @@ import {
   type ClubStatus,
   type ClubVisibility,
   type CompetitionEligibility,
+  type LiveEventAudience,
   type PostStatus,
   type PostVisibility,
 } from '@tuval/shared';
@@ -53,6 +54,8 @@ export type ClubAction =
   | 'club.post.hide'
   /** Create competitions, judge them, publish results (ROADMAP 6.7). */
   | 'club.competition.manage'
+  /** Create, run and cancel live events (ROADMAP 11.1, docs/EVENTS.md §2). */
+  | 'club.live_event.manage'
   /** Create and revoke invite links (ROADMAP 6.3). */
   | 'club.invite.manage'
   /** Answer requests to join (ROADMAP 6.4). */
@@ -75,6 +78,8 @@ export type ClubAction =
   | 'club.moderate';
 /** Entering a competition (ROADMAP 6.7). */
 export type CompetitionAction = 'competition.enter';
+/** Seeing a live event and joining it (ROADMAP 11.1). */
+export type LiveEventAction = 'live_event.view' | 'live_event.join';
 /** Not tied to one club or person: the platform's own rows of the matrix. */
 export type PlatformAction =
   | 'club.create'
@@ -102,6 +107,7 @@ export type Action =
   | PostAction
   | ClubAction
   | CompetitionAction
+  | LiveEventAction
   | PlatformAction;
 
 export interface ProfileResource {
@@ -175,6 +181,15 @@ export interface CompetitionResource {
   viewerIsJudge: boolean;
 }
 
+/** A live event as seeing and joining it need it; its state is checked by its service. */
+export interface LiveEventResource {
+  type: 'live_event';
+  club: Omit<ClubResource, 'type' | 'target'>;
+  audience: LiveEventAudience;
+  /** The viewer is banned from the club: an outsider who may not join either. */
+  viewerBanned: boolean;
+}
+
 export interface PlatformResource {
   type: 'platform';
 }
@@ -185,6 +200,7 @@ export type Resource =
   | PostResource
   | ClubResource
   | CompetitionResource
+  | LiveEventResource
   | PlatformResource;
 
 /** Actions that only read; allowed for suspended accounts so they can still see their data. */
@@ -277,6 +293,7 @@ function canInClub(actor: Actor, action: ClubAction, club: ClubResource): boolea
     case 'club.post.publish':
       return POST_ROLES.has(role);
     case 'club.competition.manage':
+    case 'club.live_event.manage':
     case 'club.gallery.moderate':
     case 'club.invite.manage':
     case 'club.requests.review':
@@ -309,6 +326,28 @@ function canEnter(resource: CompetitionResource): boolean {
     return resource.eligibility === 'all_users' && club.visibility === 'public';
   }
   return ADMIN_ROLES.has(role) ? resource.adminsCanEnter : true;
+}
+
+/**
+ * Seeing a live event (EVENTS.md §2): its club must be visible; one for the club's members
+ * stays with them (and platform admins), one for all users is seen by whoever sees the
+ * club, visitors included.
+ */
+function liveEventVisible(actor: Actor | null, resource: LiveEventResource): boolean {
+  if (!clubVisible(actor, resource.club)) return false;
+  if (resource.audience === 'all_users') return true;
+  return resource.club.viewerRole !== null || actor?.platformRole === 'admin';
+}
+
+/**
+ * Joining a live event: the club is active and the person not banned from it; members
+ * always, others when it is for all users and the club is public (as competitions).
+ */
+function canJoin(resource: LiveEventResource): boolean {
+  const { club } = resource;
+  if (club.deleted || club.status !== 'active' || resource.viewerBanned) return false;
+  if (club.viewerRole !== null) return true;
+  return resource.audience === 'all_users' && club.visibility === 'public';
 }
 
 function canOnPlatform(actor: Actor, action: PlatformAction): boolean {
@@ -346,6 +385,9 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
   if (action === 'club.view' && resource.type === 'club' && !actor) {
     return clubVisible(null, resource);
   }
+  if (action === 'live_event.view' && resource.type === 'live_event') {
+    return liveEventVisible(actor, resource);
+  }
 
   if (!actor) return false;
 
@@ -368,6 +410,7 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
   if (resource.type === 'post') return false;
   if (resource.type === 'club') return isClubAction(action) && canInClub(actor, action, resource);
   if (resource.type === 'competition') return action === 'competition.enter' && canEnter(resource);
+  if (resource.type === 'live_event') return action === 'live_event.join' && canJoin(resource);
   if (resource.type === 'platform') {
     return isPlatformAction(action) && canOnPlatform(actor, action);
   }

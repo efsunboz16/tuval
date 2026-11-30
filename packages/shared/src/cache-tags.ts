@@ -15,6 +15,8 @@ export const CACHE_TAG = {
   clubs: 'clubs',
   /** /yarismalar and competition pages (ROADMAP 6.7). */
   competitions: 'competitions',
+  /** The live events lists: under /yarismalar, a club's tab (ROADMAP 11.1). */
+  liveEvents: 'live-events',
 } as const;
 
 export const artworkCacheTag = (id: string) => `artwork:${id}`;

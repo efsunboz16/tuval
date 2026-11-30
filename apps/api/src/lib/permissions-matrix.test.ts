@@ -7,6 +7,7 @@ import {
   type Action,
   type ClubResource,
   type CompetitionResource,
+  type LiveEventResource,
   type Resource,
 } from './permissions';
 import type { Actor } from './session';
@@ -64,6 +65,20 @@ const competition = (
     eligibility: 'club_members',
     adminsCanEnter: false,
     viewerIsJudge: false,
+    ...overrides,
+  };
+};
+
+const liveEvent = (
+  column: Column,
+  overrides: Partial<Omit<LiveEventResource, 'type' | 'club'>> = {},
+): LiveEventResource => {
+  const { type: _type, target: _target, ...facts } = club(column);
+  return {
+    type: 'live_event',
+    club: facts,
+    audience: 'club_members',
+    viewerBanned: false,
     ...overrides,
   };
 };
@@ -150,6 +165,36 @@ const ROWS: Row[] = [
     action: 'competition.enter',
     resource: (c) => competition(c, { viewerIsJudge: true, adminsCanEnter: true }),
     marks: '--------',
+  },
+  {
+    label: 'create, run and cancel live events',
+    action: 'club.live_event.manage',
+    resource: club,
+    marks: '----YY--',
+  },
+  {
+    label: "see a live event for the club's members",
+    action: 'live_event.view',
+    resource: liveEvent,
+    marks: '--YYYY-Y',
+  },
+  {
+    label: 'see a live event for all users',
+    action: 'live_event.view',
+    resource: (c) => liveEvent(c, { audience: 'all_users' }),
+    marks: 'YYYYYYYY',
+  },
+  {
+    label: "join a live event for the club's members",
+    action: 'live_event.join',
+    resource: liveEvent,
+    marks: '--YYYY--',
+  },
+  {
+    label: 'join a live event for all users',
+    action: 'live_event.join',
+    resource: (c) => liveEvent(c, { audience: 'all_users' }),
+    marks: '-YYYYYYY',
   },
   {
     label: 'create or revoke invite links',
@@ -327,6 +372,38 @@ describe('club rules around the matrix', () => {
         club: { ...resource.club, visibility: 'private' },
       }),
     ).toBe(false);
+  });
+
+  it('a live event for all users in a private club stays with its members', () => {
+    const resource = liveEvent('user', { audience: 'all_users' });
+    const hidden = { ...resource, club: { ...resource.club, visibility: 'private' as const } };
+    expect(can(owner, 'live_event.view', hidden)).toBe(false);
+    expect(can(owner, 'live_event.join', hidden)).toBe(false);
+    const member = liveEvent('member', { audience: 'all_users' });
+    expect(
+      can(owner, 'live_event.join', { ...member, club: { ...member.club, visibility: 'private' } }),
+    ).toBe(true);
+  });
+
+  it('nobody joins a live event of a club that is not active, or from which they are banned', () => {
+    const resource = liveEvent('member', { audience: 'all_users' });
+    for (const status of ['pending', 'suspended'] as const) {
+      expect(
+        can(owner, 'live_event.join', { ...resource, club: { ...resource.club, status } }),
+        status,
+      ).toBe(false);
+    }
+    const banned = liveEvent('user', { audience: 'all_users', viewerBanned: true });
+    expect(can(owner, 'live_event.view', banned)).toBe(true);
+    expect(can(owner, 'live_event.join', banned)).toBe(false);
+  });
+
+  it('suspended and deletion-pending accounts see live events but do not join them', () => {
+    for (const status of ['suspended', 'pending_deletion'] as const) {
+      const actor = testActor({ status });
+      expect(can(actor, 'live_event.view', liveEvent('member')), status).toBe(true);
+      expect(can(actor, 'live_event.join', liveEvent('member')), status).toBe(false);
+    }
   });
 
   it('a deleted club is gone for everyone, platform admins included', () => {

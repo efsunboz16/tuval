@@ -242,7 +242,7 @@ Kurallar:
 - **club_artworks**: `PK(clubId, artworkId)`, `addedBy?` (`set null`), `status: 'approved'|'pending'` (v1'de hep `approved`; `pending` ileride ön onay isteyen kulüpler için), `addedAt` · indeksler `(clubId, addedAt desc)`, `(artworkId)` — üyelerin kendi eserlerini kulüp galerisine eklemesi. Eklenebilen: kendi, `ready`, `private` olmayan (`profile` ya da `public`; `profile` eser portfolyoda zaten herkese açık), silinmemiş eser; üye başına kulüpte en çok 200 (`CLUB_ARTWORK_LIMIT`), aksi `CLUB_ARTWORK_NOT_ELIGIBLE`. Galeride görünür: eser hâlâ böyleyse, sanatçının portfolyosu yayında ve hesabı aktifse ve sanatçı kulübün **aktif** üyesiyse; ayrılan ya da banlanan üyenin satırları silinmez, okumada düşer (dönerse geri gelir). Eseri sanatçısı her zaman, başkasınınkini `club.gallery.moderate` (admin/owner) çıkarır. Eserin görünürlüğü değişince ya da silinince bulunduğu kulüplerin `club:{slug}` etiketi tazelenir. Uygulama: `apps/api/src/modules/club-artworks/` (Faz 6.6).
 
 ### 5.7 Magazin ve yarışmalar
-- **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `deletedAt?`
+- **posts**: `id`, `clubId?` (null = platform editoryal), `authorId`, `type: 'news'|'announcement'|'event'|'competition'|'results'`, `title`, `slug UQ` (başlık + kısa ID), `excerpt?` (≤ 280), `coverKey?`, `content jsonb` (Tiptap JSON), `contentHtml` (sunucuda üretilmiş, sanitize edilmiş), `visibility: 'public'|'members'`, `status: 'draft'|'scheduled'|'published'|'archived'`, `publishAt?`, `publishedAt?`, `pinnedUntil?`, `featuredAt?` (platform editörü seçer), `eventStartsAt?`, `eventEndsAt?`, `eventLocation?`, `competitionId?`, `liveEventId?` (11.1), `deletedAt?`
   - Okuma kuralı (`post.view`, Faz 5.1): yalnızca `published` + `publishedAt ≤ şimdi` + silinmemiş; editoryal (`clubId = null`) yalnızca `public`; kulüp paylaşımı kulüp `active` ise, `members` ayrıca aktif üye veya platform admini. Görülemeyen paylaşım 404. Taslak/zamanlanmış önizleme yönetim ekranlarından (6.5).
   - `clubId` FK'sı `0007_clubs` ile geldi (6.1); `competitionId` FK'sı `0012_competitions` ile (6.7). Kulüp paylaşımı magazine ve ana sayfaya yalnızca kulüp listelenirken (`active` + `public` + silinmemiş) düşer; private kulübün paylaşımları `public` olsa da yalnızca üyelere ve platform adminine görünür. `authorId` nullable (`set null`): kulüp paylaşımı yazarından uzun yaşar; yazar askıda/silinmeyi bekliyorsa künyede `null`.
   - Kapak `POST_COVER_SIZE` (1600×1000, kırpılır; kapak, eser değil).
@@ -251,6 +251,12 @@ Kurallar:
   - "Açık / kapalı" durumu tarihlerden **türetilir**, saklanmaz: `competitionPhase()` (`packages/shared/src/schemas/competition.ts`) → `draft | upcoming | open | judging | results | cancelled`; `judging` durumu dakikalık taramayla yazılır ama okuma ona güvenmez.
 - **competition_entries**: `id`, `competitionId FK`, `artworkId FK`, `userId FK`, `statement?` (≤ 1000, sanatçı açıklaması), `status: 'submitted'|'withdrawn'|'disqualified'`, `shortlistedAt?` (jürinin kısa listesi), `rank?`, `award?` ("Birincilik", "Jüri özel ödülü"; ≤ 60), `submittedAt` · `UQ(competitionId, artworkId)` · indeksler `(competitionId, status)`, `(userId)`, `(artworkId)`. Geri çekmek satırı `withdrawn` yapar; aynı eserle yeniden katılım satırı yeniden açar.
   - Uygulama: `apps/api/src/modules/competitions/` (Faz 6.7), migration `0012_competitions` (`posts.competitionId` FK'sı da, `set null`).
+- **live_events** (11.1, `docs/EVENTS.md §5`): `id`, `clubId FK`, `type: 'live_drawing'`, `title`, `slug UQ` (yayınlanana kadar başlığı izler), `description jsonb` (paragraflar, ≤ 4000), `coverKey?` (`live-events/{id}/{sha8}.webp`), `location?` (≤ 140), `audience: 'club_members'|'all_users'`, `capacity int` (2–`EVENT_MAX_CAPACITY` = 100), `settings jsonb` (türe göre Zod birleşimi `liveEventSettingsSchema`; `live_drawing`: `drawMinutes` 5–240, `submitGraceSeconds` 0–600, `slideSeconds` 10–120, `anonymousVoting`), `status: 'draft'|'published'|'lobby'|'drawing'|'voting'|'results'|'finished'|'cancelled'`, `scheduledAt?` (yayın ister, ileride olmalı), `joinCode?` (6 rakam; `status = 'lobby'` iken tekil kısmi indeks), `lobbyOpenedAt?`, aşama ve sahne alanları (11.2–11.5: `drawingStartedAt?`, `drawingEndsAt?`, `submitClosesAt?`, `votingStartedAt?`, `resultsAt?`, `slideIndex?`, `slideStartedAt?`, `paused`), `createdBy?`, `publishedAt?`, `cancelledAt?`, `deletedAt?` (yalnızca taslak) · indeksler `(clubId, createdAt desc)`, `(status, scheduledAt)`.
+  - Yayın aynı transaction'da bağlı `event` paylaşımını yazar (`posts.liveEventId`, `set null`; `eventStartsAt` = `scheduledAt`, `eventLocation`, görünürlük kapsamı izler: üyeler → `members`, herkes → `public`); etkinlik düzenlenince paylaşım da güncellenir, iptalde `archived`.
+  - Yayından sonra kapsam sabit, kontenjan katılanların altına inmez; çalışan, biten, iptal edilen etkinlik değişmez (`LIVE_EVENT_LOCKED`).
+- **live_event_participants**: `id`, `eventId FK`, `userId FK`, `status: 'joined'|'left'|'removed'`, `joinedAt` · `UQ(eventId, userId)` · indeksler `(eventId, status, joinedAt)`, `(userId)`. Katılım ve ayrılma etkinlik satırı `FOR UPDATE` ile kilitlenerek yapılır: son yere aynı anda iki kişi gelirse biri `LIVE_EVENT_FULL` alır.
+- **live_event_log** (yalnızca ekleme): `id`, `eventId FK`, `at`, `actorId?`, `kind` (`created`, `published`, `edited`, `lobby_opened`, `joined`, `left`, `cancelled`, …), `payload jsonb` · indeks `(eventId, at)`.
+  - Uygulama: `apps/api/src/modules/live-events/` (Faz 11.1), migration `0017_live_events`.
 
 ### 5.8 Sistem
 - **notifications**: `id`, `userId` (cascade), `type` (`club.post_published`, `club.join_requested`, `competition.deadline_soon`, `competition.results`, `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`, `createdAt` · indeksler `(userId, createdAt desc, id desc)`, `(userId) where readAt is null`. Migration `0013_notifications` (6.8; `competitions.reminderSentAt` de).
@@ -304,6 +310,9 @@ Kurallar:
 | Editoryal paylaşım (clubId = null) | — | — | — | — | — | — | ✅ | ✅ |
 | Eser / paylaşım "seçki" yap (featured) | — | — | — | — | — | — | ✅ | ✅ |
 | Şikâyet incele, içerik gizle, kullanıcı askıya al | — | — | — | — | — | — | — | ✅ |
+| Canlı etkinlik oluştur / yönet / iptal et (11.1) | — | — | — | — | ✅ | ✅ | — | — |
+| Kulüp üyelerine açık canlı etkinliği gör / katıl | — | — | ✅ | ✅ | ✅ | ✅ | — | gör ✅ |
+| Tüm kullanıcılara açık canlı etkinliği gör / katıl | gör ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 \* Yönetici kendi kulübünün yarışmasına katılabilir mi: yarışma ayarı (`adminsCanEnter`, default false). Jüri olan katılamaz.
 
@@ -412,6 +421,20 @@ Taban: `/api/v1`. Auth: `/api/auth/*` (Better Auth). Doküman: `/api/docs` (Scal
 | PATCH | `/competitions/:id/entries/:entryId` | Jüri: `{ shortlisted?, disqualified?, rank?, award? }` (son tarihten sonra, sonuçtan önce; değilse `COMPETITION_NOT_JUDGING`) |
 | GET | `/competitions/:id/entries` | `?page=` (48'lik) `entriesVisibility`'ye göre (`always`: açılıştan, `after_deadline`: son tarihten sonra, `admins_only`: yalnızca yöneticiler; görünmüyorsa 403); jüri diskalifiyeleri ve kısa listeyi de görür |
 | POST | `/competitions/:id/results` | `{ winners: [{ entryId, rank, award }] }` → `results_published` + otomatik `results` paylaşımı + eserlerde rozet + katılımcılara `competition.results` bildirimi |
+
+**Canlı etkinlikler** (11.1, `docs/EVENTS.md`)
+| Method | Yol | Açıklama |
+|---|---|---|
+| GET | `/live-events` | `?state=upcoming|past&page=` (24'lük; listelenen kulüplerin tüm kullanıcılara açık etkinlikleri; yaklaşan ve canlı: en yakın başlangıç önce, geçmiş: bitenler) |
+| GET | `/live-events/:slug` | Detay; `viewer`: `joined`, `canJoin`, `blockedBy` (`sign_in`/`not_eligible`/`full`/`closed`), `manages`. Kapsam dışına ve taslağı yönetmeyene 404 |
+| GET | `/clubs/:slug/live-events` · `/clubs/:slug/live-events/manage` | Kulüp sekmesi (üyelere üyelerin etkinlikleri de) / yönetim listesi (taslaklar dahil, admin/owner) |
+| POST | `/clubs/:slug/live-events` | `{ type, title }` ile taslak (admin/owner; saatte 20) |
+| GET | `/live-events/:id/manage` | Sihirbaz ve lobi için: katılım kodu (lobi açıkken), katılımcılar |
+| PATCH / DELETE | `/live-events/:id` | Sihirbaz adımı (`expectedUpdatedAt`, yoksa `CONFLICT`; `LIVE_EVENT_LOCKED`) / yalnızca taslak silinir |
+| POST | `/live-events/:id/publish` · `/open-lobby` · `/cancel` | Yayınla (eksikse `LIVE_EVENT_INCOMPLETE`) + bağlı `event` paylaşımı / lobiyi aç (6 haneli kod) / iptal |
+| POST | `/live-events/:id/join` · `/leave` | Katıl / ayrıl (yayında veya lobide; `LIVE_EVENT_FULL`, `LIVE_EVENT_CLOSED`); dakikada 20 |
+| POST | `/live-events/join-by-code` | `{ code }` (açık lobi; `LIVE_EVENT_CODE_INVALID`, kapsam yine geçerli); dakikada 10 |
+| POST | `/live-events/:id/media/upload-url` · `/media/complete` | Kapak (yarışmalarla aynı akış) |
 
 **Diğer**
 | Method | Yol | Açıklama |

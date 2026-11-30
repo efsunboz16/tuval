@@ -17,6 +17,7 @@ import { can, type PostResource } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
 import { listPublicWorksByIds } from '../artworks/public-works';
+import { findLiveEventById } from '../live-events/repository';
 import { findCompetitionById } from '../competitions/repository';
 import { toSummaries } from '../artworks/service';
 import { findMembership } from '../clubs/repository';
@@ -208,6 +209,9 @@ export async function getPost(
     ),
     competitionSlug: found.post.competitionId
       ? ((await findCompetitionById(db, found.post.competitionId))?.slug ?? null)
+      : null,
+    liveEventSlug: found.post.liveEventId
+      ? ((await findLiveEventById(db, found.post.liveEventId))?.slug ?? null)
       : null,
   };
 }

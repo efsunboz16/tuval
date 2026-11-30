@@ -2,10 +2,17 @@ import { INVITE_TOKEN_PATTERN, uploadSessionTokenSchema } from '@tuval/shared';
 import type { Href } from 'expo-router';
 
 // The links the app answers (ARCHITECTURE.md §9): the web's "Eser ekle" QR code
-// (/m/yukle/<token>) and club invites (/davet/<token>), either as https addresses on the
-// site or with the app's own scheme (tuval://m/yukle/<token>).
+// (/m/yukle/<token>), club invites (/davet/<token>) and a live event's stage code
+// (/etkinlikler/<slug>, ROADMAP 11.1), either as https addresses on the site or with the
+// app's own scheme (tuval://m/yukle/<token>).
 
-export type AppLink = { kind: 'upload'; token: string } | { kind: 'invite'; token: string };
+export type AppLink =
+  | { kind: 'upload'; token: string }
+  | { kind: 'invite'; token: string }
+  | { kind: 'live_event'; slug: string };
+
+/** A slug as the API makes them: lowercase words and a short id, joined by hyphens. */
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Reads a scanned code or an opened address. Any host is accepted: the token is the whole
@@ -33,6 +40,10 @@ export function parseAppLink(text: string): AppLink | null {
     const token = parts[1]!;
     return INVITE_TOKEN_PATTERN.test(token) ? { kind: 'invite', token } : null;
   }
+  if (parts.length === 2 && parts[0] === 'etkinlikler' && parts[1] !== 'katil') {
+    const slug = parts[1]!;
+    return slug.length <= 200 && SLUG_PATTERN.test(slug) ? { kind: 'live_event', slug } : null;
+  }
   return null;
 }
 
@@ -41,7 +52,12 @@ export function parseAppLink(text: string): AppLink | null {
  * has its own page. The root-level /m/yukle and /davet routes are only gates to these.
  */
 export function screenOf(link: AppLink): Href {
-  return link.kind === 'upload'
-    ? { pathname: '/yukle/baglan', params: { token: link.token } }
-    : { pathname: '/katil/[token]', params: { token: link.token } };
+  switch (link.kind) {
+    case 'upload':
+      return { pathname: '/yukle/baglan', params: { token: link.token } };
+    case 'invite':
+      return { pathname: '/katil/[token]', params: { token: link.token } };
+    case 'live_event':
+      return { pathname: '/etkinlikler/[slug]', params: { slug: link.slug } };
+  }
 }

@@ -1,0 +1,159 @@
+'use client';
+
+import type { ManagedLiveEvent } from '@tuval/shared';
+import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+
+import { FormMessage } from '@/components/auth/fields';
+import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api';
+import { LIVE_EVENT_CODE_PATH, liveEventPath } from '@/lib/live-event-paths';
+
+/** The QR code as an SVG data URL; dark on white whatever the theme, so phones read it. */
+async function qrDataUrl(url: string): Promise<string> {
+  const { default: QRCode } = await import('qrcode');
+  const svg = await QRCode.toString(url, {
+    type: 'svg',
+    errorCorrectionLevel: 'M',
+    margin: 2,
+    color: { dark: '#1b1b1b', light: '#ffffff' },
+  });
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** "123 456": the code read out in two halves. */
+const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
+
+/**
+ * The lobby (ROADMAP 11.1, EVENTS.md §3): opening it gives the six-digit code; the QR
+ * code opens the event's page on a phone. Who joined is listed earliest first. The list
+ * is refreshed by hand until the live channel (11.2) updates it by itself.
+ */
+export function LobbyPanel({
+  event,
+  onChange,
+}: {
+  event: ManagedLiveEvent;
+  onChange: (event: ManagedLiveEvent) => void;
+}) {
+  const t = useTranslations('clubs.liveEventWizard.lobby');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  /** The QR code and the host it points at; known only in the browser. */
+  const [qr, setQr] = useState<{ url: string; host: string } | null>(null);
+  const origin = qr?.host ?? '';
+
+  const open = event.status === 'lobby' && event.joinCode !== null;
+  useEffect(() => {
+    if (!open) return;
+    const { origin: base, host } = window.location;
+    let live = true;
+    void qrDataUrl(`${base}${liveEventPath(event.slug)}`).then((url) => {
+      if (live) setQr({ url, host });
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, event.slug]);
+
+  async function run(request: () => Promise<Response>) {
+    setBusy(true);
+    setFailed(false);
+    const res = await request();
+    setBusy(false);
+    if (res.status !== 200) return setFailed(true);
+    onChange((await res.json()) as ManagedLiveEvent);
+  }
+
+  const openLobby = () =>
+    run(() => api['live-events'][':id']['open-lobby'].$post({ param: { id: event.id } }));
+  const refresh = () =>
+    run(() => api['live-events'][':id'].manage.$get({ param: { id: event.id } }));
+
+  return (
+    <section data-slot="live-event-lobby" aria-labelledby="live-event-lobby" className="grid gap-6">
+      <div className="grid gap-1">
+        <h2 id="live-event-lobby" className="type-h3">
+          {t('title')}
+        </h2>
+        <p className="max-w-[60ch] type-body text-muted-foreground">{t('intro')}</p>
+      </div>
+
+      {event.status === 'draft' ? (
+        <p className="type-body text-muted-foreground">{t('notYet')}</p>
+      ) : event.status === 'published' ? (
+        <Button type="button" className="w-fit" disabled={busy} onClick={() => void openLobby()}>
+          {busy ? t('opening') : t('open')}
+        </Button>
+      ) : open ? (
+        <div className="grid gap-6 border border-cetvel p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+          <div className="size-48 justify-self-center bg-white sm:size-56">
+            {qr ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a data URL made here
+              <img src={qr.url} alt={t('qrAlt')} className="size-full" />
+            ) : null}
+          </div>
+          <div className="grid gap-3">
+            <p className="type-meta text-muted-foreground">{t('code')}</p>
+            <p
+              data-slot="live-event-code"
+              className="type-poster text-[clamp(2.5rem,7vw,5.5rem)] leading-none whitespace-nowrap tabular-nums"
+              aria-label={event.joinCode ?? undefined}
+            >
+              {event.joinCode ? spaced(event.joinCode) : null}
+            </p>
+            <p className="type-label-info text-muted-foreground">
+              {t('scan', { address: `${origin}${LIVE_EVENT_CODE_PATH}` })}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="type-body text-muted-foreground">{t('closed')}</p>
+      )}
+
+      {event.status !== 'draft' ? (
+        <div className="grid gap-3 border-t border-cetvel pt-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h3 className="type-h4">{t('participants')}</h3>
+            <div className="flex items-center gap-3">
+              <span className="type-label tabular-nums">
+                {t('participantsCount', {
+                  count: event.participantCount,
+                  capacity: event.capacity,
+                })}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void refresh()}
+              >
+                {t('refresh')}
+              </Button>
+            </div>
+          </div>
+          {event.participants.length === 0 ? (
+            <p className="type-body text-muted-foreground">{t('noParticipants')}</p>
+          ) : (
+            <ol
+              data-slot="live-event-participants"
+              className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {event.participants.map((person) => (
+                <li
+                  key={person.userId}
+                  className="flex items-baseline gap-2 border-b border-cetvel py-2 type-body"
+                >
+                  {`${person.firstName} ${person.lastName}`.trim()}
+                  <span className="type-label-info text-muted-foreground">@{person.username}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      ) : null}
+      {failed ? <FormMessage tone="error">{t('failed')}</FormMessage> : null}
+    </section>
+  );
+}

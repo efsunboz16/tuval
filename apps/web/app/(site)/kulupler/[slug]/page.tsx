@@ -10,11 +10,13 @@ import { ClubHeader } from '@/components/clubs/club-header';
 import { ClubPosts } from '@/components/clubs/club-posts';
 import { ClubTabPagination } from '@/components/clubs/tab-pagination';
 import { CompetitionGrid } from '@/components/competitions/competition-grid';
+import { LiveEventGrid } from '@/components/live-events/live-event-grid';
 import { ReportButton } from '@/components/reports/report-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { clubPath } from '@/lib/club-paths';
 import { loadClubCompetitions } from '@/lib/competitions';
+import { loadClubLiveEvents } from '@/lib/live-events';
 import {
   CLUB_TABS,
   clubTabHref,
@@ -156,6 +158,7 @@ async function ClubTabContent({
   canAddArtworks: boolean;
 }) {
   const t = await getTranslations('clubs');
+  const tEvents = await getTranslations('liveEvents');
   switch (tab) {
     case 'paylasimlar':
       return <ClubPosts slug={slug} page={await loadClubPosts(slug, page)} />;
@@ -180,6 +183,38 @@ async function ClubTabContent({
             page={competitions.page}
             pageCount={competitions.pageCount}
           />
+        </div>
+      );
+    }
+    case 'etkinlikler': {
+      const [upcoming, past] = await Promise.all([
+        loadClubLiveEvents(slug, 'upcoming', page),
+        loadClubLiveEvents(slug, 'past'),
+      ]);
+      if (upcoming.items.length === 0 && past.items.length === 0) {
+        return <EmptyState>{t('page.liveEventsEmpty')}</EmptyState>;
+      }
+      return (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 py-6">
+          {upcoming.items.length > 0 ? (
+            <div className="grid grid-cols-[minmax(0,1fr)]">
+              <LiveEventGrid events={upcoming.items} />
+              <ClubTabPagination
+                slug={slug}
+                tab="etkinlikler"
+                page={upcoming.page}
+                pageCount={upcoming.pageCount}
+              />
+            </div>
+          ) : (
+            <EmptyState>{t('page.liveEventsEmpty')}</EmptyState>
+          )}
+          {past.items.length > 0 ? (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+              <h3 className="type-h4">{tEvents('sections.past')}</h3>
+              <LiveEventGrid events={past.items} />
+            </div>
+          ) : null}
         </div>
       );
     }

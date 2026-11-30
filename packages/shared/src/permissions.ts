@@ -40,3 +40,7 @@ export function clubRoleAbove(role: ClubRole, other: ClubRole): boolean {
 /** Competitions (ROADMAP 6.7): who may enter. */
 export const COMPETITION_ELIGIBILITIES = ['club_members', 'all_users'] as const;
 export type CompetitionEligibility = (typeof COMPETITION_ELIGIBILITIES)[number];
+
+/** Live events (ROADMAP 11.1, docs/EVENTS.md §2): who sees one and may join it. */
+export const LIVE_EVENT_AUDIENCES = ['club_members', 'all_users'] as const;
+export type LiveEventAudience = (typeof LIVE_EVENT_AUDIENCES)[number];

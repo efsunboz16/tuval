@@ -85,6 +85,8 @@ export const postDetailSchema = postSummarySchema.extend({
   artworks: z.array(artworkSummarySchema),
   /** `competition` and `results` posts: the competition they present (ROADMAP 6.7). */
   competitionSlug: z.string().nullable(),
+  /** `event` posts written by a live event: the event, to join it (ROADMAP 11.1). */
+  liveEventSlug: z.string().nullable(),
 });
 export type PostDetail = z.infer<typeof postDetailSchema>;
 
