@@ -29,6 +29,8 @@ export interface JobPayloads {
   'live-event.advance': { eventId: string };
   /** Every minute: live events a lost `live-event.advance` left behind. */
   'live-events.sweep': Record<string, never>;
+  /** The vote has started: a push to the phones of those who sent a work (11.4). */
+  'live-event.vote-push': { eventId: string };
 }
 
 export type JobName = keyof JobPayloads;
@@ -46,6 +48,7 @@ export const JOB_NAMES = [
   'notifications.send-push',
   'live-event.advance',
   'live-events.sweep',
+  'live-event.vote-push',
 ] as const satisfies readonly JobName[];
 
 /**
@@ -80,6 +83,13 @@ const RETRY_OVERRIDES: Partial<Record<JobName, RetryOptions>> = {
     retryDelay: 5,
     retryBackoff: false,
     expireInSeconds: 120,
+  },
+  // Late is useless: one quick retry, then it is dropped.
+  'live-event.vote-push': {
+    retryLimit: 1,
+    retryDelay: 2,
+    retryBackoff: false,
+    expireInSeconds: 60,
   },
   // A whole room is waiting on it: retried at once, and the sweep is behind it anyway.
   'live-event.advance': {

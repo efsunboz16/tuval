@@ -11,8 +11,10 @@ import { makeLiveClub } from './platform-admin';
 // publishes (its event post reaches the club page); opens the lobby, which shows a QR
 // code and a six-digit code; someone else signs in on another browser and joins with the
 // code; the lobby lists them by itself (the live channel). The admin then runs the
-// drawing and the guest's page follows without reloading. Screenshots of each step at
-// both widths go with the report.
+// drawing and the guest's page follows without reloading; works come in; the stage shows
+// the lobby, the countdown and the slides, each phone votes, and a reload of the stage
+// picks up on the same slide (11.4). Screenshots of each step at both widths go with the
+// report.
 
 const HOUR = 60 * 60 * 1000;
 
@@ -59,7 +61,7 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   browser,
   request,
 }, testInfo) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const shot = (name: string) =>
     page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
 
@@ -127,11 +129,31 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(guestPage.getByText('Katıldın.')).toBeVisible();
   await guestPage.screenshot({ path: testInfo.outputPath('7-joined.png'), fullPage: true });
 
-  // The lobby lists them without reloading.
-  await expect(page.locator('[data-slot=live-event-participants] li')).toHaveCount(1, {
+  // A second person joins too: two works, so each has one to vote on.
+  const second = await browser.newContext();
+  const secondPage = await second.newPage();
+  await createAccount(secondPage, request, `Ressam ${uniqueSurname('Ay')}`, 'live-event-second');
+  await secondPage.goto('/etkinlikler/katil');
+  await secondPage.getByLabel('Katılım kodu').fill(codeText ?? '');
+  await secondPage.getByRole('button', { name: 'Katıl' }).click();
+  await expect(secondPage.getByText('Katıldın.')).toBeVisible();
+
+  // The lobby lists them without reloading; so does the stage.
+  await expect(page.locator('[data-slot=live-event-participants] li')).toHaveCount(2, {
     timeout: 5_000,
   });
   await shot('8-lobby-joined');
+  const stage = await page.context().newPage();
+  await stage.setViewportSize(page.viewportSize() ?? { width: 1440, height: 900 });
+  const eventSlug = /etkinlikler\/([^/?#]+)/.exec(
+    (await page.getByRole('link', { name: 'Sahneyi aç' }).getAttribute('href')) ?? '',
+  )?.[1];
+  await stage.goto(`/etkinlikler/${eventSlug}/sahne`);
+  await expect(stage.locator('[data-slot=live-event-code]')).toHaveAttribute(
+    'aria-label',
+    codeText ?? '',
+  );
+  await stage.screenshot({ path: testInfo.outputPath('8b-stage-lobby.png') });
 
   // The drawing starts; the guest's page shows it and the countdown, live.
   await page.getByRole('button', { name: 'Çizimi başlat' }).click();
@@ -145,12 +167,19 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await shot('9-drawing');
   await guestPage.screenshot({ path: testInfo.outputPath('10-guest-drawing.png'), fullPage: true });
 
-  // A work comes in; the organiser's list shows it without reloading.
+  // The stage counts down too.
+  await expect(stage.locator('[data-slot=live-event-countdown]')).toHaveText(/^(40|39):\d\d$/, {
+    timeout: 3_000,
+  });
+  await stage.screenshot({ path: testInfo.outputPath('9a-stage-drawing.png') });
+
+  // Works come in; the organiser's list shows them without reloading.
   const eventId = /etkinlikler\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
   await sendWork(guestPage, eventId);
+  await sendWork(secondPage, eventId);
   const works = page.locator('[data-slot=live-event-submissions] li');
-  await expect(works).toHaveCount(1, { timeout: 5_000 });
-  await expect(page.locator('[data-slot=live-event-submissions]')).toContainText('1 / 1 gönderi');
+  await expect(works).toHaveCount(2, { timeout: 5_000 });
+  await expect(page.locator('[data-slot=live-event-submissions]')).toContainText('2 / 2 gönderi');
   await shot('9b-submission');
 
   await page.getByRole('button', { name: 'Süreyi 5 dakika uzat' }).click();
@@ -165,7 +194,61 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(page.getByText('Gönderimler kapandı.', { exact: false })).toBeVisible();
   await expect(guestStatus).toHaveText('Gönderim kapandı', { timeout: 3_000 });
   await shot('11-closed');
+
+  // The vote: the works come up one by one on the stage, nameless; each phone scores the
+  // one that is not its own, once.
+  await page.getByRole('button', { name: 'Oylamayı başlat' }).click();
+  await page.getByRole('button', { name: 'Evet, başlat' }).click();
+  await expect(page.locator('[data-slot=live-event-slide]')).toHaveText('Eser 1 / 2');
+  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('1 / 2', {
+    timeout: 3_000,
+  });
+  await expect(stage.getByRole('img', { name: 'Oylanan eser, 1. sırada' })).toBeVisible();
+  await stage.screenshot({ path: testInfo.outputPath('12-stage-slide.png') });
+  await shot('12b-vote-panel');
+
+  /** Votes as the phone does for the work on the stage, unless it is the voter's own. */
+  async function voteNow(voter: Page) {
+    const res = await voter.request.get(`/api/v1/live-events/${eventId}/state`);
+    const state = (await res.json()) as {
+      viewer: { ownSlide: boolean };
+      voting: { slide: { submissionId: string } | null };
+    };
+    if (state.viewer.ownSlide || !state.voting.slide) return null;
+    const cast = () =>
+      voter.request.post(`/api/v1/live-events/${eventId}/votes`, {
+        headers: { origin: new URL(voter.url()).origin },
+        data: { submissionId: state.voting.slide?.submissionId, score: 4 },
+      });
+    expect((await cast()).status()).toBe(201);
+    expect((await cast()).status()).toBe(409);
+    return state.voting.slide.submissionId;
+  }
+  const firstVotes = [await voteNow(guestPage), await voteNow(secondPage)];
+  expect(firstVotes.filter(Boolean)).toHaveLength(1);
+
+  // The organiser skips to the next work; a reload of the stage picks up on it.
+  await stage.getByRole('button', { name: 'Sonraki eser' }).click();
+  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
+  await stage.reload();
+  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
+  const secondVotes = [await voteNow(guestPage), await voteNow(secondPage)];
+  expect(secondVotes.filter(Boolean)).toHaveLength(1);
+
+  // Paused from the keyboard; still paused after a reload.
+  await stage.locator('body').press(' ');
+  await expect(stage.getByText('Duraklatıldı', { exact: true })).toBeVisible({ timeout: 3_000 });
+  await stage.screenshot({ path: testInfo.outputPath('13-stage-paused.png') });
+  await stage.reload();
+  await expect(stage.getByText('Duraklatıldı', { exact: true })).toBeVisible();
+  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
+  await stage.getByRole('button', { name: 'Devam et' }).click();
+  await stage.getByRole('button', { name: 'Sonraki eser' }).click();
+  await expect(stage.getByText('Tüm eserler gösterildi')).toBeVisible();
+  await stage.screenshot({ path: testInfo.outputPath('14-stage-done.png') });
+  await stage.close();
   await guest.close();
+  await second.close();
 
   // Listed under the competitions (cached for a minute, so other events may show
   // before this one; the API tests check what is listed).

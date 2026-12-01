@@ -7,26 +7,16 @@ import { useEffect, useRef, useState } from 'react';
 import { FormMessage } from '@/components/auth/fields';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
+import { qrDataUrl, spacedCode as spaced } from '@/lib/qr';
 import { useLiveEventChannel } from '@/lib/live-event-channel';
-import { LIVE_EVENT_CODE_PATH, liveEventPath } from '@/lib/live-event-paths';
+import { LIVE_EVENT_CODE_PATH, liveEventPath, liveEventStagePath } from '@/lib/live-event-paths';
 
 import { RunPanel } from './run-panel';
 import { SubmissionList } from './submission-list';
+import { VotePanel } from './vote-panel';
 
-/** The QR code as an SVG data URL; dark on white whatever the theme, so phones read it. */
-async function qrDataUrl(url: string): Promise<string> {
-  const { default: QRCode } = await import('qrcode');
-  const svg = await QRCode.toString(url, {
-    type: 'svg',
-    errorCorrectionLevel: 'M',
-    margin: 2,
-    color: { dark: '#1b1b1b', light: '#ffffff' },
-  });
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/** "123 456": the code read out in two halves. */
-const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
+/** Works can be taken off the stage from the drawing until the results. */
+const HIDEABLE = ['drawing', 'submitting', 'closed', 'voting'];
 
 /**
  * The lobby (ROADMAP 11.1, 11.2, EVENTS.md §3): opening it gives the six-digit code; the
@@ -136,17 +126,39 @@ export function LobbyPanel({
         <p className="type-body text-muted-foreground">{t('closed')}</p>
       )}
 
-      {live.state && status !== 'published' && status !== 'cancelled' ? (
+      {status !== 'draft' && status !== 'cancelled' ? (
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 type-body">
+          <a
+            href={liveEventStagePath(event.slug)}
+            target="_blank"
+            rel="noopener"
+            className="type-label underline underline-offset-4"
+          >
+            {t('stage')}
+          </a>
+          <span className="type-label-info text-muted-foreground">{t('stageHint')}</span>
+        </p>
+      ) : null}
+
+      {live.state && status !== 'published' && status !== 'cancelled' && status !== 'voting' ? (
         <div className={lobbyShown ? 'border-t border-cetvel pt-6' : undefined}>
           <RunPanel state={live.state} offsetMs={live.offsetMs} />
+        </div>
+      ) : null}
+
+      {live.state && (status === 'closed' || status === 'voting') ? (
+        <div className="border-t border-cetvel pt-6">
+          <VotePanel state={live.state} offsetMs={live.offsetMs} />
         </div>
       ) : null}
 
       {live.state?.manage && live.state.drawingStartedAt ? (
         <div className="border-t border-cetvel pt-6">
           <SubmissionList
+            eventId={event.id}
             submissions={live.state.manage.submissions}
             participantCount={live.state.participantCount}
+            canHide={HIDEABLE.includes(status)}
           />
         </div>
       ) : null}

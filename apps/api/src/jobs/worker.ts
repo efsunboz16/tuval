@@ -12,7 +12,7 @@ import {
 } from './cleanup';
 import { sweepCompetitionDeadlines } from './competition-deadlines';
 import type { Attempt, JobDeps, JobHandler, JobHandlers } from './context';
-import { advanceLiveEventJob, sweepLiveEvents } from './live-events';
+import { advanceLiveEventJob, pushLiveVote, sweepLiveEvents } from './live-events';
 import { sendPushes } from './push-send';
 import { publishScheduledPost, SCHEDULED_SWEEP_CRON, sweepScheduledPosts } from './post-publish';
 
@@ -29,10 +29,14 @@ export const JOB_HANDLERS: JobHandlers = {
   'notifications.send-push': sendPushes,
   'live-event.advance': advanceLiveEventJob,
   'live-events.sweep': sweepLiveEvents,
+  'live-event.vote-push': pushLiveVote,
 };
 
 /** A room watches these: picked up within a second of their time (EVENTS.md §8). */
-const POLLING_SECONDS: Partial<Record<JobName, number>> = { 'live-event.advance': 1 };
+const POLLING_SECONDS: Partial<Record<JobName, number>> = {
+  'live-event.advance': 1,
+  'live-event.vote-push': 1,
+};
 
 /** pg-boss counts retries from 0; the last attempt is the one no retry follows. */
 export function attemptOf(retryCount: number, name?: JobName): Attempt {

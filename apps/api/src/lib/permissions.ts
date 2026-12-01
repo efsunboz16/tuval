@@ -79,7 +79,7 @@ export type ClubAction =
 /** Entering a competition (ROADMAP 6.7). */
 export type CompetitionAction = 'competition.enter';
 /** Seeing a live event and joining it (ROADMAP 11.1). */
-export type LiveEventAction = 'live_event.view' | 'live_event.join';
+export type LiveEventAction = 'live_event.view' | 'live_event.join' | 'live_event.vote';
 /** Not tied to one club or person: the platform's own rows of the matrix. */
 export type PlatformAction =
   | 'club.create'
@@ -350,6 +350,15 @@ function canJoin(resource: LiveEventResource): boolean {
   return resource.audience === 'all_users' && club.visibility === 'public';
 }
 
+/**
+ * Voting on the stage (ROADMAP 11.4): whoever still sees the event and is not banned from
+ * its club; the service adds that they joined and sent a work, and not for their own.
+ */
+function canVote(actor: Actor, resource: LiveEventResource): boolean {
+  if (resource.club.deleted || resource.viewerBanned) return false;
+  return liveEventVisible(actor, resource);
+}
+
 function canOnPlatform(actor: Actor, action: PlatformAction): boolean {
   switch (action) {
     case 'club.create':
@@ -410,7 +419,10 @@ export function can(actor: Actor | null, action: Action, resource: Resource): bo
   if (resource.type === 'post') return false;
   if (resource.type === 'club') return isClubAction(action) && canInClub(actor, action, resource);
   if (resource.type === 'competition') return action === 'competition.enter' && canEnter(resource);
-  if (resource.type === 'live_event') return action === 'live_event.join' && canJoin(resource);
+  if (resource.type === 'live_event') {
+    if (action === 'live_event.join') return canJoin(resource);
+    return action === 'live_event.vote' && canVote(actor, resource);
+  }
   if (resource.type === 'platform') {
     return isPlatformAction(action) && canOnPlatform(actor, action);
   }

@@ -307,6 +307,7 @@ export type LiveEventSubmission = z.infer<typeof liveEventSubmissionSchema>;
 
 /** A work in the organiser's live list. */
 export const managedLiveEventSubmissionSchema = competitionPersonSchema.extend({
+  id: z.uuid(),
   artworkId: z.uuid(),
   submittedAt: isoDate,
   replacedAt: isoDate.nullable(),
@@ -314,8 +315,61 @@ export const managedLiveEventSubmissionSchema = competitionPersonSchema.extend({
   imageUrl: z.url().nullable(),
   /** The server's digitization is done and kept. */
   digitized: z.boolean(),
+  /** Taken off the stage by the organiser (ROADMAP 11.4); its votes do not count. */
+  hiddenAt: isoDate.nullable(),
 });
 export type ManagedLiveEventSubmission = z.infer<typeof managedLiveEventSubmissionSchema>;
+
+// ── The stage and the vote (ROADMAP 11.4, EVENTS.md §3.6) ─────────────────────────────
+
+/** The five choices on the phones: a score from 1 to 5 (§11.1). */
+export const LIVE_EVENT_SCORES = [1, 2, 3, 4, 5] as const;
+export const LIVE_EVENT_SCORE_MAX = 5;
+/**
+ * A vote sent as a slide ends is still taken this long after: the tap was in time, the
+ * network was not. Later ones are turned away.
+ */
+export const LIVE_EVENT_VOTE_GRACE_MS = 1_500;
+
+/** POST /live-events/:id/votes: a score for the work on the stage now. */
+export const castLiveEventVoteSchema = z.object({
+  submissionId: z.uuid(),
+  score: z.number().int().min(1).max(LIVE_EVENT_SCORE_MAX),
+});
+export type CastLiveEventVoteInput = z.infer<typeof castLiveEventVoteSchema>;
+
+/** POST /live-events/:id/skip-slide: the slide being skipped; another one skips nothing. */
+export const skipLiveSlideSchema = z.object({ slideIndex: z.number().int().min(0) });
+export type SkipLiveSlideInput = z.infer<typeof skipLiveSlideSchema>;
+
+/** A vote taken. */
+export const liveEventVoteSchema = z.object({
+  submissionId: z.uuid(),
+  score: z.number().int().min(1).max(LIVE_EVENT_SCORE_MAX),
+});
+export type LiveEventVote = z.infer<typeof liveEventVoteSchema>;
+
+/** The slides as the channel sends them, while voting. */
+export const liveEventVotingSchema = z.object({
+  /** The slide on the stage, from 0; `slideCount` once the last is over. */
+  slideIndex: z.number().int(),
+  slideCount: z.number().int(),
+  slideStartedAt: isoDate,
+  /** null while paused or once the last slide is over. */
+  slideEndsAt: isoDate.nullable(),
+  /** What is left of the slide: frozen while paused. */
+  remainingMs: z.number().int(),
+  /** Every slide has been shown. */
+  done: z.boolean(),
+  /** The work on the stage, without its maker's name (§11.2). */
+  slide: z
+    .object({
+      submissionId: z.uuid(),
+      imageUrl: z.url().nullable(),
+    })
+    .nullable(),
+});
+export type LiveEventVoting = z.infer<typeof liveEventVotingSchema>;
 
 /**
  * Every message on GET /live-events/:id/stream (and GET /live-events/:id/state): the whole
@@ -343,7 +397,15 @@ export const liveEventStateSchema = z.object({
     manages: z.boolean(),
     /** When the viewer's own work reached storage; null before they send one. */
     submittedAt: isoDate.nullable(),
+    /** They sent a work, so they vote (EVENTS.md §2). */
+    canVote: z.boolean(),
+    /** The work on the stage is theirs. */
+    ownSlide: z.boolean(),
+    /** Their score for the work on the stage, once given. */
+    vote: z.number().int().nullable(),
   }),
+  /** The slides; null before voting starts. */
+  voting: liveEventVotingSchema.nullable(),
   /** Only for those who run it: the code on the stage, who is in, and their works. */
   manage: z
     .object({
@@ -377,6 +439,77 @@ export function liveEventStatusAt(event: LiveEventClock, now: Date): LiveEventSt
   }
   if (event.status === 'submitting') return closed ? 'closed' : 'submitting';
   return event.status;
+}
+
+/** How the slides move: the stored slide, and time. */
+export interface LiveSlideClock {
+  slideIndex: number | null;
+  slideStartedAt: Date | null;
+  slideCount: number;
+  paused: boolean;
+  pausedAt: Date | null;
+  /** When the slide before the current one ended; its votes are taken a moment longer. */
+  previousSlideEndedAt: Date | null;
+}
+
+export interface LiveSlideAt {
+  /** From 0; `slideCount` once every slide is over. */
+  index: number;
+  startedAt: Date;
+  /** null while paused or done. */
+  endsAt: Date | null;
+  remainingMs: number;
+  done: boolean;
+  previousEndedAt: Date | null;
+}
+
+/**
+ * The slide on the stage at `now`: the stored one moved on by every full slide time that
+ * has passed since it started (a late timed job never shows), held while paused.
+ */
+export function liveSlideAt(clock: LiveSlideClock, slideMs: number, now: Date): LiveSlideAt | null {
+  if (clock.slideIndex === null || !clock.slideStartedAt) return null;
+  const at = now.getTime();
+  let index = clock.slideIndex;
+  let startedAt = clock.slideStartedAt.getTime();
+  let previous = clock.previousSlideEndedAt?.getTime() ?? null;
+  const done = () => ({
+    index: clock.slideCount,
+    startedAt: new Date(startedAt),
+    endsAt: null,
+    remainingMs: 0,
+    done: true,
+    previousEndedAt: previous === null ? null : new Date(previous),
+  });
+  if (index >= clock.slideCount) return done();
+  if (clock.paused) {
+    const elapsed = (clock.pausedAt?.getTime() ?? at) - startedAt;
+    return {
+      index,
+      startedAt: new Date(startedAt),
+      endsAt: null,
+      remainingMs: Math.max(0, slideMs - elapsed),
+      done: false,
+      previousEndedAt: previous === null ? null : new Date(previous),
+    };
+  }
+  const passed = Math.max(0, Math.floor((at - startedAt) / slideMs));
+  if (passed > 0) {
+    const steps = Math.min(passed, clock.slideCount - index);
+    index += steps;
+    startedAt += steps * slideMs;
+    previous = startedAt;
+  }
+  if (index >= clock.slideCount) return done();
+  const endsAt = startedAt + slideMs;
+  return {
+    index,
+    startedAt: new Date(startedAt),
+    endsAt: new Date(endsAt),
+    remainingMs: endsAt - at,
+    done: false,
+    previousEndedAt: previous === null ? null : new Date(previous),
+  };
 }
 
 /** When the event next moves on by itself; null when only a person moves it. */

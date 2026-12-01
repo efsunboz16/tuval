@@ -1,5 +1,6 @@
 import {
   liveEventStatusAt,
+  liveSlideAt,
   nextLiveEventDeadline,
   type ExtendLiveDrawingInput,
   type LiveEventState,
@@ -15,6 +16,7 @@ import type { Club } from '../clubs/repository';
 import {
   appendLog,
   listOverdueLiveEvents,
+  listSlides,
   lockLiveEvent,
   signalLiveEvent,
   updateLiveEventById,
@@ -36,21 +38,31 @@ import { liveStateFor, loadLiveState } from './state';
 const MINUTE = 60_000;
 const SECOND = 1_000;
 
-interface Step {
+export interface Step {
   values: Partial<NewLiveEvent>;
   kind: string;
   payload?: Record<string, unknown>;
 }
 
-function lockedState(message: string): never {
+/** What to do to the event, decided under its lock (null: nothing). */
+export type StepOf = (event: LiveEvent, tx: Db) => Step | null | Promise<Step | null>;
+
+export function lockedState(message: string): never {
   throw new AppError('LIVE_EVENT_LOCKED', message);
 }
 
+/** How long each work is on the stage. */
+export const slideMsOf = (event: LiveEvent) => event.settings.slideSeconds * SECOND;
+
+/** The slide on the stage at `now`, from the event's stored slide and time. */
+export const slideOf = (event: LiveEvent, now: Date) => liveSlideAt(event, slideMsOf(event), now);
+
 /**
  * Writes down what time has already done to the event: a drawing whose time is up, a
- * grace that is over. Logged at the moment it happened, by nobody.
+ * grace that is over, slides whose time is up. Logged at the moment it happened, by nobody.
  */
 async function catchUp(db: Db, event: LiveEvent, now: Date): Promise<LiveEvent> {
+  if (event.status === 'voting') return catchUpSlides(db, event, now);
   const status = liveEventStatusAt(event, now);
   if (status === event.status) return event;
   if (event.status === 'drawing' && event.drawingEndsAt) {
@@ -73,24 +85,59 @@ async function catchUp(db: Db, event: LiveEvent, now: Date): Promise<LiveEvent> 
   return updated ?? event;
 }
 
+/** Each slide that came up by itself, logged with its work; the last one's end too. */
+async function catchUpSlides(db: Db, event: LiveEvent, now: Date): Promise<LiveEvent> {
+  const at = slideOf(event, now);
+  if (!at || event.slideIndex === null || !event.slideStartedAt) return event;
+  if (at.index === event.slideIndex) return event;
+  const slides = await listSlides(db, event.id);
+  const slideMs = slideMsOf(event);
+  for (let index = event.slideIndex + 1; index <= at.index; index += 1) {
+    const shownAt = new Date(event.slideStartedAt.getTime() + (index - event.slideIndex) * slideMs);
+    await appendLog(db, {
+      eventId: event.id,
+      at: shownAt,
+      actorId: null,
+      ...(index < event.slideCount
+        ? { kind: 'slide', payload: { index, submissionId: slides[index]?.id ?? null } }
+        : { kind: 'voting_ended' }),
+    });
+  }
+  const updated = await updateLiveEventById(db, event.id, {
+    slideIndex: at.index,
+    slideStartedAt: at.startedAt,
+    previousSlideEndedAt: at.previousEndedAt,
+    updatedAt: now,
+  });
+  return updated ?? event;
+}
+
+/** When the event next moves on by itself: a phase's end or a slide's. */
+function nextDeadline(event: LiveEvent, now: Date): Date | null {
+  return (
+    nextLiveEventDeadline(event) ??
+    (event.status === 'voting' ? (slideOf(event, now)?.endsAt ?? null) : null)
+  );
+}
+
 /**
  * One change under the event's lock: catch up with time, then take `step` (null when
  * there is nothing to do). Signals the channel when anything changed and queues the next
  * moment the event moves by itself.
  */
-async function transition(
+export async function transition(
   db: Db,
   jobs: JobQueue,
   eventId: string,
   now: Date,
   actorId: string | null,
-  step: (event: LiveEvent) => Step | null,
+  step: StepOf,
 ): Promise<LiveEvent | undefined> {
   const result = await db.transaction(async (tx) => {
     const locked = await lockLiveEvent(tx, eventId);
     if (!locked) return undefined;
     let event = await catchUp(tx, locked, now);
-    const next = step(event);
+    const next = await step(event, tx);
     if (next) {
       event = (await updateLiveEventById(tx, eventId, { ...next.values, updatedAt: now })) ?? event;
       await appendLog(tx, {
@@ -106,7 +153,7 @@ async function transition(
     return { event, changed };
   });
   if (!result) return undefined;
-  const deadline = nextLiveEventDeadline(result.event);
+  const deadline = nextDeadline(result.event, now);
   if (result.changed && deadline) {
     await jobs.send('live-event.advance', { eventId }, { startAfter: deadline });
   }
@@ -121,16 +168,16 @@ export interface RunDeps {
 }
 
 /** An organiser's step, answered with the state they now see. */
-async function organise(
+export async function organise(
   { db, storage, jobs }: RunDeps,
   actor: Actor | null,
   id: string,
   now: Date,
-  step: (event: LiveEvent) => Step | null,
+  step: StepOf,
 ): Promise<{ state: LiveEventState; before: LiveEvent; after: LiveEvent; club: Club }> {
   const { event: before, club, actor: admin } = await managed(db, actor, id);
   const after = await transition(db, jobs, id, now, admin.userId, step);
-  const loaded = after ? await loadLiveState(db, storage, id) : null;
+  const loaded = after ? await loadLiveState(db, storage, id, now) : null;
   if (!after || !loaded) throw new AppError('NOT_FOUND', 'Live event not found');
   const state = liveStateFor(loaded, { userId: admin.userId, manages: true }, now);
   return { state, before, after, club };

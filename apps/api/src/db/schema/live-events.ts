@@ -61,9 +61,16 @@ export const liveEvents = pgTable(
     submitClosesAt: timestamp({ withTimezone: true }),
     votingStartedAt: timestamp({ withTimezone: true }),
     resultsAt: timestamp({ withTimezone: true }),
+    /** The slide on the stage (11.4), from 0; the slide count once the last is over. */
     slideIndex: integer(),
     slideStartedAt: timestamp({ withTimezone: true }),
+    /** Works on show: those not taken off the stage. */
+    slideCount: integer().notNull().default(0),
     paused: boolean().notNull().default(false),
+    /** When the slide was paused; resuming moves its start on by the pause. */
+    pausedAt: timestamp({ withTimezone: true }),
+    /** When the slide before the current one ended: its votes are taken a moment longer. */
+    previousSlideEndedAt: timestamp({ withTimezone: true }),
     /** Grows with every change people see live; the channel's messages carry it (11.2). */
     revision: integer().notNull().default(0),
     /** null once the account is gone. */

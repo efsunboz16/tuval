@@ -1,5 +1,18 @@
 import { LIVE_EVENT_ACTIVE, type LiveEventAudience, type LiveEventListState } from '@tuval/shared';
-import { and, asc, count, desc, eq, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
 import {
@@ -9,7 +22,9 @@ import {
   liveEventParticipants,
   liveEvents,
   liveEventSubmissions,
+  liveEventVotes,
   posts,
+  pushTokens,
   profiles,
 } from '../../db/schema';
 import type { Club } from '../clubs/repository';
@@ -54,6 +69,19 @@ export async function findLiveEventByJoinCode(
     .select()
     .from(liveEvents)
     .where(and(eq(liveEvents.joinCode, code), eq(liveEvents.status, 'lobby'), live));
+  return row;
+}
+
+/**
+ * Reads the row under a shared lock: votes wait for a slide change or a pause, not for
+ * each other (ROADMAP 11.4).
+ */
+export async function shareLockLiveEvent(db: Db, id: string): Promise<LiveEvent | undefined> {
+  const [row] = await db
+    .select()
+    .from(liveEvents)
+    .where(and(eq(liveEvents.id, id), live))
+    .for('share');
   return row;
 }
 
@@ -131,6 +159,13 @@ export async function listOverdueLiveEvents(db: Db, now: Date): Promise<string[]
         or(
           and(eq(liveEvents.status, 'drawing'), lte(liveEvents.drawingEndsAt, now)),
           and(eq(liveEvents.status, 'submitting'), lte(liveEvents.submitClosesAt, now)),
+          // A slide whose time is up.
+          and(
+            eq(liveEvents.status, 'voting'),
+            eq(liveEvents.paused, false),
+            sql`${liveEvents.slideIndex} < ${liveEvents.slideCount}`,
+            sql`${liveEvents.slideStartedAt} + make_interval(secs => (${liveEvents.settings}->>'slideSeconds')::int) <= ${now}`,
+          ),
         ),
       ),
     )
@@ -386,6 +421,123 @@ export async function isInRunningLiveEvent(db: Db, artworkId: string): Promise<b
     )
     .limit(1);
   return row !== undefined;
+}
+
+// ── The slides and the votes (ROADMAP 11.4) ────────────────────────────────────────────
+
+/** The works on show in their slide order: not taken off, given a place. */
+export async function listSlides(db: Db, eventId: string): Promise<Submission[]> {
+  return db
+    .select()
+    .from(liveEventSubmissions)
+    .where(
+      and(
+        eq(liveEventSubmissions.eventId, eventId),
+        isNull(liveEventSubmissions.hiddenAt),
+        isNotNull(liveEventSubmissions.slideOrder),
+      ),
+    )
+    .orderBy(asc(liveEventSubmissions.slideOrder));
+}
+
+/** The works not taken off the stage, as sent. */
+export async function listShowableSubmissions(db: Db, eventId: string): Promise<Submission[]> {
+  return db
+    .select()
+    .from(liveEventSubmissions)
+    .where(and(eq(liveEventSubmissions.eventId, eventId), isNull(liveEventSubmissions.hiddenAt)))
+    .orderBy(asc(liveEventSubmissions.submittedAt), asc(liveEventSubmissions.id));
+}
+
+/** Gives each work its place among the slides, in the order given. */
+export async function setSlideOrder(db: Db, ids: string[], now: Date): Promise<void> {
+  for (const [order, id] of ids.entries()) {
+    await db
+      .update(liveEventSubmissions)
+      .set({ slideOrder: order, updatedAt: now })
+      .where(eq(liveEventSubmissions.id, id));
+  }
+}
+
+export async function findSubmissionById(
+  db: Db,
+  eventId: string,
+  id: string,
+): Promise<Submission | undefined> {
+  const [row] = await db
+    .select()
+    .from(liveEventSubmissions)
+    .where(and(eq(liveEventSubmissions.id, id), eq(liveEventSubmissions.eventId, eventId)));
+  return row;
+}
+
+export async function markSubmissionHidden(
+  db: Db,
+  id: string,
+  by: string,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(liveEventSubmissions)
+    .set({ hiddenAt: now, hiddenBy: by, updatedAt: now })
+    .where(eq(liveEventSubmissions.id, id));
+}
+
+/** Takes a vote; undefined when the person had already voted for the work. */
+export async function insertVote(
+  db: Db,
+  values: { eventId: string; submissionId: string; voterId: string; score: number; at: Date },
+) {
+  const [row] = await db
+    .insert(liveEventVotes)
+    .values({
+      eventId: values.eventId,
+      submissionId: values.submissionId,
+      voterId: values.voterId,
+      score: values.score,
+      createdAt: values.at,
+    })
+    .onConflictDoNothing({ target: [liveEventVotes.submissionId, liveEventVotes.voterId] })
+    .returning();
+  return row;
+}
+
+export async function findVote(db: Db, submissionId: string, voterId: string) {
+  const [row] = await db
+    .select()
+    .from(liveEventVotes)
+    .where(and(eq(liveEventVotes.submissionId, submissionId), eq(liveEventVotes.voterId, voterId)));
+  return row;
+}
+
+/** Who gave the work what. */
+export async function listVotesFor(db: Db, submissionId: string) {
+  return db
+    .select({ voterId: liveEventVotes.voterId, score: liveEventVotes.score })
+    .from(liveEventVotes)
+    .where(eq(liveEventVotes.submissionId, submissionId));
+}
+
+/** The devices of those who sent a work, for the vote's push. */
+export async function listSubmitterTokens(db: Db, eventId: string) {
+  return db
+    .select({ token: pushTokens.token })
+    .from(liveEventSubmissions)
+    .innerJoin(
+      liveEventParticipants,
+      and(
+        eq(liveEventParticipants.eventId, liveEventSubmissions.eventId),
+        eq(liveEventParticipants.userId, liveEventSubmissions.userId),
+      ),
+    )
+    .innerJoin(pushTokens, eq(pushTokens.userId, liveEventSubmissions.userId))
+    .where(
+      and(
+        eq(liveEventSubmissions.eventId, eventId),
+        eq(liveEventParticipants.status, 'joined'),
+        isNull(pushTokens.disabledAt),
+      ),
+    );
 }
 
 // ── The log ────────────────────────────────────────────────────────────────────────────

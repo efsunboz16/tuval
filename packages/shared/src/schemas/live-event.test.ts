@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  liveSlideAt,
   clockOffsetMs,
   formatCountdown,
   liveEventStatusAt,
@@ -83,5 +84,60 @@ describe('formatCountdown', () => {
     expect(formatCountdown(2_699_001)).toBe('45:00');
     expect(formatCountdown(3_723_000)).toBe('1:02:03');
     expect(formatCountdown(-5)).toBe('0:00');
+  });
+});
+
+describe('liveSlideAt', () => {
+  const t = new Date('2026-12-01T18:00:00Z');
+  const ms = 30_000;
+  const at = (offset: number) => new Date(t.getTime() + offset);
+  const clock = {
+    slideIndex: 0,
+    slideStartedAt: t,
+    slideCount: 3,
+    paused: false,
+    pausedAt: null,
+    previousSlideEndedAt: null,
+  };
+
+  it('is nothing before the vote', () => {
+    expect(liveSlideAt({ ...clock, slideIndex: null }, ms, t)).toBeNull();
+  });
+
+  it('moves on by every full slide time, the previous slide ending as the next starts', () => {
+    expect(liveSlideAt(clock, ms, at(5_000))).toMatchObject({
+      index: 0,
+      endsAt: at(ms),
+      remainingMs: 25_000,
+      previousEndedAt: null,
+    });
+    expect(liveSlideAt(clock, ms, at(ms + 1))).toMatchObject({
+      index: 1,
+      startedAt: at(ms),
+      endsAt: at(2 * ms),
+      previousEndedAt: at(ms),
+    });
+  });
+
+  it('is done after the last slide, and stays so', () => {
+    for (const offset of [3 * ms, 10 * ms]) {
+      expect(liveSlideAt(clock, ms, at(offset))).toMatchObject({
+        index: 3,
+        done: true,
+        endsAt: null,
+        startedAt: at(3 * ms),
+        previousEndedAt: at(3 * ms),
+      });
+    }
+  });
+
+  it('holds while paused, with the time it had left', () => {
+    const paused = { ...clock, paused: true, pausedAt: at(10_000) };
+    expect(liveSlideAt(paused, ms, at(10 * ms))).toMatchObject({
+      index: 0,
+      endsAt: null,
+      remainingMs: 20_000,
+      done: false,
+    });
   });
 });

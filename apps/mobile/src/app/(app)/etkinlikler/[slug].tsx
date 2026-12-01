@@ -10,13 +10,15 @@ import {
   type LiveEventDetail,
 } from '@tuval/shared';
 import { Image } from 'expo-image';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
+import { setActiveLiveEvent } from '@/features/live-events/active-event';
+import { VoteSheet } from '@/features/live-events/vote-sheet';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
@@ -57,6 +59,14 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
   const status = live ? liveStateStatusAt(live, serverNow) : event.status;
   const deadline = live ? liveStateDeadline(live, status) : null;
   const participantCount = live?.participantCount ?? event.participantCount;
+
+  // While this screen is open, the vote's push needs no banner.
+  useFocusEffect(
+    useCallback(() => {
+      setActiveLiveEvent(event.id);
+      return () => setActiveLiveEvent(null);
+    }, [event.id]),
+  );
 
   const stored = live?.status ?? event.status;
   const shown = useRef(event.status);
@@ -190,6 +200,14 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
                     : t('liveEvents.page.take')}
                 </Button>
               </>
+            ) : null}
+            {live?.viewer.canVote ? (
+              <VoteSheet
+                eventId={event.id}
+                state={live}
+                offsetMs={channel.offsetMs}
+                slideSeconds={event.settings.slideSeconds}
+              />
             ) : null}
             {LIVE_EVENT_JOINABLE.includes(event.status) ? (
               <Button variant="outline" disabled={busy} onPress={() => void act('leave')}>

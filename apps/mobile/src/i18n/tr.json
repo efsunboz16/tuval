@@ -1500,6 +1500,31 @@
         "offline": "Bağlantı yok. Tekrar dene.",
         "failed": "Gönderilemedi. Tekrar dene."
       }
+    },
+    "vote": {
+      "title": "Oylama",
+      "slide": "Eser {index} / {count}",
+      "close": "Kapat",
+      "reopen": "Oy ekranını aç",
+      "timeLeft": "Bu eser için kalan süre",
+      "workAlt": "Sahnede oylanan eser",
+      "prompt": "Bu esere kaç puan verirsin?",
+      "score": "{score} puan",
+      "scale": "1 en az, 5 en çok",
+      "voted": "Oyun alındı: {score}",
+      "waitNext": "Sıradaki eser birazdan.",
+      "own": "Bu senin eserin",
+      "paused": "Duraklatıldı",
+      "between": "Sıradaki eser geliyor…",
+      "done": "Oylama bitti. Sonuçlar birazdan.",
+      "errors": {
+        "closed": "Bu eserin oylaması bitti.",
+        "own": "Kendi eserine oy veremezsin.",
+        "notSubmitted": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
+        "tooMany": "Çok hızlı denedin. Biraz bekle.",
+        "offline": "Oy gönderilemedi. Bağlantını kontrol et.",
+        "failed": "Oy gönderilemedi. Tekrar dene."
+      }
     }
   }
 }

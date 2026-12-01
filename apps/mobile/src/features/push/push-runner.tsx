@@ -7,18 +7,23 @@ import { api } from '@/lib/api';
 import { refreshNotifications } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
+import { isActiveLiveEvent } from '../live-events/active-event';
 import { screenOfPush } from './notification-line';
 import { syncPush } from './push';
 
-// A push that arrives while the app is open still shows as a banner.
+// A push that arrives while the app is open still shows as a banner, unless it is about
+// the live event whose screen is open (its vote is already showing).
 Notifications.setNotificationHandler({
-  handleNotification: () =>
-    Promise.resolve({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
+  handleNotification: (notification) => {
+    const data = notification.request.content.data as { liveEventId?: unknown } | null;
+    const shown = !isActiveLiveEvent(data?.liveEventId);
+    return Promise.resolve({
+      shouldShowBanner: shown,
+      shouldShowList: shown,
+      shouldPlaySound: shown,
       shouldSetBadge: false,
-    }),
+    });
+  },
 });
 
 /** Pushes already opened; the last response outlives a remount of the signed-in screens. */

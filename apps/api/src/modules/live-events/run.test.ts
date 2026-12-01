@@ -264,13 +264,27 @@ describe('running a live event', () => {
     );
     expect(organiser.manage?.joinCode).toBe(event.joinCode);
     expect(organiser.manage?.participants).toHaveLength(1);
-    expect(organiser.viewer).toEqual({ joined: false, manages: true, submittedAt: null });
+    expect(organiser.viewer).toEqual({
+      joined: false,
+      manages: true,
+      submittedAt: null,
+      canVote: false,
+      ownSlide: false,
+      vote: null,
+    });
 
     const joined = await stateOf(
       await client(member).send('GET', `/live-events/${event.id}/state`),
     );
     expect(joined.manage).toBeNull();
-    expect(joined.viewer).toEqual({ joined: true, manages: false, submittedAt: null });
+    expect(joined.viewer).toEqual({
+      joined: true,
+      manages: false,
+      submittedAt: null,
+      canVote: false,
+      ownSlide: false,
+      vote: null,
+    });
     expect(joined.participantCount).toBe(1);
     expect(Math.abs(Date.parse(joined.serverNow) - Date.now())).toBeLessThan(5_000);
 

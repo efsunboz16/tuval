@@ -197,6 +197,18 @@ const ROWS: Row[] = [
     marks: '-YYYYYYY',
   },
   {
+    label: "vote in a live event for the club's members",
+    action: 'live_event.vote',
+    resource: liveEvent,
+    marks: '--YYYY-Y',
+  },
+  {
+    label: 'vote in a live event for all users',
+    action: 'live_event.vote',
+    resource: (c) => liveEvent(c, { audience: 'all_users' }),
+    marks: '-YYYYYYY',
+  },
+  {
     label: 'create or revoke invite links',
     action: 'club.invite.manage',
     resource: club,
@@ -396,13 +408,15 @@ describe('club rules around the matrix', () => {
     const banned = liveEvent('user', { audience: 'all_users', viewerBanned: true });
     expect(can(owner, 'live_event.view', banned)).toBe(true);
     expect(can(owner, 'live_event.join', banned)).toBe(false);
+    expect(can(owner, 'live_event.vote', banned)).toBe(false);
   });
 
-  it('suspended and deletion-pending accounts see live events but do not join them', () => {
+  it('suspended and deletion-pending accounts see live events but do not join or vote', () => {
     for (const status of ['suspended', 'pending_deletion'] as const) {
       const actor = testActor({ status });
       expect(can(actor, 'live_event.view', liveEvent('member')), status).toBe(true);
       expect(can(actor, 'live_event.join', liveEvent('member')), status).toBe(false);
+      expect(can(actor, 'live_event.vote', liveEvent('member')), status).toBe(false);
     }
   });
 

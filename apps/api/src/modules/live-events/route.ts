@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  castLiveEventVoteSchema,
   completeLiveEventSubmissionSchema,
   createLiveEventSubmissionSchema,
   errorBodySchema,
@@ -14,8 +15,10 @@ import {
   liveEventStateSchema,
   liveEventSubmissionSchema,
   liveEventSubmissionTicketSchema,
+  liveEventVoteSchema,
   managedLiveEventSchema,
   mediaUploadTicketSchema,
+  skipLiveSlideSchema,
   updateLiveEventSchema,
 } from '@tuval/shared';
 import type { Context } from 'hono';
@@ -34,6 +37,14 @@ import type { LiveChannel } from './channel';
 import { completeLiveEventUpload, createLiveEventUploadUrl } from './media';
 import { closeSubmissions, endDrawing, extendDrawing, startDrawing } from './run';
 import { completeSubmission, createSubmission } from './submissions';
+import {
+  castVote,
+  hideSubmission,
+  pauseVoting,
+  resumeVoting,
+  skipSlide,
+  startVoting,
+} from './voting';
 import {
   cancelLiveEvent,
   deleteLiveEvent,
@@ -290,6 +301,65 @@ const completeSubmissionRoute = createRoute({
   },
 });
 
+const startVotingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/start-voting',
+  tags: [TAG],
+  summary: 'Photos are closed: the works get a shuffled order and the first slide comes up',
+  request: { params: idParam },
+  responses: running,
+});
+
+const pauseVotingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/pause-voting',
+  tags: [TAG],
+  summary: 'Hold the slide on the stage; no votes while paused',
+  request: { params: idParam },
+  responses: running,
+});
+
+const resumeVotingRoute = createRoute({
+  method: 'post',
+  path: '/{id}/resume-voting',
+  tags: [TAG],
+  summary: 'Go on with the time the slide had left',
+  request: { params: idParam },
+  responses: running,
+});
+
+const skipSlideRoute = createRoute({
+  method: 'post',
+  path: '/{id}/skip-slide',
+  tags: [TAG],
+  summary: 'Bring up the next work now (the slide named, so a double click skips one)',
+  request: { params: idParam, ...body(skipLiveSlideSchema) },
+  responses: running,
+});
+
+const hideSubmissionRoute = createRoute({
+  method: 'post',
+  path: '/{id}/submissions/{submissionId}/hide',
+  tags: [TAG],
+  summary: 'Take a work off the stage for good, logged; its votes do not count',
+  request: { params: z.object({ id: z.uuid(), submissionId: z.uuid() }) },
+  responses: running,
+});
+
+const voteRoute = createRoute({
+  method: 'post',
+  path: '/{id}/votes',
+  tags: [TAG],
+  summary:
+    'Score the work on the stage, 1–5: once (LIVE_EVENT_VOTE_DUPLICATE), not one’s own, only while its slide is up (LIVE_EVENT_VOTE_CLOSED)',
+  request: { params: idParam, ...body(castLiveEventVoteSchema) },
+  responses: {
+    201: json(liveEventVoteSchema, 'The vote taken'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
 /** A comment line keeps proxies from closing a quiet stream. */
 export const LIVE_STREAM_HEARTBEAT_MS = 15_000;
 
@@ -407,6 +477,25 @@ export function createLiveEventRoutes({
     )
     .openapi(closeSubmissionsRoute, async (c) =>
       c.json(await closeSubmissions(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(startVotingRoute, async (c) =>
+      c.json(await startVoting(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(pauseVotingRoute, async (c) =>
+      c.json(await pauseVoting(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(resumeVotingRoute, async (c) =>
+      c.json(await resumeVoting(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(skipSlideRoute, async (c) =>
+      c.json(await skipSlide(run, c.get('actor'), id(c), c.req.valid('json')), 200),
+    )
+    .openapi(hideSubmissionRoute, async (c) => {
+      const params = c.req.valid('param');
+      return c.json(await hideSubmission(run, c.get('actor'), params.id, params.submissionId), 200);
+    })
+    .openapi(voteRoute, async (c) =>
+      c.json(await castVote(db, c.get('actor'), id(c), c.req.valid('json')), 201),
     )
     .openapi(manageRoute, async (c) =>
       c.json(await getManagedLiveEvent(db, c.get('actor'), id(c)), 200),

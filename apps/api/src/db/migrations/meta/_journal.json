@@ -141,6 +141,13 @@
       "when": 1796138063538,
       "tag": "0019_live_event_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796141139678,
+      "tag": "0020_live_event_votes",
+      "breakpoints": true
     }
   ]
 }

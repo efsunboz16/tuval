@@ -1,4 +1,9 @@
-import { liveEventStatusAt, type LiveEventState } from '@tuval/shared';
+import {
+  liveEventStatusAt,
+  liveSlideAt,
+  type LiveEventState,
+  type LiveEventVoting,
+} from '@tuval/shared';
 
 import type { Db } from '../../db/client';
 import { AppError } from '../../lib/errors';
@@ -11,6 +16,7 @@ import {
   findLiveEventById,
   listParticipants,
   listSubmissions,
+  listVotesFor,
   type LiveEvent,
   type Submission,
 } from './repository';
@@ -35,6 +41,10 @@ export interface LoadedLiveState {
   event: LiveEvent;
   participants: Awaited<ReturnType<typeof listParticipants>>;
   submissions: LoadedSubmission[];
+  /** The works on show in slide order (ROADMAP 11.4). */
+  slides: LoadedSubmission[];
+  /** The scores given to the slide on the stage when this was read, by voter. */
+  votes: { submissionId: string; byVoter: Map<string, number> } | null;
 }
 
 /** Long enough for an event's run; every change makes new links anyway. */
@@ -51,6 +61,7 @@ export async function loadLiveState(
   db: Db,
   storage: Storage,
   id: string,
+  now = new Date(),
 ): Promise<LoadedLiveState | null> {
   const event = await findLiveEventById(db, id);
   if (!event) return null;
@@ -79,7 +90,28 @@ export async function loadLiveState(
       };
     }),
   );
-  return { event, participants, submissions };
+  const slides = submissions
+    .filter((work) => work.submission.slideOrder !== null && work.submission.hiddenAt === null)
+    .sort((a, b) => (a.submission.slideOrder ?? 0) - (b.submission.slideOrder ?? 0));
+  const current = currentSlide({ event, slides }, now)?.work;
+  const votes = current
+    ? {
+        submissionId: current.submission.id,
+        byVoter: new Map(
+          (await listVotesFor(db, current.submission.id)).map((vote) => [vote.voterId, vote.score]),
+        ),
+      }
+    : null;
+  return { event, participants, submissions, slides, votes };
+}
+
+/** The slide at `now` and the work on it; null outside voting. */
+function currentSlide({ event, slides }: Pick<LoadedLiveState, 'event' | 'slides'>, now: Date) {
+  if (event.status !== 'voting') return null;
+  const at = liveSlideAt(event, event.settings.slideSeconds * 1000, now);
+  if (!at) return null;
+  const work = at.done ? undefined : slides[at.index];
+  return { at, work };
 }
 
 /** The viewer of an event's channel; 404 for those who may not see it. */
@@ -95,11 +127,34 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
  * clock, and, for those who run it, the code and the names.
  */
 export function liveStateFor(
-  { event, participants, submissions }: LoadedLiveState,
+  loaded: LoadedLiveState,
   viewer: LiveViewer,
   now: Date,
 ): LiveEventState {
+  const { event, participants, submissions, votes } = loaded;
   const status = liveEventStatusAt(event, now);
+  const own = submissions.find((work) => work.submission.userId === viewer.userId)?.submission;
+  const slide = currentSlide(loaded, now);
+  const onStage = slide?.work?.submission;
+  const voting: LiveEventVoting | null = slide
+    ? {
+        slideIndex: slide.at.index,
+        slideCount: event.slideCount,
+        slideStartedAt: slide.at.startedAt.toISOString(),
+        slideEndsAt: iso(slide.at.endsAt),
+        remainingMs: Math.round(slide.at.remainingMs),
+        done: slide.at.done,
+        slide: slide.work
+          ? { submissionId: slide.work.submission.id, imageUrl: slide.work.imageUrl }
+          : null,
+      }
+    : null;
+  const myVote =
+    onStage && viewer.userId && votes?.submissionId === onStage.id
+      ? (votes.byVoter.get(viewer.userId) ?? null)
+      : null;
+  const joined =
+    viewer.userId !== null && participants.some((person) => person.userId === viewer.userId);
   return {
     id: event.id,
     slug: event.slug,
@@ -115,14 +170,14 @@ export function liveStateFor(
     participantCount: participants.length,
     submissionCount: submissions.length,
     viewer: {
-      joined:
-        viewer.userId !== null && participants.some((person) => person.userId === viewer.userId),
+      joined,
       manages: viewer.manages,
-      submittedAt: iso(
-        submissions.find((work) => work.submission.userId === viewer.userId)?.submission
-          .submittedAt ?? null,
-      ),
+      submittedAt: iso(own?.submittedAt ?? null),
+      canVote: joined && own !== undefined,
+      ownSlide: onStage !== undefined && onStage.userId === viewer.userId,
+      vote: myVote,
     },
+    voting,
     manage: viewer.manages
       ? {
           joinCode: status === 'lobby' ? event.joinCode : null,
@@ -134,6 +189,7 @@ export function liveStateFor(
             joinedAt: person.joinedAt.toISOString(),
           })),
           submissions: submissions.map((work) => ({
+            id: work.submission.id,
             userId: work.submission.userId,
             username: work.username,
             firstName: work.firstName,
@@ -143,6 +199,7 @@ export function liveStateFor(
             replacedAt: iso(work.submission.replacedAt),
             imageUrl: work.imageUrl,
             digitized: work.digitized,
+            hiddenAt: iso(work.submission.hiddenAt),
           })),
         }
       : null,
@@ -158,7 +215,7 @@ export async function getLiveEventState(
   now = new Date(),
 ): Promise<LiveEventState> {
   const viewer = await liveViewer(db, actor, id);
-  const loaded = await loadLiveState(db, storage, id);
+  const loaded = await loadLiveState(db, storage, id, now);
   if (!loaded) throw new AppError('NOT_FOUND', 'Live event not found');
   return liveStateFor(loaded, viewer, now);
 }

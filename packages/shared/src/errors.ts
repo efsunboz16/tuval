@@ -95,6 +95,14 @@ export const ERROR_STATUS = {
   LIVE_EVENT_SUBMISSION_LATE: 409,
   /** A work sent to a live event that is not over cannot be deleted. */
   ARTWORK_IN_LIVE_EVENT: 409,
+  /** Only those who sent a work vote (ROADMAP 11.4, EVENTS.md §2). */
+  LIVE_EVENT_NOT_SUBMITTED: 403,
+  /** Nobody votes for their own work. */
+  LIVE_EVENT_OWN_WORK: 403,
+  /** The work is not on the stage now: its slide is over, not yet come, paused or taken off. */
+  LIVE_EVENT_VOTE_CLOSED: 409,
+  /** One vote per person for each work. */
+  LIVE_EVENT_VOTE_DUPLICATE: 409,
   /** One's own work, post, club or account cannot be reported. */
   REPORT_OWN_TARGET: 400,
   /** The report has been answered already. */

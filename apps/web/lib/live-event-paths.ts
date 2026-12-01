@@ -11,6 +11,11 @@ export function liveEventPath(slug: string): string {
   return liveEventJoinPath(slug);
 }
 
+/** The stage for the projector (ROADMAP 11.4): only those who run the event. */
+export function liveEventStagePath(slug: string): string {
+  return `${liveEventPath(slug)}/sahne`;
+}
+
 /** Typing the six-digit code from the stage. */
 export const LIVE_EVENT_CODE_PATH = `${LIVE_EVENTS_PATH}/katil`;
 
