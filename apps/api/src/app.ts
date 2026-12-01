@@ -144,6 +144,8 @@ export function createApp({
         revalidator,
         jobs,
         channel: liveChannel,
+        logger,
+        digitizer,
       }),
     )
     .route('/api/v1/notifications', createNotificationRoutes({ db, getSession }))

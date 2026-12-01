@@ -2,6 +2,7 @@ import {
   formatCountdown,
   LIVE_EVENT_ACTIVE,
   LIVE_EVENT_JOINABLE,
+  LIVE_EVENT_SUBMITTING,
   liveStateDeadline,
   liveStateStatusAt,
   POST_COVER_SIZE,
@@ -19,7 +20,7 @@ import { FormMessage } from '@/components/form';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
-import { formatDateTime } from '@/lib/dates';
+import { formatDateTime, formatTime } from '@/lib/dates';
 import { useLiveEventChannel, useServerNow } from '@/lib/live-event-channel';
 import { refreshLiveEvents, useLiveEvent } from '@/lib/queries';
 import { makeStyles, spacing, type } from '@/theme';
@@ -171,6 +172,25 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
                 ? t('liveEvents.page.joined')
                 : t('liveEvents.page.joinedRunning')}
             </Text>
+            {live && LIVE_EVENT_SUBMITTING.includes(status) ? (
+              <>
+                {live.viewer.submittedAt ? (
+                  <Text style={styles.body}>
+                    {t('liveEvents.page.sentAt', { time: formatTime(live.viewer.submittedAt) })}
+                  </Text>
+                ) : null}
+                <Button
+                  variant={live.viewer.submittedAt ? 'outline' : 'primary'}
+                  onPress={() =>
+                    router.push({ pathname: '/yukle/kamera', params: { etkinlik: event.slug } })
+                  }
+                >
+                  {live.viewer.submittedAt
+                    ? t('liveEvents.page.retake')
+                    : t('liveEvents.page.take')}
+                </Button>
+              </>
+            ) : null}
             {LIVE_EVENT_JOINABLE.includes(event.status) ? (
               <Button variant="outline" disabled={busy} onPress={() => void act('leave')}>
                 {t('liveEvents.page.leave')}

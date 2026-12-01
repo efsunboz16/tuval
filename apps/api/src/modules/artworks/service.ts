@@ -37,6 +37,7 @@ import type { Actor } from '../../lib/session';
 import { PRIVATE_VIEW_URL_TTL_SECONDS, type Storage } from '../../lib/storage';
 import { rawFrameKey, uploadKey } from '../../lib/storage-keys';
 import { isInRunningCompetition, listAwardsOfArtwork } from '../competitions/repository';
+import { isInRunningLiveEvent } from '../live-events/repository';
 import { UPLOAD_URL_TTL_SECONDS } from '../media/service';
 import { findProfileByUserId, findProfileForViewing } from '../profiles/repository';
 import { ensureProfile } from '../profiles/service';
@@ -93,7 +94,7 @@ async function findOwned(db: Db, actor: Actor, id: string): Promise<Artwork> {
   return artwork;
 }
 
-function searchTextOf(title: string, tags: readonly string[]): string {
+export function searchTextOf(title: string, tags: readonly string[]): string {
   return normalize([title, ...tags].join(' '));
 }
 
@@ -360,7 +361,7 @@ export function declaredFile(artwork: Artwork): DeclaredFile | null {
 }
 
 /** A presigned PUT for the draft's file; type and size are signed. */
-async function presignArtworkUpload(
+export async function presignArtworkUpload(
   storage: Storage,
   key: string,
   file: DeclaredFile,
@@ -563,6 +564,10 @@ export async function deleteArtwork(
   // A work in a running competition stays until it is withdrawn (ARCHITECTURE.md §8.6).
   if (await isInRunningCompetition(db, artwork.id)) {
     throw new AppError('ARTWORK_IN_COMPETITION', 'Withdraw the work from the competition first');
+  }
+  // A live event's work stays until the event is over (EVENTS.md §7).
+  if (await isInRunningLiveEvent(db, artwork.id)) {
+    throw new AppError('ARTWORK_IN_LIVE_EVENT', 'The live event this work was sent to is not over');
   }
   await updateArtworkById(db, artwork.id, { deletedAt: now });
   await jobs.send('artwork.delete-assets', { artworkId: artwork.id });

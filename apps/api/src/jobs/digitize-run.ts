@@ -4,6 +4,7 @@ import { findArtworkById, type Artwork } from '../modules/artworks/repository';
 import { isRawDraft } from '../modules/artworks/service';
 import { updateServerDigitization } from '../modules/digitize/repository';
 import { serverOf, type ServerDigitization } from '../modules/digitize/state';
+import { settleEventWork } from '../modules/live-events/submissions';
 import type { JobHandler } from './context';
 
 /** The digitizer fetches and uploads at once; ten minutes covers a retry too. */
@@ -56,6 +57,7 @@ export const runDigitization: JobHandler<'digitize.run'> = async (
   if (!digitizer) {
     await finish({ state: 'failed', result: null, error: 'digitizer not configured' });
     logger.warn({ artworkId }, 'digitize.run: no digitizer configured in the worker');
+    await settleEventWork(deps, artworkId);
     return;
   }
 
@@ -105,11 +107,14 @@ export const runDigitization: JobHandler<'digitize.run'> = async (
       { artworkId, run, score: result.quality.score, timingsMs: result.timingsMs },
       'digitize.run: done',
     );
+    // A live event's work goes on without the artist's review (ROADMAP 11.3).
+    await settleEventWork(deps, artworkId);
   } catch (error) {
     const retryable = !(error instanceof DigitizerError) || error.retryable;
     if (retryable && !attempt.last) throw error;
     const reason = error instanceof DigitizerError ? error.message : String(error);
     await finish({ state: 'failed', result: null, error: reason });
     logger.warn({ artworkId, run, err: error }, 'digitize.run: failed');
+    await settleEventWork(deps, artworkId);
   }
 };

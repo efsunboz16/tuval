@@ -6,6 +6,7 @@ export * from './posts';
 export * from './clubs';
 export * from './competitions';
 export * from './live-events';
+export * from './live-event-submissions';
 export * from './audit';
 export * from './notifications';
 export * from './reports';

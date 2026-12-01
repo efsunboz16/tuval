@@ -3,10 +3,12 @@ import { and, asc, count, desc, eq, inArray, isNull, lte, or, sql, type SQL } fr
 
 import type { Db } from '../../db/client';
 import {
+  artworks,
   clubs,
   liveEventLog,
   liveEventParticipants,
   liveEvents,
+  liveEventSubmissions,
   posts,
   profiles,
 } from '../../db/schema';
@@ -17,6 +19,7 @@ import type { Club } from '../clubs/repository';
 export type LiveEvent = typeof liveEvents.$inferSelect;
 export type NewLiveEvent = typeof liveEvents.$inferInsert;
 export type Participant = typeof liveEventParticipants.$inferSelect;
+export type Submission = typeof liveEventSubmissions.$inferSelect;
 
 const live = isNull(liveEvents.deletedAt);
 
@@ -308,6 +311,81 @@ export async function listParticipants(db: Db, eventId: string) {
     .innerJoin(profiles, eq(profiles.userId, liveEventParticipants.userId))
     .where(and(eq(liveEventParticipants.eventId, eventId), joined))
     .orderBy(asc(liveEventParticipants.joinedAt), asc(liveEventParticipants.id));
+}
+
+// ── Works sent (ROADMAP 11.3) ──────────────────────────────────────────────────────────
+
+export async function findSubmission(
+  db: Db,
+  eventId: string,
+  userId: string,
+): Promise<Submission | undefined> {
+  const [row] = await db
+    .select()
+    .from(liveEventSubmissions)
+    .where(and(eq(liveEventSubmissions.eventId, eventId), eq(liveEventSubmissions.userId, userId)));
+  return row;
+}
+
+/** The person's work now: the first, or one taking the place of the last. */
+export async function upsertSubmission(
+  db: Db,
+  values: Pick<
+    typeof liveEventSubmissions.$inferInsert,
+    'eventId' | 'userId' | 'artworkId' | 'submittedAt' | 'previewKey' | 'replacedAt'
+  > & { now: Date },
+): Promise<Submission> {
+  const { now, ...fields } = values;
+  const [row] = await db
+    .insert(liveEventSubmissions)
+    .values({ ...fields, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [liveEventSubmissions.eventId, liveEventSubmissions.userId],
+      set: {
+        artworkId: fields.artworkId,
+        submittedAt: fields.submittedAt,
+        previewKey: fields.previewKey,
+        replacedAt: fields.replacedAt,
+        updatedAt: now,
+      },
+    })
+    .returning();
+  if (!row) throw new Error('submission upsert returned no row');
+  return row;
+}
+
+/** An event's works, earliest first, with who sent them and how far their image is. */
+export async function listSubmissions(db: Db, eventId: string) {
+  return db
+    .select({
+      submission: liveEventSubmissions,
+      username: profiles.username,
+      firstName: profiles.firstName,
+      lastName: profiles.lastName,
+      artworkStatus: artworks.status,
+      digitization: artworks.digitization,
+    })
+    .from(liveEventSubmissions)
+    .innerJoin(profiles, eq(profiles.userId, liveEventSubmissions.userId))
+    .innerJoin(artworks, eq(artworks.id, liveEventSubmissions.artworkId))
+    .where(eq(liveEventSubmissions.eventId, eventId))
+    .orderBy(asc(liveEventSubmissions.submittedAt), asc(liveEventSubmissions.id));
+}
+
+/** The work is one an event that is not over still counts (EVENTS.md §7). */
+export async function isInRunningLiveEvent(db: Db, artworkId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: liveEventSubmissions.id })
+    .from(liveEventSubmissions)
+    .innerJoin(liveEvents, eq(liveEvents.id, liveEventSubmissions.eventId))
+    .where(
+      and(
+        eq(liveEventSubmissions.artworkId, artworkId),
+        inArray(liveEvents.status, [...LIVE_EVENT_ACTIVE]),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 // ── The log ────────────────────────────────────────────────────────────────────────────

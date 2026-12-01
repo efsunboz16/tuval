@@ -2,6 +2,7 @@ import pg from 'pg';
 
 import type { Db } from '../../db/client';
 import type { Logger } from '../../lib/logger';
+import type { Storage } from '../../lib/storage';
 import { LIVE_EVENT_CHANNEL } from './repository';
 import { loadLiveState, type LoadedLiveState } from './state';
 
@@ -47,12 +48,15 @@ interface Topic {
 
 export interface LiveChannelOptions {
   db: Db;
+  /** Signs the organiser's links to the works' images. */
+  storage: Storage;
   logger: Logger;
   source?: ChangeSource;
 }
 
 export function createLiveChannel({
   db,
+  storage,
   logger,
   source,
 }: LiveChannelOptions): LiveChannel & { start(): Promise<void> } {
@@ -66,7 +70,7 @@ export function createLiveChannel({
         topic.dirty = false;
         let state: LoadedLiveState | null;
         try {
-          state = await loadLiveState(db, eventId);
+          state = await loadLiveState(db, storage, eventId);
         } catch (error) {
           // The database is away; viewers keep the last state and the next notice retries.
           logger.error({ err: error, eventId }, 'live channel could not read an event');

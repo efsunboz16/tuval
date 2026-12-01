@@ -10,6 +10,7 @@ import { AppError } from '../../lib/errors';
 import type { JobQueue } from '../../lib/jobs';
 import type { Revalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
 import type { Club } from '../clubs/repository';
 import {
   appendLog,
@@ -114,13 +115,14 @@ async function transition(
 
 export interface RunDeps {
   db: Db;
+  storage: Storage;
   jobs: JobQueue;
   revalidator: Revalidator;
 }
 
 /** An organiser's step, answered with the state they now see. */
 async function organise(
-  { db, jobs }: RunDeps,
+  { db, storage, jobs }: RunDeps,
   actor: Actor | null,
   id: string,
   now: Date,
@@ -128,7 +130,7 @@ async function organise(
 ): Promise<{ state: LiveEventState; before: LiveEvent; after: LiveEvent; club: Club }> {
   const { event: before, club, actor: admin } = await managed(db, actor, id);
   const after = await transition(db, jobs, id, now, admin.userId, step);
-  const loaded = after ? await loadLiveState(db, id) : null;
+  const loaded = after ? await loadLiveState(db, storage, id) : null;
   if (!after || !loaded) throw new AppError('NOT_FOUND', 'Live event not found');
   const state = liveStateFor(loaded, { userId: admin.userId, manages: true }, now);
   return { state, before, after, club };

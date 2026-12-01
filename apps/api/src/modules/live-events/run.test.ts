@@ -9,6 +9,7 @@ import { buildTestApp, TEST_APP_URL, testLogger } from '../../test/app';
 import { createPerson, createTestClub, randomWord } from '../../test/clubs';
 import { useTestDb } from '../../test/db';
 import { createMemoryJobQueue } from '../../test/jobs';
+import { createMemoryStorage } from '../../test/storage';
 import { sseReader } from '../../test/sse';
 import type { NewClub } from '../clubs/repository';
 import { createLiveChannel } from './channel';
@@ -26,12 +27,14 @@ describe('running a live event', () => {
   function client(actor: Actor | null) {
     const jobs = createMemoryJobQueue();
     const revalidator = createMemoryRevalidator();
-    const channel = createLiveChannel({ db: testDb.db, logger: testLogger });
+    const storage = createMemoryStorage();
+    const channel = createLiveChannel({ db: testDb.db, storage, logger: testLogger });
     const app = buildTestApp({
       db: testDb.db,
       jobs,
       revalidator,
       liveChannel: channel,
+      storage,
       getSession: () => Promise.resolve(actor),
     });
     const send = (method: string, path: string, body?: unknown) =>
@@ -198,7 +201,12 @@ describe('running a live event', () => {
     const { club, admin, member } = await staffedClub();
     const event = await lobby(club.id);
     const jobs = createMemoryJobQueue();
-    const deps = { db: testDb.db, jobs, revalidator: createMemoryRevalidator() };
+    const deps = {
+      db: testDb.db,
+      storage: createMemoryStorage(),
+      jobs,
+      revalidator: createMemoryRevalidator(),
+    };
     const t0 = new Date('2026-12-01T10:00:00Z');
     await startDrawing(deps, admin, event.id, t0);
     const at = (minutes: number) => new Date(t0.getTime() + minutes * MINUTE);
@@ -210,7 +218,7 @@ describe('running a live event', () => {
     expect(jobs.sent).toEqual([]);
 
     // Before any job, readers already see the status by the clock.
-    const read = await getLiveEventState(testDb.db, member, event.id, at(50));
+    const read = await getLiveEventState(testDb.db, deps.storage, member, event.id, at(50));
     expect(read.status).toBe('closed');
     expect((await stored(event.id)).status).toBe('drawing');
 
@@ -256,13 +264,13 @@ describe('running a live event', () => {
     );
     expect(organiser.manage?.joinCode).toBe(event.joinCode);
     expect(organiser.manage?.participants).toHaveLength(1);
-    expect(organiser.viewer).toEqual({ joined: false, manages: true });
+    expect(organiser.viewer).toEqual({ joined: false, manages: true, submittedAt: null });
 
     const joined = await stateOf(
       await client(member).send('GET', `/live-events/${event.id}/state`),
     );
     expect(joined.manage).toBeNull();
-    expect(joined.viewer).toEqual({ joined: true, manages: false });
+    expect(joined.viewer).toEqual({ joined: true, manages: false, submittedAt: null });
     expect(joined.participantCount).toBe(1);
     expect(Math.abs(Date.parse(joined.serverNow) - Date.now())).toBeLessThan(5_000);
 

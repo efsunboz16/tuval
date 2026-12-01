@@ -207,6 +207,22 @@ export async function acceptDigitization(
   now = new Date(),
 ): Promise<OwnArtwork> {
   const artwork = await findOwnedRaw(db, actor, id);
+  return acceptRun(db, storage, jobs, artwork, input, now);
+}
+
+/**
+ * Keeps run `input.run` of a raw draft: the artist's accept above, or a live event's
+ * work, which goes on without a review (ROADMAP 11.3).
+ */
+export async function acceptRun(
+  db: Db,
+  storage: Storage,
+  jobs: JobQueue,
+  artwork: Artwork,
+  input: DigitizeAcceptInput,
+  now = new Date(),
+): Promise<OwnArtwork> {
+  const { id } = artwork;
   const server = serverOf(artwork);
   if (artwork.status === 'processing' || artwork.status === 'ready') {
     if (server?.accepted?.run === input.run) return ownView(db, storage, artwork);

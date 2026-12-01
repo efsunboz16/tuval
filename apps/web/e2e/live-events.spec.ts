@@ -1,4 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { expect, test, type Page } from '@playwright/test';
 
 import { createAccount, uniqueSurname } from './accounts';
 import { makeLiveClub } from './platform-admin';
@@ -11,6 +15,40 @@ import { makeLiveClub } from './platform-admin';
 // both widths go with the report.
 
 const HOUR = 60 * 60 * 1000;
+
+// A small JPEG work: the photo and, standing in for the phone's correction, the same file.
+const WORK = readFileSync(path.join(import.meta.dirname, 'fixtures', 'work.jpg'));
+const workFile = {
+  mime: 'image/jpeg',
+  bytes: WORK.length,
+  width: 800,
+  height: 600,
+  sha256: createHash('sha256').update(WORK).digest('hex'),
+};
+
+/** What the app does to send a live event's work (ROADMAP 11.3), as the person on `page`. */
+async function sendWork(page: Page, eventId: string) {
+  const headers = { origin: new URL(page.url()).origin };
+  const begun = await page.request.post(`/api/v1/live-events/${eventId}/submissions`, {
+    headers,
+    data: { file: workFile, preview: workFile, suggestedCorners: null },
+  });
+  expect(begun.status()).toBe(201);
+  const ticket = (await begun.json()) as {
+    artworkId: string;
+    upload: { url: string; headers: Record<string, string> };
+    previewUpload: { url: string; headers: Record<string, string> };
+  };
+  for (const target of [ticket.upload, ticket.previewUpload]) {
+    const put = await page.request.put(target.url, { headers: target.headers, data: WORK });
+    expect(put.ok()).toBe(true);
+  }
+  const done = await page.request.post(`/api/v1/live-events/${eventId}/submissions/complete`, {
+    headers,
+    data: { artworkId: ticket.artworkId },
+  });
+  expect(done.status()).toBe(200);
+}
 
 /** "2026-06-09T18:30" in Istanbul (UTC+3), as the date fields take it. */
 const istanbulInput = (date: Date) =>
@@ -106,6 +144,14 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(guestPage.getByRole('button', { name: 'Ayrıl' })).toHaveCount(0);
   await shot('9-drawing');
   await guestPage.screenshot({ path: testInfo.outputPath('10-guest-drawing.png'), fullPage: true });
+
+  // A work comes in; the organiser's list shows it without reloading.
+  const eventId = /etkinlikler\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+  await sendWork(guestPage, eventId);
+  const works = page.locator('[data-slot=live-event-submissions] li');
+  await expect(works).toHaveCount(1, { timeout: 5_000 });
+  await expect(page.locator('[data-slot=live-event-submissions]')).toContainText('1 / 1 gönderi');
+  await shot('9b-submission');
 
   await page.getByRole('button', { name: 'Süreyi 5 dakika uzat' }).click();
   await expect(countdown).toHaveText(/^(45|44):\d\d$/);

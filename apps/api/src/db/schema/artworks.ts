@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
+import { liveEvents } from './live-events';
 import { uploadSessions } from './upload-sessions';
 import { createdAt, id, updatedAt } from './columns';
 
@@ -71,6 +72,8 @@ export const artworks = pgTable(
     digitization: jsonb().$type<ArtworkDigitization>(),
     /** The QR upload session that brought the work in (ROADMAP 7.1). */
     uploadSessionId: uuid().references(() => uploadSessions.id, { onDelete: 'set null' }),
+    /** Sent to this live event (ROADMAP 11.3): its page says so, and it stays while it runs. */
+    liveEventId: uuid().references(() => liveEvents.id, { onDelete: 'set null' }),
     /** First time the work became visible to others while ready. */
     publishedAt: timestamp({ withTimezone: true }),
     featuredAt: timestamp({ withTimezone: true }),

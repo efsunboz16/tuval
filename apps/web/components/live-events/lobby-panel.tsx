@@ -11,6 +11,7 @@ import { useLiveEventChannel } from '@/lib/live-event-channel';
 import { LIVE_EVENT_CODE_PATH, liveEventPath } from '@/lib/live-event-paths';
 
 import { RunPanel } from './run-panel';
+import { SubmissionList } from './submission-list';
 
 /** The QR code as an SVG data URL; dark on white whatever the theme, so phones read it. */
 async function qrDataUrl(url: string): Promise<string> {
@@ -138,6 +139,15 @@ export function LobbyPanel({
       {live.state && status !== 'published' && status !== 'cancelled' ? (
         <div className={lobbyShown ? 'border-t border-cetvel pt-6' : undefined}>
           <RunPanel state={live.state} offsetMs={live.offsetMs} />
+        </div>
+      ) : null}
+
+      {live.state?.manage && live.state.drawingStartedAt ? (
+        <div className="border-t border-cetvel pt-6">
+          <SubmissionList
+            submissions={live.state.manage.submissions}
+            participantCount={live.state.participantCount}
+          />
         </div>
       ) : null}
 

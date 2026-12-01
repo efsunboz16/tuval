@@ -1,5 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  completeLiveEventSubmissionSchema,
+  createLiveEventSubmissionSchema,
   errorBodySchema,
   extendLiveDrawingSchema,
   joinLiveEventByCodeSchema,
@@ -10,6 +12,8 @@ import {
   liveEventsPageSchema,
   liveEventsQuerySchema,
   liveEventStateSchema,
+  liveEventSubmissionSchema,
+  liveEventSubmissionTicketSchema,
   managedLiveEventSchema,
   mediaUploadTicketSchema,
   updateLiveEventSchema,
@@ -19,6 +23,7 @@ import { streamSSE } from 'hono/streaming';
 
 import type { Db } from '../../db/client';
 import type { JobQueue } from '../../lib/jobs';
+import type { Logger } from '../../lib/logger';
 import { errorResponses, json } from '../../lib/openapi';
 import { rateLimit } from '../../lib/rate-limit';
 import type { Revalidator } from '../../lib/revalidate';
@@ -28,6 +33,7 @@ import type { Storage } from '../../lib/storage';
 import type { LiveChannel } from './channel';
 import { completeLiveEventUpload, createLiveEventUploadUrl } from './media';
 import { closeSubmissions, endDrawing, extendDrawing, startDrawing } from './run';
+import { completeSubmission, createSubmission } from './submissions';
 import {
   cancelLiveEvent,
   deleteLiveEvent,
@@ -256,6 +262,34 @@ const closeSubmissionsRoute = createRoute({
   responses: running,
 });
 
+const createSubmissionRoute = createRoute({
+  method: 'post',
+  path: '/{id}/submissions',
+  tags: [TAG],
+  summary:
+    'Send a work (those who joined, while drawing and in the grace): PUTs for the photo and the phone’s image',
+  request: { params: idParam, ...body(createLiveEventSubmissionSchema) },
+  responses: {
+    201: json(liveEventSubmissionTicketSchema, 'The work’s draft and where to put its files'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
+const completeSubmissionRoute = createRoute({
+  method: 'post',
+  path: '/{id}/submissions/complete',
+  tags: [TAG],
+  summary:
+    'Both files are up: the work counts from when its photo arrived (LIVE_EVENT_SUBMISSION_LATE after the grace); it replaces the last one',
+  request: { params: idParam, ...body(completeLiveEventSubmissionSchema) },
+  responses: {
+    200: json(liveEventSubmissionSchema, 'The work that counts now'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
 /** A comment line keeps proxies from closing a quiet stream. */
 export const LIVE_STREAM_HEARTBEAT_MS = 15_000;
 
@@ -266,6 +300,9 @@ export interface LiveEventRouteDeps {
   revalidator: Revalidator;
   jobs: JobQueue;
   channel: LiveChannel;
+  logger: Logger;
+  /** Server digitization is set up (works are digitized ahead of the queue). */
+  digitizer: boolean;
 }
 
 const byUser = (c: Context<AppEnv>) => c.get('actor').userId;
@@ -282,6 +319,8 @@ export function createLiveEventRoutes({
   revalidator,
   jobs,
   channel,
+  logger,
+  digitizer,
 }: LiveEventRouteDeps) {
   const router = createRouter();
   const required = requireSession(getSession);
@@ -293,6 +332,7 @@ export function createLiveEventRoutes({
   router.post('/:id/media/upload-url', rateLimit({ limit: 30, windowMs: HOUR, key: byUser }));
   router.post('/:id/join', rateLimit({ limit: 20, windowMs: MINUTE, key: byUser }));
   router.post('/:id/leave', rateLimit({ limit: 20, windowMs: MINUTE, key: byUser }));
+  router.post('/:id/submissions', rateLimit({ limit: 10, windowMs: MINUTE, key: byUser }));
   const writeLimit = rateLimit({ limit: 60, windowMs: MINUTE, key: byUser });
   router.on(['PATCH', 'DELETE'], ['/:id'], writeLimit);
   router.post('/:id/*', writeLimit);
@@ -300,7 +340,8 @@ export function createLiveEventRoutes({
   const viewer = (c: Context<AppEnv>) => getSession(c.req.raw.headers);
   const id = (c: { req: { valid: (target: 'param') => { id: string } } }) =>
     c.req.valid('param').id;
-  const run = { db, jobs, revalidator };
+  const run = { db, storage, jobs, revalidator };
+  const submit = { db, storage, jobs, logger, digitizer };
 
   return router
     .openapi(listRoute, async (c) => c.json(await listLiveEvents(db, c.req.valid('query')), 200))
@@ -347,7 +388,13 @@ export function createLiveEventRoutes({
       return response;
     })
     .openapi(stateRoute, async (c) =>
-      c.json(await getLiveEventState(db, await viewer(c), id(c)), 200),
+      c.json(await getLiveEventState(db, storage, await viewer(c), id(c)), 200),
+    )
+    .openapi(createSubmissionRoute, async (c) =>
+      c.json(await createSubmission(submit, c.get('actor'), id(c), c.req.valid('json')), 201),
+    )
+    .openapi(completeSubmissionRoute, async (c) =>
+      c.json(await completeSubmission(submit, c.get('actor'), id(c), c.req.valid('json')), 200),
     )
     .openapi(startDrawingRoute, async (c) =>
       c.json(await startDrawing(run, c.get('actor'), id(c)), 200),

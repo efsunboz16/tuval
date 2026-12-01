@@ -7,6 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
  *            single-use, deleted after complete
  *          originals/{userId}/{artworkId}/{sha8}.jpg
  *          raw/{artworkId}/frame-{n}.jpg      the photo as taken, for server digitization
+ *          raw/{artworkId}/preview.jpg        a live event work's corrected image from the phone
  *          digitized/{artworkId}/run-{n}.jpg  one result per digitization run
  * public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
  *          avatars/{userId}/{sha8}.webp
@@ -97,6 +98,11 @@ export function originalPrefix(userId: string, artworkId: string): string {
 export function rawFrameKey(artworkId: string, frame: number): string {
   if (!Number.isInteger(frame) || frame < 0) throw new Error(`not a frame number: ${frame}`);
   return `raw/${id(artworkId)}/frame-${frame}.jpg`;
+}
+
+/** A live event's work: the phone's own corrected image, shown until the server's is done. */
+export function eventPreviewKey(artworkId: string): string {
+  return `raw/${id(artworkId)}/preview.jpg`;
 }
 
 /** Folder of an artwork's raw frames, for deleting them together. */

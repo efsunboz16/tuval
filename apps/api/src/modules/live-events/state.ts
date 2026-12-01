@@ -3,7 +3,17 @@ import { liveEventStatusAt, type LiveEventState } from '@tuval/shared';
 import type { Db } from '../../db/client';
 import { AppError } from '../../lib/errors';
 import type { Actor } from '../../lib/session';
-import { findLiveEventById, listParticipants, type LiveEvent } from './repository';
+import type { Storage } from '../../lib/storage';
+import { digitizedKey } from '../../lib/storage-keys';
+import type { Artwork } from '../artworks/repository';
+import { serverOf } from '../digitize/state';
+import {
+  findLiveEventById,
+  listParticipants,
+  listSubmissions,
+  type LiveEvent,
+  type Submission,
+} from './repository';
 import { eventFor } from './service';
 
 /**
@@ -11,10 +21,24 @@ import { eventFor } from './service';
  * read once per change and shaped for each connection.
  */
 
+/** A work as the organiser's list shows it, its image link made once per read. */
+export interface LoadedSubmission {
+  submission: Submission;
+  username: string;
+  firstName: string;
+  lastName: string;
+  imageUrl: string | null;
+  digitized: boolean;
+}
+
 export interface LoadedLiveState {
   event: LiveEvent;
   participants: Awaited<ReturnType<typeof listParticipants>>;
+  submissions: LoadedSubmission[];
 }
+
+/** Long enough for an event's run; every change makes new links anyway. */
+const IMAGE_URL_TTL_SECONDS = 3 * 60 * 60;
 
 /** Who a connection belongs to, settled when it opens. */
 export interface LiveViewer {
@@ -22,11 +46,40 @@ export interface LiveViewer {
   manages: boolean;
 }
 
-/** The event and who is in it; null once it is gone. */
-export async function loadLiveState(db: Db, id: string): Promise<LoadedLiveState | null> {
+/** The event, who is in it and their works; null once it is gone. */
+export async function loadLiveState(
+  db: Db,
+  storage: Storage,
+  id: string,
+): Promise<LoadedLiveState | null> {
   const event = await findLiveEventById(db, id);
   if (!event) return null;
-  return { event, participants: await listParticipants(db, id) };
+  const [participants, rows] = await Promise.all([
+    listParticipants(db, id),
+    listSubmissions(db, id),
+  ]);
+  const submissions = await Promise.all(
+    rows.map(async (row) => {
+      // The server's digitization once kept, the phone's image until then.
+      const accepted = serverOf({ digitization: row.digitization } as Artwork)?.accepted;
+      const key = accepted
+        ? digitizedKey(row.submission.artworkId, accepted.run)
+        : row.submission.previewKey;
+      return {
+        submission: row.submission,
+        username: row.username,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        digitized: accepted !== undefined,
+        imageUrl: await storage.presignGet({
+          bucket: 'private',
+          key,
+          expiresInSeconds: IMAGE_URL_TTL_SECONDS,
+        }),
+      };
+    }),
+  );
+  return { event, participants, submissions };
 }
 
 /** The viewer of an event's channel; 404 for those who may not see it. */
@@ -42,7 +95,7 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
  * clock, and, for those who run it, the code and the names.
  */
 export function liveStateFor(
-  { event, participants }: LoadedLiveState,
+  { event, participants, submissions }: LoadedLiveState,
   viewer: LiveViewer,
   now: Date,
 ): LiveEventState {
@@ -60,10 +113,15 @@ export function liveStateFor(
     paused: event.paused,
     capacity: event.capacity,
     participantCount: participants.length,
+    submissionCount: submissions.length,
     viewer: {
       joined:
         viewer.userId !== null && participants.some((person) => person.userId === viewer.userId),
       manages: viewer.manages,
+      submittedAt: iso(
+        submissions.find((work) => work.submission.userId === viewer.userId)?.submission
+          .submittedAt ?? null,
+      ),
     },
     manage: viewer.manages
       ? {
@@ -75,6 +133,17 @@ export function liveStateFor(
             lastName: person.lastName,
             joinedAt: person.joinedAt.toISOString(),
           })),
+          submissions: submissions.map((work) => ({
+            userId: work.submission.userId,
+            username: work.username,
+            firstName: work.firstName,
+            lastName: work.lastName,
+            artworkId: work.submission.artworkId,
+            submittedAt: work.submission.submittedAt.toISOString(),
+            replacedAt: iso(work.submission.replacedAt),
+            imageUrl: work.imageUrl,
+            digitized: work.digitized,
+          })),
         }
       : null,
   };
@@ -83,12 +152,13 @@ export function liveStateFor(
 /** GET /live-events/:id/state: the channel's message, for polling when it cannot open. */
 export async function getLiveEventState(
   db: Db,
+  storage: Storage,
   actor: Actor | null,
   id: string,
   now = new Date(),
 ): Promise<LiveEventState> {
   const viewer = await liveViewer(db, actor, id);
-  const loaded = await loadLiveState(db, id);
+  const loaded = await loadLiveState(db, storage, id);
   if (!loaded) throw new AppError('NOT_FOUND', 'Live event not found');
   return liveStateFor(loaded, viewer, now);
 }

@@ -89,6 +89,12 @@ export const ERROR_STATUS = {
   LIVE_EVENT_FULL: 409,
   /** No event's lobby has this join code open. */
   LIVE_EVENT_CODE_INVALID: 404,
+  /** Only those who joined send a work (ROADMAP 11.3). */
+  LIVE_EVENT_NOT_JOINED: 403,
+  /** The photo reached storage after the grace for photos was over. */
+  LIVE_EVENT_SUBMISSION_LATE: 409,
+  /** A work sent to a live event that is not over cannot be deleted. */
+  ARTWORK_IN_LIVE_EVENT: 409,
   /** One's own work, post, club or account cannot be reported. */
   REPORT_OWN_TARGET: 400,
   /** The report has been answered already. */

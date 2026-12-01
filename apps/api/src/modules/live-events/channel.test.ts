@@ -13,6 +13,7 @@ import { buildTestApp, testLogger } from '../../test/app';
 import { createPerson, createTestClub, randomWord } from '../../test/clubs';
 import { TEST_DATABASE_URL } from '../../test/config';
 import { createMemoryJobQueue } from '../../test/jobs';
+import { createMemoryStorage } from '../../test/storage';
 import { sseReader } from '../../test/sse';
 import { createLiveChannel, createPgChangeSource, type LiveChannel } from './channel';
 import { advanceOverdueLiveEvents, endDrawing, startDrawing } from './run';
@@ -44,6 +45,7 @@ describe('the live channel over HTTP and Postgres', () => {
   async function startApi(): Promise<Api> {
     const channel = createLiveChannel({
       db,
+      storage: createMemoryStorage(),
       logger: testLogger,
       source: createPgChangeSource({ connectionString: TEST_DATABASE_URL, logger: testLogger }),
     });
@@ -133,6 +135,7 @@ describe('the live channel over HTTP and Postgres', () => {
 
   const deps = () => ({
     db,
+    storage: createMemoryStorage(),
     jobs: createMemoryJobQueue(),
     revalidator: createMemoryRevalidator(),
   });

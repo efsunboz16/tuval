@@ -58,6 +58,7 @@ if (env.WORKER_INLINE) {
 // Live events' channel: every process hears every change through Postgres (EVENTS.md §6).
 const liveChannel = createLiveChannel({
   db,
+  storage,
   logger,
   source: createPgChangeSource({ connectionString: env.DATABASE_URL, logger }),
 });

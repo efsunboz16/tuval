@@ -1778,6 +1778,15 @@
         "submitLeft": "Fotoğraf göndermek için kalan süre",
         "closedNote": "Gönderimler kapandı. Oylama sahnesi bir sonraki adımda açılacak.",
         "failed": "Olmadı. Tekrar dene."
+      },
+      "submissions": {
+        "title": "Gönderiler",
+        "count": "{count} / {total} gönderi",
+        "none": "Henüz gönderi yok. Katılımcılar fotoğraflarını uygulamadan gönderdikçe burada görünür.",
+        "alt": "{name} adlı katılımcının gönderisi",
+        "replaced": "Değiştirildi",
+        "digitized": "Dijitalleştirildi",
+        "phone": "Telefonun düzeltmesi"
       }
     }
   },

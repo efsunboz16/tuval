@@ -86,6 +86,7 @@ export default function UploadLayout() {
           options={{ headerShown: false, contentStyle: { backgroundColor: studio.background } }}
         />
         <Stack.Screen name="baglan" options={{ title: t('upload.connect.title') }} />
+        <Stack.Screen name="etkinlik" options={{ title: t('liveEvents.send.title') }} />
         <Stack.Screen name="bilgiler" options={{ title: t('upload.details.title') }} />
         <Stack.Screen
           name="gonder"

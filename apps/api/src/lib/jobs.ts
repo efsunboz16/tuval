@@ -97,6 +97,8 @@ export function retryOf(name: JobName): RetryOptions {
 export interface SendOptions {
   /** Not before this moment. */
   startAfter?: Date;
+  /** Higher runs first in its queue (a live event's works: ROADMAP 11.3). */
+  priority?: number;
 }
 
 export interface JobQueue {
@@ -111,7 +113,10 @@ export interface JobQueue {
 export function createPgBossQueue(boss: PgBoss): JobQueue {
   return {
     async send(name, data, options = {}) {
-      await boss.send(name, data, options.startAfter ? { startAfter: options.startAfter } : {});
+      await boss.send(name, data, {
+        ...(options.startAfter ? { startAfter: options.startAfter } : {}),
+        ...(options.priority ? { priority: options.priority } : {}),
+      });
     },
   };
 }

@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { DigitizeCorners } from '@tuval/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -114,9 +114,13 @@ function RoundButton({
  * the shutter always works (§3.5). The corners go to the server as a suggestion. With
  * glare in sight two more frames follow, the phone moved a little right, then left
  * (ROADMAP 9.6b), so the server can fill the glare from them.
+ *
+ * With `etkinlik` (a live event's slug, ROADMAP 11.3) the shot goes straight to sending:
+ * no burst and no tips opening by themselves, as the room's time is short.
  */
 export default function CameraScreen() {
   const flow = useUploadFlow();
+  const { etkinlik: eventSlug } = useLocalSearchParams<{ etkinlik?: string }>();
   const focused = useIsFocused();
   const appActive = useAppActive();
   const device = useCameraDevice('back');
@@ -174,17 +178,22 @@ export default function CameraScreen() {
   const allGood = shootable && levelOk && framing.length === 0;
   const arming = auto && shootable && !busy;
 
-  // The light tips open by themselves the first time.
+  // The light tips open by themselves the first time (not in a live event's hurry).
   useEffect(() => {
+    if (eventSlug) return;
     AsyncStorage.getItem(TIPS_SEEN_KEY)
       .then((seen) => {
         if (seen === null) router.push('/yukle/ipuclari');
       })
       .catch(() => undefined);
-  }, []);
+  }, [eventSlug]);
 
   function finish(first: SourceImage, suggested: DigitizeCorners | null, frames: SourceImage[]) {
     flow.setSource(first, 'camera', suggested, frames);
+    if (eventSlug) {
+      router.replace({ pathname: '/yukle/etkinlik', params: { slug: eventSlug } });
+      return;
+    }
     router.replace('/yukle/bilgiler');
   }
 
@@ -195,7 +204,7 @@ export default function CameraScreen() {
     captureThump();
     // The corners as the shutter went, if they are fresh.
     const seen = quad && Date.now() - quad.at < SUGGESTION_MAX_AGE_MS ? quad : null;
-    const glare = wantsBurst(checks.issues);
+    const glare = !eventSlug && wantsBurst(checks.issues);
     try {
       const file = await photo.capturePhotoToFile(
         { flashMode: 'off', enableShutterSound: true, enableDistortionCorrection: true },

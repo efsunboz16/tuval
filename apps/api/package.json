@@ -22,7 +22,8 @@
     "db:studio": "drizzle-kit studio",
     "admin:role": "tsx --env-file-if-exists=../../.env src/scripts/admin-role.ts",
     "dev:art-fixtures": "tsx src/scripts/dev-art-fixtures.ts",
-    "seed:assets": "tsx src/scripts/seed-assets.ts"
+    "seed:assets": "tsx src/scripts/seed-assets.ts",
+    "measure:event-queue": "tsx --env-file-if-exists=../../.env src/scripts/measure-event-queue.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",

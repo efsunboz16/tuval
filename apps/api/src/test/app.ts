@@ -29,6 +29,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     // Without a source: in a test's transaction no notice ever arrives; tests refresh.
     liveChannel: createLiveChannel({
       db: overrides.db ?? (undefined as unknown as Db),
+      storage: overrides.storage ?? createMemoryStorage(),
       logger: testLogger,
     }),
     ...overrides,

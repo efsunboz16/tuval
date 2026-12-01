@@ -1454,7 +1454,10 @@
         "tooMany": "Çok sık deneme yaptın; biraz sonra tekrar dene.",
         "generic": "Olmadı. Tekrar dene."
       },
-      "cancelledNote": "Bu etkinlik iptal edildi."
+      "cancelledNote": "Bu etkinlik iptal edildi.",
+      "take": "Fotoğrafını çek",
+      "retake": "Yeniden çek",
+      "sentAt": "Eserin saat {time}’de gönderildi."
     },
     "code": {
       "title": "Kodla katıl",
@@ -1476,6 +1479,27 @@
       "drawingLeft": "Çizim için kalan süre",
       "submitLeft": "Fotoğraf göndermek için kalan süre",
       "reconnecting": "Bağlantı yeniden kuruluyor; durum birkaç saniyede bir yenileniyor."
+    },
+    "send": {
+      "title": "Eserini gönder",
+      "previewAlt": "Gönderdiğin eser",
+      "noPhoto": "Fotoğraf bulunamadı. Yeniden çek.",
+      "preparing": "Fotoğraf hazırlanıyor…",
+      "sending": "Gönderiliyor…",
+      "sent": "Gönderildi, saat {time}.",
+      "canReplace": "Süre bitene kadar yeniden çekip değiştirebilirsin.",
+      "replaced": "Önceki gönderinin yerini aldı. Süre bitene kadar yine değiştirebilirsin.",
+      "retry": "Tekrar dene",
+      "retake": "Yeniden çek",
+      "back": "Etkinliğe dön",
+      "errors": {
+        "late": "Süre doldu; bu fotoğraf sayılmadı.",
+        "closed": "Gönderim kapandı.",
+        "notJoined": "Bu etkinliğe katılmamışsın.",
+        "tooMany": "Çok sık denedin; biraz bekle.",
+        "offline": "Bağlantı yok. Tekrar dene.",
+        "failed": "Gönderilemedi. Tekrar dene."
+      }
     }
   }
 }

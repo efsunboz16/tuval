@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 import { LIVE_EVENT_AUDIENCES } from '../permissions';
+import { artworkFileSchema, artworkUploadSchema } from './artwork';
 import { competitionPersonSchema } from './competition';
 import { PROFILE_MEDIA_MAX_BYTES, PROFILE_MEDIA_TYPES } from './media';
+import { digitizeCornersSchema } from './digitize';
 import { postClubSchema } from './post';
 
 // Live events (ROADMAP 11.1, docs/EVENTS.md): a club's one-off, timed events people join.
@@ -264,6 +266,57 @@ export const extendLiveDrawingSchema = z.object({
 });
 export type ExtendLiveDrawingInput = z.infer<typeof extendLiveDrawingSchema>;
 
+// ── Sending a work (ROADMAP 11.3, EVENTS.md §3.4) ─────────────────────────────────────
+
+/** Works are taken while drawing and through the grace for photos. */
+export const LIVE_EVENT_SUBMITTING: readonly LiveEventStatus[] = ['drawing', 'submitting'];
+
+/**
+ * POST /live-events/:id/submissions: the photo as taken (JPEG, digitized on the server)
+ * and the phone's own corrected image, shown until the server's is done.
+ */
+export const createLiveEventSubmissionSchema = z.object({
+  file: artworkFileSchema,
+  preview: artworkFileSchema,
+  /** The camera's live corners at the shot, in the photo's pixels. */
+  suggestedCorners: digitizeCornersSchema.nullable().default(null),
+});
+export type CreateLiveEventSubmissionInput = z.infer<typeof createLiveEventSubmissionSchema>;
+
+/** Where the phone PUTs the photo and the preview. */
+export const liveEventSubmissionTicketSchema = z.object({
+  artworkId: z.uuid(),
+  upload: artworkUploadSchema,
+  previewUpload: artworkUploadSchema,
+});
+export type LiveEventSubmissionTicket = z.infer<typeof liveEventSubmissionTicketSchema>;
+
+/** POST /live-events/:id/submissions/complete: both files are up. */
+export const completeLiveEventSubmissionSchema = z.object({ artworkId: z.uuid() });
+export type CompleteLiveEventSubmissionInput = z.infer<typeof completeLiveEventSubmissionSchema>;
+
+/** The work that counts for the person; a new one replaces it until the grace is over. */
+export const liveEventSubmissionSchema = z.object({
+  artworkId: z.uuid(),
+  /** When the photo reached storage, by the server's clock. */
+  submittedAt: isoDate,
+  /** It took the place of an earlier one. */
+  replaced: z.boolean(),
+});
+export type LiveEventSubmission = z.infer<typeof liveEventSubmissionSchema>;
+
+/** A work in the organiser's live list. */
+export const managedLiveEventSubmissionSchema = competitionPersonSchema.extend({
+  artworkId: z.uuid(),
+  submittedAt: isoDate,
+  replacedAt: isoDate.nullable(),
+  /** The server's digitization, else the phone's preview; a short-lived link. */
+  imageUrl: z.url().nullable(),
+  /** The server's digitization is done and kept. */
+  digitized: z.boolean(),
+});
+export type ManagedLiveEventSubmission = z.infer<typeof managedLiveEventSubmissionSchema>;
+
 /**
  * Every message on GET /live-events/:id/stream (and GET /live-events/:id/state): the whole
  * state, so a missed message never matters. `revision` grows with every change.
@@ -283,12 +336,20 @@ export const liveEventStateSchema = z.object({
   paused: z.boolean(),
   capacity: z.number().int(),
   participantCount: z.number().int(),
-  viewer: z.object({ joined: z.boolean(), manages: z.boolean() }),
-  /** Only for those who run it: the code on the stage and who is in. */
+  /** Works sent so far, one per person. */
+  submissionCount: z.number().int(),
+  viewer: z.object({
+    joined: z.boolean(),
+    manages: z.boolean(),
+    /** When the viewer's own work reached storage; null before they send one. */
+    submittedAt: isoDate.nullable(),
+  }),
+  /** Only for those who run it: the code on the stage, who is in, and their works. */
   manage: z
     .object({
       joinCode: z.string().nullable(),
       participants: z.array(liveEventParticipantSchema),
+      submissions: z.array(managedLiveEventSubmissionSchema),
     })
     .nullable(),
 });
