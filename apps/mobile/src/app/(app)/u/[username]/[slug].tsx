@@ -113,6 +113,26 @@ function Detail({ artwork }: { artwork: ArtworkDetail }) {
           </Button>
         </Link>
 
+        {artwork.liveEvent ? (
+          <Section title={t('artwork.liveEvent')}>
+            <Link
+              href={{ pathname: '/etkinlikler/[slug]', params: { slug: artwork.liveEvent.slug } }}
+              asChild
+            >
+              <Pressable accessibilityRole="link">
+                <Text style={[styles.body, { textDecorationLine: 'underline' }]}>
+                  {artwork.liveEvent.rank
+                    ? t('artwork.liveEventPlace', {
+                        title: artwork.liveEvent.title,
+                        rank: artwork.liveEvent.rank,
+                      })
+                    : artwork.liveEvent.title}
+                </Text>
+              </Pressable>
+            </Link>
+          </Section>
+        ) : null}
+
         {artwork.awards.length > 0 ? (
           <Section title={t('artwork.awards')}>
             {artwork.awards.map((award) => (

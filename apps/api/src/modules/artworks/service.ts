@@ -67,6 +67,7 @@ import { clubSlugsOfArtwork } from '../club-artworks/repository';
 import { appendSessionArtwork } from '../upload-sessions/repository';
 import { assertSessionTakesWorks } from '../upload-sessions/service';
 import { listGalleryWorks, type GalleryCursor } from './public-works';
+import { liveEventOfArtwork } from '../live-events/badge';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -677,6 +678,7 @@ async function detailOf(
     publishedAt: iso(artwork.publishedAt),
     isOwner: actor?.userId === artwork.ownerId,
     awards: await awardsOf(db, artwork.id),
+    liveEvent: await liveEventOfArtwork(db, actor, artwork),
     featured: artwork.featuredAt !== null,
     ogImageUrl: publicAssetUrl(og?.storageKey ?? null),
     noindex: found.ownerMinor || !found.ownerPublic || artwork.visibility === 'private',

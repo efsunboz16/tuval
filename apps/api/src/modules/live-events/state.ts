@@ -1,6 +1,9 @@
 import {
+  LIVE_EVENT_TOP,
+  liveAverage,
   liveEventStatusAt,
   liveSlideAt,
+  type LiveEventResults,
   type LiveEventState,
   type LiveEventVoting,
 } from '@tuval/shared';
@@ -122,6 +125,60 @@ export async function liveViewer(db: Db, actor: Actor | null, id: string): Promi
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
+/** A work's place as a whole: its votes, its average. */
+export const tallyOf = (submission: Submission) => ({
+  rank: submission.rank,
+  voteCount: submission.voteCount ?? 0,
+  average: liveAverage({
+    scoreSum: submission.scoreSum ?? 0,
+    voteCount: submission.voteCount ?? 0,
+  }),
+});
+
+/**
+ * The results as the room sees them (ROADMAP 11.5): the first five revealed one at a
+ * time, from the fifth up; nothing beyond what the stage has shown. Images only for those
+ * in the room. One's own place once every place is out.
+ */
+function resultsOf(
+  { event, submissions }: LoadedLiveState,
+  inRoom: boolean,
+  own: Submission | undefined,
+): LiveEventResults | null {
+  if (event.status !== 'results' && event.status !== 'finished') return null;
+  const ranked = submissions.filter((work) => work.submission.rank !== null);
+  const placeCount = Math.min(LIVE_EVENT_TOP, ranked.length);
+  const revealed =
+    event.status === 'finished' ? placeCount : Math.min(event.resultsRevealed, placeCount);
+  const placings = ranked
+    .filter(
+      ({ submission: { rank } }) =>
+        rank !== null && rank <= placeCount && rank > placeCount - revealed,
+    )
+    .sort((a, b) => (a.submission.rank ?? 0) - (b.submission.rank ?? 0))
+    .map((work) => ({
+      userId: work.submission.userId,
+      username: work.username,
+      firstName: work.firstName,
+      lastName: work.lastName,
+      submissionId: work.submission.id,
+      artworkId: work.submission.artworkId,
+      ...tallyOf(work.submission),
+      rank: work.submission.rank ?? 0,
+      imageUrl: inRoom ? work.imageUrl : null,
+    }));
+  const { rank, average, voteCount } = own
+    ? tallyOf(own)
+    : { rank: null, average: null, voteCount: 0 };
+  return {
+    revealed,
+    placeCount,
+    rankedCount: ranked.length,
+    placings,
+    mine: event.status === 'finished' && own ? { rank, average, voteCount } : null,
+  };
+}
+
 /**
  * One message: the status as of `now` (a late timed job never shows), the server's
  * clock, and, for those who run it, the code and the names.
@@ -178,6 +235,7 @@ export function liveStateFor(
       vote: myVote,
     },
     voting,
+    results: resultsOf(loaded, viewer.manages || joined, own),
     manage: viewer.manages
       ? {
           joinCode: status === 'lobby' ? event.joinCode : null,

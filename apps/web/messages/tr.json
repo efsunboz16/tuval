@@ -1809,8 +1809,15 @@
         "pause": "Duraklat",
         "resume": "Devam et",
         "next": "Sonraki eser",
-        "done": "Tüm eserler gösterildi. Sonuçlar bir sonraki adımda açılacak.",
-        "failed": "Olmadı. Tekrar dene."
+        "done": "Tüm eserler gösterildi. Hazır olunca sonuçları aç: puanlar hesaplanır, sahnede sırayla açılır.",
+        "failed": "Olmadı. Tekrar dene.",
+        "openResults": "Sonuçları aç",
+        "revealed": "Sahnede {revealed} / {count} sıra açıldı.",
+        "reveal": "{place}. sırayı aç",
+        "finished": "Sonuçlar açıklandı. Kazananlara bildirim gitti, eserlerinde rozet görünüyor.",
+        "share": "Kulüpte paylaş",
+        "shared": "Sonuçlar kulüpte paylaşıldı:",
+        "sharedLink": "paylaşımı aç"
       }
     }
   },
@@ -1973,7 +1980,9 @@
       "artworkProcessed": "“{title}” hazır ve portfolyonda.",
       "artworkFailed": "“{title}” işlenemedi. Eserlerim sayfasından tekrar dene.",
       "reportResolved": "Şikâyetin incelendi.",
-      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu."
+      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu.",
+      "liveResults": "{title} etkinliğinin sonuçları açıklandı.",
+      "liveResultsPlace": "{title} etkinliğinde {rank}. oldun!"
     }
   },
   "reports": {
@@ -2260,7 +2269,8 @@
         "generic": "Olmadı. Tekrar dene."
       },
       "cancelledNote": "Bu etkinlik iptal edildi.",
-      "metaDescription": "{club} kulübünün etkinliği: {date}."
+      "metaDescription": "{club} kulübünün etkinliği: {date}.",
+      "joinedOver": "Bu etkinliğe katıldın."
     },
     "code": {
       "title": "Etkinliğe katıl",
@@ -2324,7 +2334,34 @@
       "fullscreen": "Tam ekran",
       "exitFullscreen": "Tam ekrandan çık",
       "failed": "Olmadı. Tekrar dene.",
-      "reconnecting": "Bağlantı yeniden kuruluyor…"
-    }
+      "reconnecting": "Bağlantı yeniden kuruluyor…",
+      "openResults": "Sonuçları aç",
+      "reveal": "{place}. sırayı aç",
+      "revealKey": "→: sıradaki",
+      "results": {
+        "title": "Sonuçlar",
+        "intro": "İlk {count}, sondan başlayarak açılıyor.",
+        "none": "Sıralanan eser yok.",
+        "place": "{rank}.",
+        "score": "{average} ortalama · {votes, plural, other {# oy}}",
+        "noVotes": "Oy almadı",
+        "workAlt": "{rank}. sıradaki eser, {name}"
+      }
+    },
+    "results": {
+      "title": "Sonuçlar",
+      "counts": "{works, plural, =0 {Gönderi yok} other {# eser}} · {votes, plural, =0 {oy yok} other {# oy}}",
+      "place": "{rank}.",
+      "score": "{average} ortalama · {votes, plural, other {# oy}}",
+      "noVotes": "Oy almadı",
+      "mine": "{count} eser arasında {rank}. oldun ({score}).",
+      "mineHidden": "Eserin gösteriden çıkarıldığı için sıralamaya girmedi.",
+      "none": "Sıralanan eser yok.",
+      "private": "Eser, sahibinin portfolyosunda yayımlanmadı.",
+      "workAlt": "{name}: {title}",
+      "post": "Kulüpteki sonuç paylaşımı"
+    },
+    "badge": "Etkinlik: {title}",
+    "badgePlace": "{title} · {rank}."
   }
 }

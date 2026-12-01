@@ -35,6 +35,12 @@ export const liveEventSubmissions = pgTable(
     /** Taken off the stage by the organiser (11.4), with who did it. */
     hiddenAt: timestamp({ withTimezone: true }),
     hiddenBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    // The results (11.5), worked out from `live_event_votes` when they open; whole numbers,
+    // so the average is exact. `rank` null: not placed (taken off the stage).
+    rank: integer(),
+    voteCount: integer(),
+    scoreSum: integer(),
+    fiveCount: integer(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

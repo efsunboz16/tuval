@@ -281,6 +281,22 @@
 }
 
 /*
+ * A place revealed on the stage (DESIGN.md §7.2-9, ROADMAP 11.5): the work is hung like
+ * the home wall's (from 8 px higher, turned 0.4°, on the `hang` spring), its place, name
+ * and score follow a beat later. Reduced motion: shown at once (below).
+ */
+[data-reveal='work'] {
+  animation:
+    hang-drop var(--duration-hang) var(--ease-hang) both,
+    hang-fade var(--duration-base) var(--ease-standard) both;
+}
+
+[data-reveal='label'] {
+  animation: hang-fade var(--duration-slow) var(--ease-standard) both;
+  animation-delay: var(--duration-slow);
+}
+
+/*
  * The cetvel line over a section heading draws itself once (DESIGN.md §7.2-8,
  * <SectionRule>). Without scripts or with reduced motion it is drawn from the start.
  */

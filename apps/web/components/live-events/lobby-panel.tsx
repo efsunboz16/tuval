@@ -15,6 +15,9 @@ import { RunPanel } from './run-panel';
 import { SubmissionList } from './submission-list';
 import { VotePanel } from './vote-panel';
 
+/** Past the photos: the vote panel runs the event from here. */
+const AFTER_DRAWING = ['voting', 'results', 'finished'];
+
 /** Works can be taken off the stage from the drawing until the results. */
 const HIDEABLE = ['drawing', 'submitting', 'closed', 'voting'];
 
@@ -140,13 +143,20 @@ export function LobbyPanel({
         </p>
       ) : null}
 
-      {live.state && status !== 'published' && status !== 'cancelled' && status !== 'voting' ? (
+      {live.state &&
+      status !== 'published' &&
+      status !== 'cancelled' &&
+      !AFTER_DRAWING.includes(status) ? (
         <div className={lobbyShown ? 'border-t border-cetvel pt-6' : undefined}>
           <RunPanel state={live.state} offsetMs={live.offsetMs} />
         </div>
       ) : null}
 
-      {live.state && (status === 'closed' || status === 'voting') ? (
+      {live.state &&
+      (status === 'closed' ||
+        status === 'voting' ||
+        status === 'results' ||
+        status === 'finished') ? (
         <div className="border-t border-cetvel pt-6">
           <VotePanel state={live.state} offsetMs={live.offsetMs} />
         </div>

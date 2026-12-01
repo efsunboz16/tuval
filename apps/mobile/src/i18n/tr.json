@@ -745,7 +745,9 @@
     "zoom": "{title} eserini büyüt",
     "closeZoom": "Kapat",
     "zoomHint": "İki parmakla yakınlaştır, sürükleyerek gez, çift dokunarak sığdır.",
-    "artistPortfolio": "{name} portfolyosu"
+    "artistPortfolio": "{name} portfolyosu",
+    "liveEvent": "Etkinlik",
+    "liveEventPlace": "{title} · {rank}."
   },
   "magazine": {
     "title": "Magazin",
@@ -1372,7 +1374,9 @@
       "artworkProcessed": "“{title}” hazır ve portfolyonda.",
       "artworkFailed": "“{title}” işlenemedi. Eserlerim sayfasından tekrar dene.",
       "reportResolved": "Şikâyetin incelendi.",
-      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu."
+      "reportRejected": "Şikâyetin incelendi; içerik kurallara uygun bulundu.",
+      "liveResults": "{title} etkinliğinin sonuçları açıklandı.",
+      "liveResultsPlace": "{title} etkinliğinde {rank}. oldun!"
     },
     "ask": {
       "title": "Telefonuna da gelsin mi?",
@@ -1457,7 +1461,8 @@
       "cancelledNote": "Bu etkinlik iptal edildi.",
       "take": "Fotoğrafını çek",
       "retake": "Yeniden çek",
-      "sentAt": "Eserin saat {time}’de gönderildi."
+      "sentAt": "Eserin saat {time}’de gönderildi.",
+      "joinedOver": "Bu etkinliğe katıldın."
     },
     "code": {
       "title": "Kodla katıl",
@@ -1525,6 +1530,15 @@
         "offline": "Oy gönderilemedi. Bağlantını kontrol et.",
         "failed": "Oy gönderilemedi. Tekrar dene."
       }
+    },
+    "results": {
+      "title": "Sonuçlar",
+      "onStage": "Sonuçlar sahnede sırayla açılıyor.",
+      "mine": "{count} eser arasında {rank}. oldun.",
+      "mineHidden": "Eserin gösteriden çıkarıldığı için sıralamaya girmedi.",
+      "score": "{average} ortalama · {votes} oy",
+      "noVotes": "Oy almadı",
+      "place": "{rank}."
     }
   }
 }

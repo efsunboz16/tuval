@@ -71,6 +71,8 @@ export const liveEvents = pgTable(
     pausedAt: timestamp({ withTimezone: true }),
     /** When the slide before the current one ended: its votes are taken a moment longer. */
     previousSlideEndedAt: timestamp({ withTimezone: true }),
+    /** Places revealed on the stage so far (11.5), from the fifth up. */
+    resultsRevealed: integer().notNull().default(0),
     /** Grows with every change people see live; the channel's messages carry it (11.2). */
     revision: integer().notNull().default(0),
     /** null once the account is gone. */

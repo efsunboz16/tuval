@@ -103,6 +103,8 @@ export const ERROR_STATUS = {
   LIVE_EVENT_VOTE_CLOSED: 409,
   /** One vote per person for each work. */
   LIVE_EVENT_VOTE_DUPLICATE: 409,
+  /** Results open once every slide has been shown, and are revealed one place at a time (ROADMAP 11.5). */
+  LIVE_EVENT_RESULTS_NOT_READY: 409,
   /** One's own work, post, club or account cannot be reported. */
   REPORT_OWN_TARGET: 400,
   /** The report has been answered already. */

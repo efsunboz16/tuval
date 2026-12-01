@@ -7,6 +7,7 @@ import {
   extendLiveDrawingSchema,
   joinLiveEventByCodeSchema,
   liveEventDetailSchema,
+  liveEventSharedSchema,
   liveEventJoinedSchema,
   liveEventMediaCompleteSchema,
   liveEventMediaUploadRequestSchema,
@@ -18,6 +19,7 @@ import {
   liveEventVoteSchema,
   managedLiveEventSchema,
   mediaUploadTicketSchema,
+  revealLiveResultSchema,
   skipLiveSlideSchema,
   updateLiveEventSchema,
 } from '@tuval/shared';
@@ -36,6 +38,8 @@ import type { Storage } from '../../lib/storage';
 import type { LiveChannel } from './channel';
 import { completeLiveEventUpload, createLiveEventUploadUrl } from './media';
 import { closeSubmissions, endDrawing, extendDrawing, startDrawing } from './run';
+import { getLiveEventPage } from './archive';
+import { openResults, revealResult, shareResults } from './results';
 import { completeSubmission, createSubmission } from './submissions';
 import {
   castVote,
@@ -48,7 +52,6 @@ import {
 import {
   cancelLiveEvent,
   deleteLiveEvent,
-  getLiveEvent,
   getManagedLiveEvent,
   joinLiveEvent,
   joinLiveEventByCode,
@@ -346,6 +349,39 @@ const hideSubmissionRoute = createRoute({
   responses: running,
 });
 
+const openResultsRoute = createRoute({
+  method: 'post',
+  path: '/{id}/open-results',
+  tags: [TAG],
+  summary:
+    'Every slide shown: the places are worked out from the votes and kept; nothing is revealed yet (LIVE_EVENT_RESULTS_NOT_READY before)',
+  request: { params: idParam },
+  responses: running,
+});
+
+const revealResultRoute = createRoute({
+  method: 'post',
+  path: '/{id}/reveal-result',
+  tags: [TAG],
+  summary:
+    'The next of the first five comes up on the stage, from the fifth (the count shown named, so a double click reveals one); the last finishes the event',
+  request: { params: idParam, ...body(revealLiveResultSchema) },
+  responses: running,
+});
+
+const shareResultsRoute = createRoute({
+  method: 'post',
+  path: '/{id}/share-results',
+  tags: [TAG],
+  summary: 'A results post in the club (once; asking again gives the same post)',
+  request: { params: idParam },
+  responses: {
+    200: json(liveEventSharedSchema, 'The results post'),
+    404: notFound,
+    ...errorResponses,
+  },
+});
+
 const voteRoute = createRoute({
   method: 'post',
   path: '/{id}/votes',
@@ -410,7 +446,7 @@ export function createLiveEventRoutes({
   const viewer = (c: Context<AppEnv>) => getSession(c.req.raw.headers);
   const id = (c: { req: { valid: (target: 'param') => { id: string } } }) =>
     c.req.valid('param').id;
-  const run = { db, storage, jobs, revalidator };
+  const run = { db, storage, jobs, revalidator, logger };
   const submit = { db, storage, jobs, logger, digitizer };
 
   return router
@@ -494,6 +530,15 @@ export function createLiveEventRoutes({
       const params = c.req.valid('param');
       return c.json(await hideSubmission(run, c.get('actor'), params.id, params.submissionId), 200);
     })
+    .openapi(openResultsRoute, async (c) =>
+      c.json(await openResults(run, c.get('actor'), id(c)), 200),
+    )
+    .openapi(revealResultRoute, async (c) =>
+      c.json(await revealResult(run, c.get('actor'), id(c), c.req.valid('json')), 200),
+    )
+    .openapi(shareResultsRoute, async (c) =>
+      c.json(await shareResults(run, c.get('actor'), id(c)), 200),
+    )
     .openapi(voteRoute, async (c) =>
       c.json(await castVote(db, c.get('actor'), id(c), c.req.valid('json')), 201),
     )
@@ -501,7 +546,7 @@ export function createLiveEventRoutes({
       c.json(await getManagedLiveEvent(db, c.get('actor'), id(c)), 200),
     )
     .openapi(detailRoute, async (c) =>
-      c.json(await getLiveEvent(db, await viewer(c), c.req.valid('param').slug), 200),
+      c.json(await getLiveEventPage(db, storage, await viewer(c), c.req.valid('param').slug), 200),
     )
     .openapi(joinByCodeRoute, async (c) =>
       c.json(await joinLiveEventByCode(db, c.get('actor'), c.req.valid('json').code), 200),

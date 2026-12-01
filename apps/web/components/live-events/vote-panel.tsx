@@ -1,6 +1,12 @@
 'use client';
 
-import { formatCountdown, remainingMs, type LiveEventState } from '@tuval/shared';
+import {
+  formatCountdown,
+  liveEventSharedSchema,
+  remainingMs,
+  type LiveEventState,
+} from '@tuval/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -8,6 +14,7 @@ import { FormMessage } from '@/components/auth/fields';
 import { Button } from '@/components/ui/button';
 import { useServerNow } from '@/lib/live-event-channel';
 import { useLiveEventAction, voteActions } from '@/lib/live-event-actions';
+import { postPath } from '@/lib/paths';
 
 /**
  * The organiser's controls for the vote (ROADMAP 11.4, EVENTS.md §3.6): start it once
@@ -18,6 +25,24 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
   const t = useTranslations('clubs.liveEventWizard.vote');
   const { busy, failed, run } = useLiveEventAction();
   const [confirming, setConfirming] = useState(false);
+  const [shared, setShared] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const results = state.results;
+
+  async function share() {
+    setSharing(true);
+    setShareFailed(false);
+    try {
+      const res = await voteActions(state.id).share();
+      const parsed = liveEventSharedSchema.safeParse(res.status === 200 ? await res.json() : null);
+      if (parsed.success) setShared(parsed.data.postSlug);
+      else setShareFailed(true);
+    } catch {
+      setShareFailed(true);
+    }
+    setSharing(false);
+  }
   const voting = state.voting;
   const ticking = voting !== null && !voting.done && !state.paused;
   const serverNow = useServerNow(offsetMs, ticking);
@@ -67,7 +92,17 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
 
       {state.status === 'voting' && voting ? (
         voting.done ? (
-          <p className="type-body">{t('done')}</p>
+          <div className="grid justify-items-start gap-3">
+            <p className="type-body">{t('done')}</p>
+            <Button
+              type="button"
+              size="lg"
+              disabled={busy}
+              onClick={() => void run(actions.openResults)}
+            >
+              {t('openResults')}
+            </Button>
+          </div>
         ) : (
           <div className="grid gap-4 border border-cetvel p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -104,6 +139,40 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
             </div>
           </div>
         )
+      ) : null}
+      {state.status === 'results' && results ? (
+        <div className="grid justify-items-start gap-3 border border-cetvel p-6">
+          <p data-slot="live-event-revealed" className="type-body tabular-nums">
+            {t('revealed', { revealed: results.revealed, count: results.placeCount })}
+          </p>
+          <Button
+            type="button"
+            size="lg"
+            disabled={busy}
+            onClick={() => void run(() => actions.reveal(results.revealed))}
+          >
+            {t('reveal', { place: results.placeCount - results.revealed })}
+          </Button>
+        </div>
+      ) : null}
+
+      {state.status === 'finished' ? (
+        <div className="grid justify-items-start gap-3">
+          <p className="type-body">{t('finished')}</p>
+          {shared ? (
+            <p className="type-body">
+              {t('shared')}{' '}
+              <Link href={postPath(shared)} className="underline underline-offset-4">
+                {t('sharedLink')}
+              </Link>
+            </p>
+          ) : (
+            <Button type="button" variant="outline" disabled={sharing} onClick={() => void share()}>
+              {t('share')}
+            </Button>
+          )}
+          {shareFailed ? <FormMessage tone="error">{t('failed')}</FormMessage> : null}
+        </div>
       ) : null}
       {failed ? <FormMessage tone="error">{t('failed')}</FormMessage> : null}
     </section>

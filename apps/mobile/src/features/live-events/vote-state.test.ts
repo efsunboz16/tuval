@@ -49,6 +49,7 @@ function stateWith(overrides: {
             ...overrides.voting,
           },
     manage: null,
+    results: null,
   };
 }
 

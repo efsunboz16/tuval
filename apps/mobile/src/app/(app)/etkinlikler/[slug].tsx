@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { setActiveLiveEvent } from '@/features/live-events/active-event';
+import { ResultsCard } from '@/features/live-events/results-card';
 import { VoteSheet } from '@/features/live-events/vote-sheet';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
@@ -156,6 +157,14 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
         />
       </View>
 
+      {status === 'results' || status === 'finished' ? (
+        <ResultsCard
+          live={live?.results ?? null}
+          archive={event.results}
+          finished={status === 'finished'}
+        />
+      ) : null}
+
       {deadline ? (
         <View style={styles.countdown} accessibilityLiveRegion="none">
           <Text style={styles.cellName}>
@@ -180,7 +189,9 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
             <Text style={styles.body} accessibilityLiveRegion="polite">
               {LIVE_EVENT_JOINABLE.includes(event.status)
                 ? t('liveEvents.page.joined')
-                : t('liveEvents.page.joinedRunning')}
+                : event.status === 'finished'
+                  ? t('liveEvents.page.joinedOver')
+                  : t('liveEvents.page.joinedRunning')}
             </Text>
             {live && LIVE_EVENT_SUBMITTING.includes(status) ? (
               <>

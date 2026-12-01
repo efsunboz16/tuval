@@ -293,6 +293,13 @@ export const artworkDetailSchema = artworkSummarySchema.extend({
   noindex: z.boolean(),
   /** Placings in competitions whose results are out, best first. */
   awards: z.array(artworkAwardSchema),
+  /**
+   * The live event it was sent to (EVENTS.md §7), for those who may see the event; `rank`
+   * once it is finished and the work is among the first five (ROADMAP 11.5).
+   */
+  liveEvent: z
+    .object({ slug: z.string(), title: z.string(), rank: z.number().int().nullable() })
+    .nullable(),
   /** In the platform's "seçki" (ROADMAP 6.9). */
   featured: z.boolean(),
 });

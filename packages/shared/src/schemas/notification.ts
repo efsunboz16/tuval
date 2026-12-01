@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   'club.join_requested',
   'competition.deadline_soon',
   'competition.results',
+  'live_event.results',
   'invite.accepted',
   'artwork.processed',
   'artwork.failed',
@@ -37,6 +38,13 @@ export const notificationPayloadSchemas = {
     competitionTitle: z.string(),
     /** The person's own placing; null when their entry was not placed. */
     award: z.string().nullable(),
+  }),
+  'live_event.results': z.object({
+    ...club,
+    eventSlug: z.string(),
+    eventTitle: z.string(),
+    /** The person's own place when among the first five (ROADMAP 11.5); null otherwise. */
+    rank: z.number().int().nullable(),
   }),
   'invite.accepted': z.object({ ...club, ...person }),
   'artwork.processed': z.object({
@@ -68,6 +76,7 @@ export const notificationSchema = z.discriminatedUnion('type', [
   variant('club.join_requested'),
   variant('competition.deadline_soon'),
   variant('competition.results'),
+  variant('live_event.results'),
   variant('invite.accepted'),
   variant('artwork.processed'),
   variant('artwork.failed'),

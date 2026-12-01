@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  liveAverage,
+  rankLiveWorks,
   liveSlideAt,
   clockOffsetMs,
   formatCountdown,
@@ -139,5 +141,92 @@ describe('liveSlideAt', () => {
       remainingMs: 20_000,
       done: false,
     });
+  });
+});
+
+describe('rankLiveWorks', () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 18, minute));
+  const work = (id: string, minute = 0, hidden = false) => ({
+    id,
+    submittedAt: at(minute),
+    hidden,
+  });
+  const votes = (submissionId: string, ...scores: number[]) =>
+    scores.map((score) => ({ submissionId, score }));
+  const order = (placings: ReturnType<typeof rankLiveWorks>) =>
+    placings.map((placing) => [placing.submissionId, placing.rank]);
+
+  it('places by the average, so not voting never counts against a work', () => {
+    const placings = rankLiveWorks(
+      [work('a'), work('b'), work('c')],
+      [...votes('a', 3, 3, 3, 3), ...votes('b', 5), ...votes('c', 4, 4)],
+    );
+    expect(order(placings)).toEqual([
+      ['b', 1],
+      ['c', 2],
+      ['a', 3],
+    ]);
+    expect(placings[0]).toMatchObject({ voteCount: 1, scoreSum: 5, fiveCount: 1 });
+    expect(liveAverage(placings[2] ?? { scoreSum: 0, voteCount: 0 })).toBe(3);
+  });
+
+  it('breaks a tie by more fives, then more votes, then the earlier work, then the id', () => {
+    // a and b: 4.0 each; b has a five.
+    expect(
+      order(rankLiveWorks([work('a'), work('b')], [...votes('a', 4, 4), ...votes('b', 5, 3)])),
+    ).toEqual([
+      ['b', 1],
+      ['a', 2],
+    ]);
+    // Same average and fives: more votes wins.
+    expect(
+      order(rankLiveWorks([work('a'), work('b')], [...votes('a', 4), ...votes('b', 4, 4)])),
+    ).toEqual([
+      ['b', 1],
+      ['a', 2],
+    ]);
+    // All the same: the earlier work, then the id.
+    expect(
+      order(rankLiveWorks([work('a', 5), work('b', 1)], [...votes('a', 4), ...votes('b', 4)])),
+    ).toEqual([
+      ['b', 1],
+      ['a', 2],
+    ]);
+    expect(order(rankLiveWorks([work('b', 1), work('a', 1)], []))).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ]);
+  });
+
+  it('compares averages exactly (2/3 against 0.666…)', () => {
+    // 2/3 + 0 … : a = (5+5+5+5+5+1)/6 = 26/6, b = 13/3: equal; a has more fives.
+    expect(
+      order(
+        rankLiveWorks(
+          [work('a'), work('b')],
+          [...votes('a', 5, 5, 5, 5, 5, 1), ...votes('b', 5, 5, 3)],
+        ),
+      ),
+    ).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ]);
+  });
+
+  it('puts works nobody scored after the scored, and does not place hidden ones', () => {
+    const placings = rankLiveWorks(
+      [work('quiet'), work('low'), work('gone', 0, true)],
+      [...votes('low', 1), ...votes('gone', 5, 5)],
+    );
+    expect(order(placings)).toEqual([
+      ['low', 1],
+      ['quiet', 2],
+      ['gone', null],
+    ]);
+    expect(liveAverage(placings[1] ?? { scoreSum: 0, voteCount: 0 })).toBeNull();
+  });
+
+  it('ignores votes for works it does not know', () => {
+    expect(order(rankLiveWorks([work('a')], votes('x', 5)))).toEqual([['a', 1]]);
   });
 });

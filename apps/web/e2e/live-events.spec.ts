@@ -13,7 +13,8 @@ import { makeLiveClub } from './platform-admin';
 // code; the lobby lists them by itself (the live channel). The admin then runs the
 // drawing and the guest's page follows without reloading; works come in; the stage shows
 // the lobby, the countdown and the slides, each phone votes, and a reload of the stage
-// picks up on the same slide (11.4). Screenshots of each step at both widths go with the
+// picks up on the same slide (11.4); the results are revealed on the stage, the event's
+// page becomes its archive and the club gets the results post (11.5). Screenshots of each step at both widths go with the
 // report.
 
 const HOUR = 60 * 60 * 1000;
@@ -61,7 +62,7 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   browser,
   request,
 }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const shot = (name: string) =>
     page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
 
@@ -246,7 +247,57 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await stage.getByRole('button', { name: 'Sonraki eser' }).click();
   await expect(stage.getByText('Tüm eserler gösterildi')).toBeVisible();
   await stage.screenshot({ path: testInfo.outputPath('14-stage-done.png') });
+
+  // The results (11.5): worked out from the votes, then revealed from the last place up;
+  // phones see nothing ahead of the stage. Shots also at the projector's 1920 × 1080.
+  const projector = testInfo.project.name === 'desktop';
+  const shotStage = async (name: string) => {
+    // The reveal hangs the work and brings the label in after it: shoot once it has.
+    await stage.evaluate(() =>
+      Promise.all(document.getAnimations().map((animation) => animation.finished)),
+    );
+    await stage.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+    if (!projector) return;
+    const size = stage.viewportSize();
+    await stage.setViewportSize({ width: 1920, height: 1080 });
+    await stage.screenshot({ path: testInfo.outputPath(`${name}-1080p.png`) });
+    if (size) await stage.setViewportSize(size);
+  };
+  await stage.getByRole('button', { name: 'Sonuçları aç' }).click();
+  await expect(stage.getByText('İlk 2, sondan başlayarak açılıyor.')).toBeVisible();
+  const resultsOf = async (viewer: Page) =>
+    (
+      (await (await viewer.request.get(`/api/v1/live-events/${eventId}/state`)).json()) as {
+        results: { revealed: number; placings: { rank: number }[] };
+      }
+    ).results;
+  expect((await resultsOf(guestPage)).placings).toEqual([]);
+  await stage.locator('body').press('ArrowRight');
+  await expect(stage.locator('[data-slot=live-event-place]')).toHaveAttribute('data-rank', '2');
+  expect((await resultsOf(guestPage)).placings.map((p) => p.rank)).toEqual([2]);
+  await shotStage('15-stage-second');
+  await stage.getByRole('button', { name: '1. sırayı aç' }).click();
+  await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible();
+  await shotStage('16-stage-podium');
+  // A reload keeps the finished show.
+  await stage.reload();
+  await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible();
   await stage.close();
+
+  // The organiser shares the results with the club, once.
+  await page.getByRole('button', { name: 'Kulüpte paylaş' }).click();
+  await expect(page.getByRole('link', { name: 'paylaşımı aç' })).toBeVisible();
+  await shot('17-finished');
+
+  // The event's page is its archive: the places, and each their own.
+  await guestPage.goto(`/etkinlikler/${eventSlug}`);
+  const archive = guestPage.locator('[data-slot=live-event-results]');
+  await expect(archive.locator('li')).toHaveCount(2);
+  await expect(guestPage.locator('[data-slot=live-event-mine]')).toContainText(
+    /2 eser arasında [12]\. oldun/,
+  );
+  await expect(archive.getByRole('link', { name: 'Kulüpteki sonuç paylaşımı' })).toBeVisible();
+  await guestPage.screenshot({ path: testInfo.outputPath('18-archive.png'), fullPage: true });
   await guest.close();
   await second.close();
 

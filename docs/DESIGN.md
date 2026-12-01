@@ -337,12 +337,14 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 7. **Manşet katmanı:** yalnızca `/magazin` girişinde, manşet kapakları kaydırmayla poster başlığın üstüne biner (kapaklar başlıktan ~%30 daha hızlı yükselir; GSAP ScrollTrigger, scrub, yalnızca ilk ekran yüksekliği boyunca). Sitedeki **tek paralaks** budur (Numéro referansı).
 8. **Cetvel çizimi:** platform sayfalarında (ana sayfa, magazin, yarışmalar, kulüp dizini) bölüm başlığının üstündeki `cetvel` çizgisi, bölüm görünür olduğunda bir kez soldan sağa çizilir (`scaleX` 0 → 1, `slow` 420 ms, `ease.standard`). **Yalnızca çizgi hareket eder**; başlık ve içerik yerinde, opak durur. Çizgili ızgaraların iç çizgileri hareket etmez.
 
+9. **Sonuç açılışı (yalnızca canlı etkinlik sahnesi, ROADMAP 11.5):** ilk 5 beşinciden birinciye, kurucunun her adımında bir sıra açılır. Açılan eser ana sayfa duvarındaki gibi asılır (8 px yukarıdan, 0.4° eğik, `hang` yayıyla); sıra numarası, ad ve puan `slow` gecikmeyle belirir. Birinci sıra büyük ve `kadmiyum` numarayla gösterilir; hepsi açılınca beşi birlikte durur. Projeksiyon için tek orkestra anı budur; sahne dışında kullanılmaz.
+
 Tutarlı örüntü: platform sayfalarında hareket = **asılma** (ana sayfa duvarı, bir kez), **kaydırmaya bağlı yatay akış** (rotunda, manşet katmanı) ve **çizgi** (cetvel). Panel, form, portfolyo ve eser detayında yalnızca 2, 3 ve 5. maddeler.
 
 **Yapılmayacaklar:** her bölüme fade-up; her karta hover-scale; arka planda sürekli dönen öğeler; otomatik kayan karuseller; özel imleç takipçileri; manşet katmanı dışında paralaks; referanslardaki eğik serpiştirilmiş yüzen görseller (Numéro).
 
 ### 7.3 Azaltılmış hareket
-`prefers-reduced-motion: reduce` → asılma animasyonu yok, ortak öğe geçişi yerine 0 ms, duvar rengi anında, Lenis kapalı, ScrollTrigger yatay şerit yerine normal yatay kaydırma (rotunda düz şerit olur), manşet kapakları başlığın altında sabit durur, cetvel çizgileri baştan çizili gelir. Mobil yelpaze parmağı izlemeye devam eder ama bırakınca yay yerine anında oturur.
+`prefers-reduced-motion: reduce` → asılma animasyonu yok, ortak öğe geçişi yerine 0 ms, duvar rengi anında, Lenis kapalı, ScrollTrigger yatay şerit yerine normal yatay kaydırma (rotunda düz şerit olur), manşet kapakları başlığın altında sabit durur, cetvel çizgileri baştan çizili gelir, sahnedeki sonuç açılışında sıra anında görünür. Mobil yelpaze parmağı izlemeye devam eder ama bırakınca yay yerine anında oturur.
 
 ### 7.4 Mobil
 Reanimated 4 + Gesture Handler. Ortak öğe geçişi kullanılan sürümde kararlıysa; değilse opaklık + ölçek. Haptik: çekim anında (`impactMedium`), yükleme bitince (`notificationSuccess`).

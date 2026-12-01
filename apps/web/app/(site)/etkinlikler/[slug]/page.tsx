@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { ClubLogo } from '@/components/clubs/club-logo';
 import { JoinActions } from '@/components/live-events/join-actions';
 import { LiveCountdown, LivePlaces, LiveStatusBadge } from '@/components/live-events/live-now';
+import { LiveEventResults } from '@/components/live-events/live-event-results';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { clubPath } from '@/lib/club-paths';
@@ -108,6 +109,7 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
         <div className="grid content-start gap-10">
+          {event.results ? <LiveEventResults results={event.results} /> : null}
           {event.coverUrl ? (
             // A cover, not an artwork: cropped to its fixed shape (CLAUDE.md).
             // eslint-disable-next-line @next/next/no-img-element
@@ -169,6 +171,7 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
               eventId={event.id}
               joined={viewer.joined}
               canLeave={LIVE_EVENT_JOINABLE.includes(event.status)}
+              over={event.status === 'finished'}
             />
           ) : viewer.blockedBy ? (
             <div className="grid justify-items-start gap-3">

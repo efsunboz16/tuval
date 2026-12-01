@@ -34,6 +34,9 @@ export function voteActions(id: string) {
     pause: () => routes['pause-voting'].$post(param),
     resume: () => routes['resume-voting'].$post(param),
     skip: (slideIndex: number) => routes['skip-slide'].$post({ ...param, json: { slideIndex } }),
+    openResults: () => routes['open-results'].$post(param),
+    reveal: (revealed: number) => routes['reveal-result'].$post({ ...param, json: { revealed } }),
+    share: () => routes['share-results'].$post(param),
     hide: (submissionId: string) =>
       routes.submissions[':submissionId'].hide.$post({ param: { id, submissionId } }),
   };

@@ -33,6 +33,13 @@ export function pushTextOf(notification: Notification): { title: string; body: s
           ? `${n.payload.competitionTitle} yarışmasında ödül aldın: ${n.payload.award}`
           : `${n.payload.competitionTitle} yarışmasının sonuçları açıklandı.`,
       };
+    case 'live_event.results':
+      return {
+        title: n.payload.eventTitle,
+        body: n.payload.rank
+          ? `${n.payload.eventTitle} etkinliğinde ${n.payload.rank}. oldun!`
+          : `${n.payload.eventTitle} etkinliğinin sonuçları açıklandı.`,
+      };
     case 'invite.accepted':
       return {
         title: n.payload.clubName,

@@ -183,7 +183,7 @@ export function notifyLiveEvent(revalidator: Revalidator, club: Club) {
   revalidator.notify({ type: 'live_event', clubSlug: club.slug, listed: listed(club) });
 }
 
-function notifyPost(revalidator: Revalidator, club: Club) {
+export function notifyPost(revalidator: Revalidator, club: Club) {
   revalidator.notify({ type: 'post', clubSlug: club.slug, inMagazine: listed(club) });
 }
 
@@ -266,6 +266,8 @@ export async function getLiveEvent(
       blockedBy,
       manages: found.manages,
     },
+    // The archive is added by `getLiveEventPage` (archive.ts).
+    results: null,
   };
 }
 
@@ -362,7 +364,7 @@ function assertSchedule(scheduledAt: Date | null | undefined, now: Date): void {
   }
 }
 
-const postVisibility = (audience: LiveEventAudience): PostVisibility =>
+export const postVisibility = (audience: LiveEventAudience): PostVisibility =>
   audience === 'all_users' ? 'public' : 'members';
 
 function postFields(event: LiveEvent) {

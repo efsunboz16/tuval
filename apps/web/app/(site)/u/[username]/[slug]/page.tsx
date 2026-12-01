@@ -18,6 +18,7 @@ import { canFeature } from '@/lib/admin';
 import { loadArtwork } from '@/lib/artwork';
 import { getArtworkText } from '@/lib/artwork-text';
 import { competitionPath } from '@/lib/competition-paths';
+import { liveEventPath } from '@/lib/live-event-paths';
 import { tagHref } from '@/lib/explore';
 import { artworkPath, portfolioPath, signInPathFor } from '@/lib/paths';
 import { loadPortfolioArtworks } from '@/lib/portfolio';
@@ -88,6 +89,7 @@ export default async function ArtworkPage(props: Params) {
   }
 
   const tCompetitions = await getTranslations('competitions');
+  const tLiveEvents = await getTranslations('liveEvents');
   const t = await getTranslations('artworkPage');
   const text = await getArtworkText();
   const session = await getSession();
@@ -169,17 +171,38 @@ export default async function ArtworkPage(props: Params) {
               variant="kunye"
               linkArtist
               badges={
-                artwork.awards.length > 0
-                  ? artwork.awards.map((award) => (
-                      <Badge key={award.competitionSlug} variant="strong" asChild>
-                        <Link href={competitionPath(award.competitionSlug)}>
-                          {tCompetitions('award', {
-                            competition: award.competitionTitle,
-                            award: award.award,
-                          })}
-                        </Link>
-                      </Badge>
-                    ))
+                artwork.awards.length > 0 || artwork.liveEvent
+                  ? [
+                      ...artwork.awards.map((award) => (
+                        <Badge key={award.competitionSlug} variant="strong" asChild>
+                          <Link href={competitionPath(award.competitionSlug)}>
+                            {tCompetitions('award', {
+                              competition: award.competitionTitle,
+                              award: award.award,
+                            })}
+                          </Link>
+                        </Badge>
+                      )),
+                      // The live event it was sent to, with its place among the first five.
+                      ...(artwork.liveEvent
+                        ? [
+                            <Badge
+                              key={`live-${artwork.liveEvent.slug}`}
+                              variant={artwork.liveEvent.rank ? 'strong' : 'outline'}
+                              asChild
+                            >
+                              <Link href={liveEventPath(artwork.liveEvent.slug)}>
+                                {artwork.liveEvent.rank
+                                  ? tLiveEvents('badgePlace', {
+                                      title: artwork.liveEvent.title,
+                                      rank: artwork.liveEvent.rank,
+                                    })
+                                  : tLiveEvents('badge', { title: artwork.liveEvent.title })}
+                              </Link>
+                            </Badge>,
+                          ]
+                        : []),
+                    ]
                   : undefined
               }
             />

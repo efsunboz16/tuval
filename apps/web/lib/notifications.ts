@@ -3,6 +3,7 @@ import type { Notification } from '@tuval/shared';
 import { api } from '@/lib/api';
 import { clubMembersManagePath } from '@/lib/club-paths';
 import { competitionPath } from '@/lib/competition-paths';
+import { liveEventPath } from '@/lib/live-event-paths';
 import { artworkPath, postPath } from '@/lib/paths';
 import { requestCookieHeader } from '@/lib/session';
 
@@ -30,6 +31,8 @@ export function notificationHref(notification: Notification): string | null {
     case 'competition.deadline_soon':
     case 'competition.results':
       return competitionPath(notification.payload.competitionSlug);
+    case 'live_event.results':
+      return liveEventPath(notification.payload.eventSlug);
     case 'artwork.processed':
       return artworkPath(notification.payload.username, notification.payload.artworkSlug);
     case 'artwork.failed':

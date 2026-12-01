@@ -30,6 +30,7 @@ const ICON: Record<Notification['type'], LucideIcon> = {
   'club.join_requested': UserPlusIcon,
   'competition.deadline_soon': HourglassIcon,
   'competition.results': TrophyIcon,
+  'live_event.results': TrophyIcon,
   'invite.accepted': UserPlusIcon,
   'artwork.processed': ImageIcon,
   'artwork.failed': ImageOffIcon,
@@ -159,6 +160,13 @@ function lineOf(notification: Notification, t: Translate): string {
             award: notification.payload.award,
           })
         : t('line.results', { title: notification.payload.competitionTitle });
+    case 'live_event.results':
+      return notification.payload.rank
+        ? t('line.liveResultsPlace', {
+            title: notification.payload.eventTitle,
+            rank: notification.payload.rank,
+          })
+        : t('line.liveResults', { title: notification.payload.eventTitle });
     case 'invite.accepted':
       return t('line.inviteAccepted', {
         name: notification.payload.name,

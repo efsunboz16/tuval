@@ -2,7 +2,7 @@ import type { NotificationPayload, NotificationType } from '@tuval/shared';
 import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { Db } from '../../db/client';
-import { clubMembers, competitionEntries } from '../../db/schema';
+import { clubMembers, competitionEntries, liveEventSubmissions } from '../../db/schema';
 import type { Logger } from '../../lib/logger';
 import { findProfileByUserId } from '../profiles/repository';
 import { insertNotifications, insertNotificationsFor } from './repository';
@@ -174,6 +174,38 @@ export function notifyResults(db: Db, logger: Logger, club: ClubRef, competition
           competitionTitle: competition.title,
           award: placing.rank !== null ? placing.award : null,
         } satisfies NotificationPayload<'competition.results'>,
+      })),
+    );
+  });
+}
+
+/**
+ * `live_event.results` (ROADMAP 11.5): once every place is out on the stage, everyone who
+ * sent a work hears the results are out; the first five hear their place.
+ */
+export function notifyLiveResults(
+  db: Db,
+  logger: Logger,
+  club: ClubRef,
+  event: { id: string; slug: string; title: string },
+  top: number,
+) {
+  return safely(logger, 'live_event.results', async () => {
+    const works = await db
+      .select({ userId: liveEventSubmissions.userId, rank: liveEventSubmissions.rank })
+      .from(liveEventSubmissions)
+      .where(eq(liveEventSubmissions.eventId, event.id));
+    await insertNotifications(
+      db,
+      works.map((work) => ({
+        userId: work.userId,
+        type: 'live_event.results' as const,
+        payload: {
+          ...clubPart(club),
+          eventSlug: event.slug,
+          eventTitle: event.title,
+          rank: work.rank !== null && work.rank <= top ? work.rank : null,
+        } satisfies NotificationPayload<'live_event.results'>,
       })),
     );
   });

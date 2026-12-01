@@ -17,6 +17,8 @@ import { useLiveEventAction, voteActions } from '@/lib/live-event-actions';
 import { LIVE_EVENT_CODE_PATH, liveEventPath } from '@/lib/live-event-paths';
 import { qrDataUrl, spacedCode } from '@/lib/qr';
 
+import { StageResults } from './stage-results';
+
 /** Keys that run the vote from the projector's keyboard. */
 const PAUSE_KEY = ' ';
 const NEXT_KEY = 'ArrowRight';
@@ -78,8 +80,15 @@ export function Stage({
       if (target?.closest('button, a, input, textarea, select')) return;
       const { state: now, busy: working } = keys.current;
       if (event.key.toLowerCase() === FULLSCREEN_KEY) return keys.current.toggleFullscreen();
+      if (working) return;
+      // Results: → reveals the next place.
+      const results = now?.status === 'results' ? now.results : null;
+      if (results && event.key === NEXT_KEY) {
+        void run(() => actions.reveal(results.revealed));
+        return;
+      }
       const slide = now?.voting;
-      if (working || now?.status !== 'voting' || !slide || slide.done) return;
+      if (now?.status !== 'voting' || !slide || slide.done) return;
       if (event.key === PAUSE_KEY) {
         event.preventDefault();
         void run(now.paused ? actions.resume : actions.pause);
@@ -122,6 +131,8 @@ export function Stage({
             </p>
             <p className="type-body text-muted-foreground">{t('closedNext')}</p>
           </Centered>
+        ) : status === 'results' || status === 'finished' ? (
+          <StageResults state={state} />
         ) : status === 'voting' && voting ? (
           voting.done ? (
             <Centered>
@@ -140,6 +151,25 @@ export function Stage({
 
       <footer className="flex flex-wrap items-center justify-between gap-3 px-[3vw] pb-[2vh] opacity-70 focus-within:opacity-100 hover:opacity-100">
         <div className="flex flex-wrap items-center gap-3">
+          {status === 'voting' && voting?.done ? (
+            <Button type="button" disabled={busy} onClick={() => void run(actions.openResults)}>
+              {t('openResults')}
+            </Button>
+          ) : null}
+          {status === 'results' && state?.results ? (
+            <>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => void run(() => actions.reveal(state.results?.revealed ?? 0))}
+              >
+                {t('reveal', {
+                  place: state.results.placeCount - state.results.revealed,
+                })}
+              </Button>
+              <span className="type-label-info text-muted-foreground">{t('revealKey')}</span>
+            </>
+          ) : null}
           {state?.status === 'closed' && state.submissionCount > 0 ? (
             <Button type="button" disabled={busy} onClick={() => void run(actions.start)}>
               {t('start')}

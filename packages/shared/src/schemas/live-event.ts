@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { LIVE_EVENT_AUDIENCES } from '../permissions';
-import { artworkFileSchema, artworkUploadSchema } from './artwork';
+import { artworkFileSchema, artworkSummarySchema, artworkUploadSchema } from './artwork';
 import { competitionPersonSchema } from './competition';
 import { PROFILE_MEDIA_MAX_BYTES, PROFILE_MEDIA_TYPES } from './media';
 import { digitizeCornersSchema } from './digitize';
@@ -130,6 +130,37 @@ export type LiveEventSummary = z.infer<typeof liveEventSummarySchema>;
 export const LIVE_EVENT_JOIN_BLOCKS = ['sign_in', 'not_eligible', 'full', 'closed'] as const;
 export type LiveEventJoinBlock = (typeof LIVE_EVENT_JOIN_BLOCKS)[number];
 
+// Results on a finished event's page (ROADMAP 11.5); the scoring is further down.
+
+/** One's own place, once every place is out. */
+export const liveEventOwnPlaceSchema = z.object({
+  rank: z.number().int().nullable(),
+  average: z.number().nullable(),
+  voteCount: z.number().int(),
+});
+
+/** A place on the archive page: the work only for those who may see it. */
+export const liveEventArchivePlacingSchema = competitionPersonSchema.extend({
+  rank: z.number().int(),
+  average: z.number().nullable(),
+  voteCount: z.number().int(),
+  /** null when the work is not shown to the viewer (private, or gone). */
+  artwork: artworkSummarySchema.nullable(),
+});
+export type LiveEventArchivePlacing = z.infer<typeof liveEventArchivePlacingSchema>;
+
+/** A finished event's results on its page (EVENTS.md §3.8). */
+export const liveEventArchiveSchema = z.object({
+  submissionCount: z.number().int(),
+  voteCount: z.number().int(),
+  rankedCount: z.number().int(),
+  placings: z.array(liveEventArchivePlacingSchema),
+  mine: liveEventOwnPlaceSchema.nullable(),
+  /** The club's results post, once shared. */
+  resultsPostSlug: z.string().nullable(),
+});
+export type LiveEventArchive = z.infer<typeof liveEventArchiveSchema>;
+
 /** GET /live-events/:slug */
 export const liveEventDetailSchema = liveEventSummarySchema.extend({
   description: z.array(z.string()),
@@ -144,6 +175,8 @@ export const liveEventDetailSchema = liveEventSummarySchema.extend({
     /** Runs the event: edits, opens the lobby, the stage. */
     manages: z.boolean(),
   }),
+  /** Once finished: the first five and the counts (ROADMAP 11.5). */
+  results: liveEventArchiveSchema.nullable(),
 });
 export type LiveEventDetail = z.infer<typeof liveEventDetailSchema>;
 
@@ -371,6 +404,119 @@ export const liveEventVotingSchema = z.object({
 });
 export type LiveEventVoting = z.infer<typeof liveEventVotingSchema>;
 
+// ── Results (ROADMAP 11.5, EVENTS.md §3.7, §5) ─────────────────────────────────────────
+
+/** Places revealed on the stage, the badges and the notifications: the first five. */
+export const LIVE_EVENT_TOP = 5;
+
+/** A work as the scoring sees it. */
+export interface LiveScoredWork {
+  id: string;
+  submittedAt: Date;
+  /** Taken off the stage: not placed, its votes not counted. */
+  hidden: boolean;
+}
+
+/** A work's votes, kept as whole numbers so no rounding ever decides a place. */
+export interface LiveTally {
+  submissionId: string;
+  voteCount: number;
+  scoreSum: number;
+  fiveCount: number;
+}
+
+export interface LivePlacing extends LiveTally {
+  /** From 1; null for a work taken off the stage. */
+  rank: number | null;
+}
+
+/** The average score, or null for a work nobody scored. */
+export const liveAverage = (tally: Pick<LiveTally, 'scoreSum' | 'voteCount'>): number | null =>
+  tally.voteCount === 0 ? null : tally.scoreSum / tally.voteCount;
+
+/**
+ * The places (EVENTS.md §5): by the average score (so those who did not vote never count
+ * against a work); a tie goes to more fives, then more votes, then the earlier work, then
+ * the id, so the same votes always give the same places. Averages are compared by cross
+ * multiplication, never as fractions. A work nobody scored comes after every scored one.
+ * Works taken off the stage are not placed. Best first, the hidden ones last.
+ */
+export function rankLiveWorks(
+  works: readonly LiveScoredWork[],
+  votes: readonly { submissionId: string; score: number }[],
+): LivePlacing[] {
+  const tallies = new Map<string, LiveTally>(
+    works.map((work) => [
+      work.id,
+      { submissionId: work.id, voteCount: 0, scoreSum: 0, fiveCount: 0 },
+    ]),
+  );
+  for (const vote of votes) {
+    const tally = tallies.get(vote.submissionId);
+    if (!tally) continue;
+    tally.voteCount += 1;
+    tally.scoreSum += vote.score;
+    if (vote.score === LIVE_EVENT_SCORE_MAX) tally.fiveCount += 1;
+  }
+  const tallyOf = (work: LiveScoredWork) => tallies.get(work.id) as LiveTally;
+  const shown = works.filter((work) => !work.hidden);
+  shown.sort((a, b) => {
+    const x = tallyOf(a);
+    const y = tallyOf(b);
+    if ((x.voteCount === 0) !== (y.voteCount === 0)) return x.voteCount === 0 ? 1 : -1;
+    const byAverage = y.scoreSum * x.voteCount - x.scoreSum * y.voteCount;
+    if (byAverage !== 0) return byAverage;
+    if (x.fiveCount !== y.fiveCount) return y.fiveCount - x.fiveCount;
+    if (x.voteCount !== y.voteCount) return y.voteCount - x.voteCount;
+    const byTime = a.submittedAt.getTime() - b.submittedAt.getTime();
+    if (byTime !== 0) return byTime;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return [
+    ...shown.map((work, index) => ({ ...tallyOf(work), rank: index + 1 })),
+    ...works.filter((work) => work.hidden).map((work) => ({ ...tallyOf(work), rank: null })),
+  ];
+}
+
+/** A place as people see it: who, the average and how many scored it. */
+export const liveEventPlacingSchema = competitionPersonSchema.extend({
+  rank: z.number().int(),
+  submissionId: z.uuid(),
+  artworkId: z.uuid(),
+  /** null when nobody scored it. */
+  average: z.number().nullable(),
+  voteCount: z.number().int(),
+  /** For those in the room (participants, organisers): a short-lived link. */
+  imageUrl: z.url().nullable(),
+});
+export type LiveEventPlacing = z.infer<typeof liveEventPlacingSchema>;
+
+/** The results in the channel: the places revealed so far, worst of the five first. */
+export const liveEventResultsSchema = z.object({
+  /** Places revealed on the stage so far. */
+  revealed: z.number().int(),
+  /** Places the show reveals: the first five, or fewer works. */
+  placeCount: z.number().int(),
+  /** Works placed. */
+  rankedCount: z.number().int(),
+  /** The revealed places, from the best down. */
+  placings: z.array(liveEventPlacingSchema),
+  /** The viewer's own, once every place is out; null for those without a work. */
+  mine: liveEventOwnPlaceSchema.nullable(),
+});
+export type LiveEventResults = z.infer<typeof liveEventResultsSchema>;
+
+/**
+ * POST /live-events/:id/reveal-result: how many places the stage shows now; another
+ * number reveals nothing (a double click reveals one).
+ */
+export const revealLiveResultSchema = z.object({ revealed: z.number().int().min(0) });
+export type RevealLiveResultInput = z.infer<typeof revealLiveResultSchema>;
+
+/** POST /live-events/:id/share-results: the post that tells the club. */
+export const liveEventSharedSchema = z.object({ postSlug: z.string() });
+export type LiveEventShared = z.infer<typeof liveEventSharedSchema>;
+
 /**
  * Every message on GET /live-events/:id/stream (and GET /live-events/:id/state): the whole
  * state, so a missed message never matters. `revision` grows with every change.
@@ -406,6 +552,8 @@ export const liveEventStateSchema = z.object({
   }),
   /** The slides; null before voting starts. */
   voting: liveEventVotingSchema.nullable(),
+  /** The places; null before the results open. */
+  results: liveEventResultsSchema.nullable(),
   /** Only for those who run it: the code on the stage, who is in, and their works. */
   manage: z
     .object({

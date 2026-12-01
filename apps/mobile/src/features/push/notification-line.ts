@@ -35,6 +35,13 @@ export function notificationLine(notification: Notification): {
             values: { title: n.payload.competitionTitle, award: n.payload.award },
           }
         : { key: 'notifications.line.results', values: { title: n.payload.competitionTitle } };
+    case 'live_event.results':
+      return n.payload.rank
+        ? {
+            key: 'notifications.line.liveResultsPlace',
+            values: { title: n.payload.eventTitle, rank: String(n.payload.rank) },
+          }
+        : { key: 'notifications.line.liveResults', values: { title: n.payload.eventTitle } };
     case 'invite.accepted':
       return {
         key: 'notifications.line.inviteAccepted',

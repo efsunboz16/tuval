@@ -25,11 +25,14 @@ export function JoinActions({
   eventId,
   joined,
   canLeave = true,
+  over = false,
 }: {
   eventId: string;
   joined: boolean;
   /** Leaving is open until the drawing starts. */
   canLeave?: boolean;
+  /** The event is finished: no "it is running" any more. */
+  over?: boolean;
 }) {
   const t = useTranslations('liveEvents.page');
   const router = useRouter();
@@ -50,7 +53,7 @@ export function JoinActions({
       {joined ? (
         <>
           <p role="status" className="type-body">
-            {canLeave ? t('joined') : t('joinedRunning')}
+            {canLeave ? t('joined') : over ? t('joinedOver') : t('joinedRunning')}
           </p>
           {canLeave ? (
             <Button

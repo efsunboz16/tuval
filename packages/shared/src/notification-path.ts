@@ -18,6 +18,8 @@ export function notificationAppPath(
     case 'competition.deadline_soon':
     case 'competition.results':
       return `yarismalar/${part(n.payload.competitionSlug)}`;
+    case 'live_event.results':
+      return `etkinlikler/${part(n.payload.eventSlug)}`;
     case 'invite.accepted':
       return `kulupler/${part(n.payload.clubSlug)}`;
     case 'artwork.processed':
