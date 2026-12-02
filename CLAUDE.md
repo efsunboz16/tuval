@@ -23,6 +23,7 @@ Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfas
 | `docs/DIGITIZATION.md` | Fotoğraftan dijital esere dönüştürme katmanı |
 | `docs/EVENTS.md` | Canlı etkinlikler (canlı çizim yarışması, projeksiyon, oylama) |
 | `docs/TELEFON-PROVASI.md` | Canlı etkinliği gerçek telefonlarla yerel ağda deneme tarifi |
+| `docs/YUK-TESTI.md` | Canlı etkinliğin k6 yük testi: nasıl çalışır, ölçüm sonuçları, prod tekrarı |
 | `docs/design/refs/` | Kullanıcının verdiği referans site ekran görüntüleri — UI işinden önce bak |
 
 ## Teknoloji yığını (değiştirmeden önce sor)

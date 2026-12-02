@@ -5,10 +5,11 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { artworkAssets, artworks, user } from '../db/schema';
+import { artworkAssets, artworks, liveEvents, user } from '../db/schema';
 import type { Actor } from '../lib/session';
 import { originalPrefix, uploadKey } from '../lib/storage-keys';
 import { buildTestApp, TEST_APP_URL, testActor, testLogger } from '../test/app';
+import { createTestClub, randomWord } from '../test/clubs';
 import { useTestDb } from '../test/db';
 import { metadataOf, testJpeg } from '../test/images';
 import { createMemoryJobQueue, type MemoryJobQueue } from '../test/jobs';
@@ -231,6 +232,47 @@ describe('artwork jobs', () => {
         .where(eq(artworks.id, gone.id));
       await processArtwork(w.deps, { artworkId: gone.id }, FIRST_TRY);
       expect(await assetsOf(gone.id)).toEqual([]);
+    });
+
+    it("waits for a live event's evening to end before making its variants", async () => {
+      const w = await world();
+      const { id } = await upload(w, await testJpeg(700, 500), 'private');
+      const club = await createTestClub(testDb.db, w.artist);
+      const [event] = await testDb.db
+        .insert(liveEvents)
+        .values({
+          clubId: club.id,
+          type: 'live_drawing',
+          title: 'Akşam çizimi',
+          slug: `aksam-cizimi-${randomWord()}`,
+          status: 'voting',
+          scheduledAt: new Date(),
+          settings: {
+            type: 'live_drawing',
+            drawMinutes: 45,
+            submitGraceSeconds: 120,
+            slideSeconds: 30,
+            anonymousVoting: true,
+          },
+        })
+        .returning();
+      if (!event) throw new Error('live event insert failed');
+      await testDb.db.update(artworks).set({ liveEventId: event.id }).where(eq(artworks.id, id));
+      const before = Date.now();
+
+      await processArtwork(w.deps, { artworkId: id }, FIRST_TRY);
+      expect(await rowOf(id)).toMatchObject({ status: 'processing' });
+      expect(await assetsOf(id)).toEqual([]);
+      const again = w.jobs.sent.at(-1);
+      expect(again).toMatchObject({ name: 'artwork.process', data: { artworkId: id } });
+      expect(again?.options?.startAfter?.getTime()).toBeGreaterThanOrEqual(before + 60_000);
+
+      await testDb.db
+        .update(liveEvents)
+        .set({ status: 'finished' })
+        .where(eq(liveEvents.id, event.id));
+      await processArtwork(w.deps, { artworkId: id }, FIRST_TRY);
+      expect(await rowOf(id)).toMatchObject({ status: 'ready' });
     });
 
     it('queues a move when the visibility changed while it was processing', async () => {

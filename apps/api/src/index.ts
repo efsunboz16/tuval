@@ -82,6 +82,13 @@ const app = createApp({
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   logger.info(`API listening on http://localhost:${info.port}`);
 });
+// An idle connection outlives the client's and any proxy's (60 s is the usual), so the
+// server is never the one to close it as a request goes out on it. Node's 5 s default
+// lost a vote that way under load (ROADMAP 11.7, docs/YUK-TESTI.md).
+if ('keepAliveTimeout' in server) {
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+}
 
 let shuttingDown = false;
 

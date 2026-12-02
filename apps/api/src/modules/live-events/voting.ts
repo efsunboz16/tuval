@@ -24,6 +24,7 @@ import {
   markSubmissionHidden,
   setSlideOrder,
   shareLockLiveEvent,
+  slidesAround,
   type LiveEvent,
 } from './repository';
 import { lockedState, organise, slideOf, type RunDeps } from './run';
@@ -216,16 +217,16 @@ async function votable(db: Db, event: LiveEvent, submissionId: string, now: Date
   if (event.status !== 'voting') return false;
   const at = slideOf(event, now);
   if (!at) return false;
-  const slides = await listSlides(db, event.id);
+  const around = await slidesAround(db, event.id, at.index);
   const at_ = now.getTime();
-  const current = at.done ? undefined : slides[at.index];
+  const current = at.done ? undefined : around.current;
   if (current?.id === submissionId) {
     // Not before its slide came up.
     if (at_ < at.startedAt.getTime()) return false;
     if (!event.paused) return true;
     return event.pausedAt !== null && at_ - event.pausedAt.getTime() <= LIVE_EVENT_VOTE_GRACE_MS;
   }
-  const previous = slides[at.index - 1];
+  const previous = around.previous;
   return (
     previous?.id === submissionId &&
     at.previousEndedAt !== null &&

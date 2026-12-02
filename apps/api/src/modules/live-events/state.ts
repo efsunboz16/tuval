@@ -50,8 +50,37 @@ export interface LoadedLiveState {
   votes: { submissionId: string; byVoter: Map<string, number> } | null;
 }
 
-/** Long enough for an event's run; every change makes new links anyway. */
+/** Long enough for an event's run. */
 const IMAGE_URL_TTL_SECONDS = 3 * 60 * 60;
+/** A link is given out again until half its life is gone, so each one has 1.5 h left. */
+const IMAGE_URL_REUSE_MS = (IMAGE_URL_TTL_SECONDS * 1000) / 2;
+/** Past this many links the cache starts over (an evening's works are some hundreds). */
+const IMAGE_URL_CACHE_MAX = 5_000;
+
+/**
+ * The links made, per storage: every change reads the whole state again (each work sent
+ * is one), and signing a hundred links each time cost more than the rest of the read
+ * (ROADMAP 11.7, docs/YUK-TESTI.md).
+ */
+const imageUrls = new WeakMap<Storage, Map<string, { url: string; madeAt: number }>>();
+
+async function imageUrlOf(storage: Storage, key: string, now: number): Promise<string> {
+  let made = imageUrls.get(storage);
+  if (!made) {
+    made = new Map();
+    imageUrls.set(storage, made);
+  }
+  const kept = made.get(key);
+  if (kept && now - kept.madeAt < IMAGE_URL_REUSE_MS) return kept.url;
+  if (made.size >= IMAGE_URL_CACHE_MAX) made.clear();
+  const url = await storage.presignGet({
+    bucket: 'private',
+    key,
+    expiresInSeconds: IMAGE_URL_TTL_SECONDS,
+  });
+  made.set(key, { url, madeAt: now });
+  return url;
+}
 
 /** Who a connection belongs to, settled when it opens. */
 export interface LiveViewer {
@@ -85,11 +114,7 @@ export async function loadLiveState(
         firstName: row.firstName,
         lastName: row.lastName,
         digitized: accepted !== undefined,
-        imageUrl: await storage.presignGet({
-          bucket: 'private',
-          key,
-          expiresInSeconds: IMAGE_URL_TTL_SECONDS,
-        }),
+        imageUrl: await imageUrlOf(storage, key, Date.now()),
       };
     }),
   );

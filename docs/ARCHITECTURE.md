@@ -89,6 +89,7 @@ tuval/
 ├─ .claude/commands/            # /siradaki-gorev, /gozden-gecir
 ├─ docker-compose.yml           # postgres, rustfs (+bucket init), mailpit
 ├─ docker/storage/              # bucket kurulum betiği, public okuma politikası, CORS
+├─ load/                        # k6 yük testi (canlı etkinlik, 11.7): senaryo + SSE eklentili k6 imajı; docs/YUK-TESTI.md
 ├─ turbo.json
 ├─ pnpm-workspace.yaml
 ├─ .env.example
@@ -131,7 +132,7 @@ tuval/
 │  │  └─ app.config.ts
 │  ├─ api/
 │  │  ├─ src/
-│  │  │  ├─ index.ts            # sunucuyu başlatır (env, logger, havuz, kapanış)
+│  │  │  ├─ index.ts            # sunucuyu başlatır (env, logger, havuz, kapanış; boştaki bağlantı 65 sn açık kalır, proxy'ninkinden uzun)
 │  │  │  ├─ app.ts              # Hono app, middleware, route mount, `export type AppType`
 │  │  │  ├─ worker.ts           # pg-boss worker girişi (aynı süreçte de çalışabilir)
 │  │  │  ├─ env.ts              # Zod ile env doğrulama
@@ -139,7 +140,7 @@ tuval/
 │  │  │  ├─ db/schema/*.ts      # Drizzle tabloları
 │  │  │  ├─ db/migrations/
 │  │  │  ├─ db/client.ts        # havuz, createDb(), `Db` tipi · db/migrate.ts: runMigrations()
-│  │  │  ├─ scripts/            # CLI girişleri (migrate)
+│  │  │  ├─ scripts/            # CLI girişleri (migrate, ölçümler, load-event: yük testinin hazırlığı/doğrulaması)
 │  │  │  ├─ test/               # global-setup (tuval_test), useTestDb() (transaction + rollback)
 │  │  │  ├─ modules/
 │  │  │  │  ├─ profiles/        # route.ts, service.ts, repository.ts, *.test.ts
@@ -264,7 +265,7 @@ Kurallar:
   - **Sonuçlar (11.5, `results.ts`, `EVENTS.md §3.7`):** `live_event_submissions` + `rank?`, `voteCount?`, `scoreSum?`, `fiveCount?`; `live_events.resultsRevealed` (migration `0021_live_event_results`). `open-results` yalnızca tüm slaytlar gösterildikten sonra (`LIVE_EVENT_RESULTS_NOT_READY`): `rankLiveWorks` (shared, saf) tüm oylardan sıralar ve sonucu gönderilere yazar (log `results_opened` tüm puanlarla), durum `results`. Sıralama: ortalama (çapraz çarpımla tam karşılaştırma, kayan nokta yok), eşitlikte daha çok 5, daha çok oy, daha erken gönderim, sonra id; oysuz eser oylananların arkasında; gösteriden çıkarılan sıralanmaz. `reveal-result { revealed }` ilk 5'i beşinciden birinciye birer birer açar (çift tıklama bir kez); kanal yalnızca açılanları verir (görsel bağlantısı yalnızca katılımcıya/yönetene). Sonuncusu açılınca `finished`: `live_event.results` bildirimleri, kazanan eserlerin sayfaları yenilenir. Kanalda `results { revealed, placeCount, rankedCount, placings, mine }` (`mine` yalnızca bitince). Arşiv (`archive.ts`, `GET /live-events/:slug` → `results`): ilk 5 (ad, ortalama, oy; eser yalnızca kendi görünürlüğü izin veriyorsa `ArtworkSummary`), sayılar, kişinin kendi sırası, kulüp paylaşımı. Eser detayı `liveEvent { slug, title, rank }` (etkinliği görebilene; `rank` bitmiş ve ilk 5'teyse, `badge.ts`). `share-results`: kulüpte bir `results` paylaşımı (`posts.liveEventId`, görünürlük kapsamı izler), bir kez.
   - **Tarayıcıdan katılım (11.6, `EVENTS.md §9`):** uygulaması olmayan katılımcı etkinlik sayfasında (`ParticipantPanel`, kanalı izler) çizimde `<input type="file" accept="image/*" capture="environment">` ile çeker; `lib/event-photo.ts` fotoğrafı tarayıcıda EXIF yönüyle çizip JPEG olarak yeniden kodlar (ham kare uzun kenar ≤ 3200 px, önizleme 1600 px; EXIF/konum düşer, HEIC → JPEG), SHA-256'yı `crypto.subtle` ya da (HTTP'de) `packages/shared/src/sha256.ts` hesaplar; 11.3'ün aynı uçlarıyla (köşe önerisi yok, sunucu bulur) iki presigned PUT (XHR, ilerleme) ve tamamla. Oylamada aynı sayfada oy kartı, sonuçta açılan sıralar. Oy ekranı ve sonuç satırı mantığı web ve mobilde ortak (`packages/shared/src/live-room/`). API değişmedi. Web CSP `img-src` depolama origin'ini de içerir (presigned GET ile özel görseller). Telefonla yerel ağ provası: `docs/TELEFON-PROVASI.md` (`docker-compose.phone.yml`, `DEV_ALLOWED_ORIGINS`).
   - Uygulama: `apps/api/src/modules/live-events/` (Faz 11.1), migration `0017_live_events`.
-  - **Durum makinesi ve canlı kanal (11.2, `EVENTS.md §6`):** geçişler `run.ts`'te etkinlik satırı kilitlenerek yazılır ve aynı transaction'da `signalLiveEvent` (`revision + 1` ve `pg_notify('live_event', id)`; bildirim commit'te çıkar) çağrılır; katılım, ayrılma, düzenleme, lobi, iptal de sinyal verir. Zamanla gelen geçişler (çizim bitti → `submitting`/`closed`, pay bitti → `closed`): bir sonraki an için `live-event.advance` işi (`startAfter`, 1 sn yoklama), her dakika `live-events.sweep` güvenlik ağı; okuyanlar durumu `liveEventStatusAt(event, now)` ile görür, geciken iş hiç görünmez. Her API süreci havuz dışı tek bağlantıyla `LISTEN live_event` yapar (`channel.ts`; kopunca 0,5 → 10 sn ile yeniden bağlanır ve izlenen her etkinliği yeniden okur); bir bildirimde etkinliği **bir kez** okuyup o süreçte bağlı herkese gönderir. Akış bağlantıları veritabanı bağlantısı tutmaz; yavaş okuyan bağlantı ara durumları atlar, yalnızca en yenisini alır.
+  - **Durum makinesi ve canlı kanal (11.2, `EVENTS.md §6`):** geçişler `run.ts`'te etkinlik satırı kilitlenerek yazılır ve aynı transaction'da `signalLiveEvent` (`revision + 1` ve `pg_notify('live_event', id)`; bildirim commit'te çıkar) çağrılır; katılım, ayrılma, düzenleme, lobi, iptal de sinyal verir. Zamanla gelen geçişler (çizim bitti → `submitting`/`closed`, pay bitti → `closed`): bir sonraki an için `live-event.advance` işi (`startAfter`, 1 sn yoklama), her dakika `live-events.sweep` güvenlik ağı; okuyanlar durumu `liveEventStatusAt(event, now)` ile görür, geciken iş hiç görünmez. Her API süreci havuz dışı tek bağlantıyla `LISTEN live_event` yapar (`channel.ts`; kopunca 0,5 → 10 sn ile yeniden bağlanır ve izlenen her etkinliği yeniden okur); bir bildirimde etkinliği **bir kez** okuyup o süreçte bağlı herkese gönderir. Akış bağlantıları veritabanı bağlantısı tutmaz; yavaş okuyan bağlantı ara durumları atlar, yalnızca en yenisini alır. Okumadaki eser görseli bağlantıları (3 saatlik presigned GET) depo başına önbellekte tutulur ve ömrünün yarısına kadar yeniden verilir: her değişiklik tüm durumu yeniden okur, 100 imza her seferinde okumanın kendisinden pahalıydı (11.7). Oy yalnızca o anki ve önceki slaytı okur (`slidesAround`).
 
 ### 5.8 Sistem
 - **notifications**: `id`, `userId` (cascade), `type` (`club.post_published`, `club.join_requested`, `competition.deadline_soon`, `competition.results`, `live_event.results` (11.5: `{ eventSlug, eventTitle, rank }`; eser gönderen herkese, ilk 5'e sırasıyla), `invite.accepted`, `artwork.processed`, `artwork.failed`, `report.resolved`), `payload jsonb`, `readAt?`, `createdAt` · indeksler `(userId, createdAt desc, id desc)`, `(userId) where readAt is null`. Migration `0013_notifications` (6.8; `competitions.reminderSentAt` de).
@@ -546,6 +547,7 @@ public:  art/{artworkId}/{variant}-{sha8}.{avif|webp|jpg}
 - `artwork.delete-assets`: kayıtlı varlıklar + `art/{id}/` ve `originals/{userId}/{id}/` klasörleri + yükleme; satırlar en son silinir.
 - `cleanup.orphan-uploads` (her gece 03:00 İstanbul): 24 saatten eski yüklemeleri siler (eseri hâlâ `processing` olanlar hariç), 24 saattir `uploading` kalan taslakları `failed` yapar.
 - Bildirimler (`artwork.processed`/`artwork.failed`) sahibine yazılır (6.8).
+- Canlı etkinlik eseri (`liveEventId`) için `artwork.process`, etkinlik `drawing`…`results` arasındayken çalışmaz, 60 sn sonrasına yeniden kuyruğa girer: sahne dijitalleştirilmiş görüntüyü gösterir, varyantlar değil; AVIF/WebP üretimi tüm çekirdekleri doldurup aynı sunucudaki oyları yavaşlatıyordu (11.7, `docs/YUK-TESTI.md`). Etkinlik bitince varyantlar birkaç dakikada hazırlanır.
 
 Anahtarların tek kaynağı `apps/api/src/lib/storage-keys.ts`; istemciden dönen anahtar yalnızca `parseUploadKey` ile kabul edilir. Depolama arayüzü (`lib/storage.ts`): presigned PUT/GET, HEAD, get/put, bucket'lar arası `copy` (sunucu tarafında; byte API'den geçmez), klasör `list`, `delete`/`deleteMany`/`deletePrefix` (R2 uyumu için tekil silmeler, en çok 8 paralel). Private nesneler sahibine 15 dk'lık presigned GET ile gösterilir; sayfa her açılışta yenisini ister.
 

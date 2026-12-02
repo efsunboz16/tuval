@@ -69,3 +69,6 @@ desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Load test runs (ROADMAP 11.7): session cookies and photos made by load:event prepare
+load/.run/

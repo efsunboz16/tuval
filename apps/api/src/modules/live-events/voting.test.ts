@@ -16,6 +16,7 @@ import { pushLiveVote } from '../../jobs/live-events';
 import { AppError } from '../../lib/errors';
 import { createMemoryRevalidator } from '../../lib/revalidate';
 import type { Actor } from '../../lib/session';
+import type { Storage } from '../../lib/storage';
 import { buildTestApp, TEST_APP_URL, testLogger } from '../../test/app';
 import { createPerson, createTestClub, randomWord } from '../../test/clubs';
 import { useTestDb } from '../../test/db';
@@ -25,6 +26,7 @@ import { createLiveChannel } from './channel';
 import type { PushMessage } from '../push/expo';
 import { advanceLiveEvent, advanceOverdueLiveEvents } from './run';
 import { joinLiveEvent } from './service';
+import { slidesAround } from './repository';
 import { getLiveEventState } from './state';
 import {
   castVote,
@@ -469,6 +471,39 @@ describe('the stage and the vote', () => {
           .where(and(eq(liveEventLog.eventId, event.id), eq(liveEventLog.kind, 'hidden')))
       ).length,
     ).toBe(2);
+
+    // What a vote reads: the slide and the one before, the hidden ones not counted.
+    expect(await slidesAround(testDb.db, event.id, 0)).toMatchObject({
+      previous: undefined,
+      current: { id: third.id },
+    });
+    expect(await slidesAround(testDb.db, event.id, 1)).toMatchObject({
+      previous: { id: third.id },
+      current: { id: fourth.id },
+    });
+    // Past the last: only the last one, for the grace of its votes.
+    expect(await slidesAround(testDb.db, event.id, 2)).toMatchObject({
+      previous: { id: fourth.id },
+      current: undefined,
+    });
+  });
+
+  it('signs each work’s image link once, and gives the same link on later reads', async () => {
+    const { event, owner } = await closedEvent(3);
+    const storage = createMemoryStorage();
+    let signed = 0;
+    const counting: Storage = {
+      ...storage,
+      presignGet(input) {
+        signed += 1;
+        return storage.presignGet(input);
+      },
+    };
+    const first = await getLiveEventState(testDb.db, counting, owner, event.id);
+    const second = await getLiveEventState(testDb.db, counting, owner, event.id);
+    expect(signed).toBe(3);
+    const links = (state: typeof first) => state.manage?.submissions.map((w) => w.imageUrl);
+    expect(links(second)).toEqual(links(first));
   });
 
   it('shows each phone its part: its own work, whether it votes, its score; never the names', async () => {

@@ -136,7 +136,7 @@ Her gönderi katılımcının eseri olarak oluşur (`artworks`) ve **Eserlerim**
 | Yeniden bağlanma | Telefon kilitlenip açılınca, ağ değişince ya da sahne sayfası yenilenince doğru durum ≤ 3 sn |
 | Barındırma | Uyuyan ücretsiz katman yok: API, iş kuyruğu ve digitizer her zaman açık bir sunucuda (ROADMAP 10.1) |
 
-Doğrulama: k6 ile **100 sanal katılımcının** uçtan uca senaryosu: katıl, kanala bağlan, gönder, her slaytta oy ver, sonucu al. Ölçütler: hata yok, yanıtların %95'i ≤ 500 ms, durum gecikmesi ≤ 1 sn, oy sayısı birebir doğru. Önce lokalde, sonra prod'da (10.1) çalışır. Ayrıca birkaç gerçek telefonla prova yapılır.
+Doğrulama: k6 ile **100 sanal katılımcının** uçtan uca senaryosu: katıl, kanala bağlan, gönder, her slaytta oy ver, sonucu al. Ölçütler: hata yok, yanıtların %95'i ≤ 500 ms, durum gecikmesi ≤ 1 sn, oy sayısı birebir doğru. Önce lokalde, sonra prod'da (10.1) çalışır. Ayrıca birkaç gerçek telefonla prova yapılır. Senaryo, çalıştırma ve sonuçlar: `docs/YUK-TESTI.md` (lokal, 2026-12-02: 100 katılımcı, hata 0, API p95 365 ms, durum gecikmesi p95 30 ms, 9.900 oyun hepsi kayıtlı).
 
 ---
 

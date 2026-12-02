@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import type { LiveEventStatus } from '@tuval/shared';
+
 import { IMMUTABLE_CACHE, type BucketKind } from '../lib/storage';
 import {
   artworkVariantKey,
@@ -16,6 +18,7 @@ import {
   type NewArtworkAsset,
 } from '../modules/artworks/repository';
 import { reportArtwork } from '../modules/artworks/service';
+import { findLiveEventById } from '../modules/live-events/repository';
 import { notifyArtworkFailed, notifyArtworkProcessed } from '../modules/notifications/notify';
 import {
   PIPELINE_VERSION,
@@ -40,6 +43,23 @@ const KEY_EXTENSION: Record<RenderedVariant['format'], VariantFormat> = {
 export const variantBucket = (artwork: Pick<Artwork, 'visibility'>): BucketKind =>
   artwork.visibility === 'private' ? 'private' : 'public';
 
+/** How often a live event's work looks again whether the evening is over. */
+const LIVE_EVENT_DEFER_MS = 60_000;
+/** From the drawing to the last place revealed: the room is live. */
+const LIVE_EVENT_ON: readonly LiveEventStatus[] = [
+  'drawing',
+  'submitting',
+  'closed',
+  'voting',
+  'results',
+];
+
+async function liveEventRunning({ db }: JobDeps, artwork: Artwork): Promise<boolean> {
+  if (!artwork.liveEventId) return false;
+  const event = await findLiveEventById(db, artwork.liveEventId);
+  return event !== undefined && LIVE_EVENT_ON.includes(event.status);
+}
+
 /**
  * `artwork.process` (ARCHITECTURE.md §8.3 step 4): the completed upload becomes the kept
  * original, the variants and the derived colours, and the artwork turns `ready`.
@@ -62,6 +82,18 @@ export const processArtwork: JobHandler<'artwork.process'> = async (
       { artworkId, status: artwork?.status ?? 'deleted' },
       'artwork.process: nothing to do',
     );
+    return;
+  }
+  if (await liveEventRunning(deps, artwork)) {
+    // A live event's work: the stage shows the digitized image, never these variants, and
+    // making them takes every core while a hundred phones vote (ROADMAP 11.7). They wait
+    // for the evening to end.
+    await deps.jobs.send(
+      'artwork.process',
+      { artworkId },
+      { startAfter: new Date(Date.now() + LIVE_EVENT_DEFER_MS) },
+    );
+    logger.info({ artworkId }, 'artwork.process: deferred until the live event ends');
     return;
   }
 

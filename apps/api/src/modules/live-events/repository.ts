@@ -440,6 +440,35 @@ export async function listSlides(db: Db, eventId: string): Promise<Submission[]>
     .orderBy(asc(liveEventSubmissions.slideOrder));
 }
 
+/**
+ * The slide at `index` and the one before it (either missing past the ends), read without
+ * the rest: a vote needs only these, and a hundred come in at once.
+ */
+export async function slidesAround(
+  db: Db,
+  eventId: string,
+  index: number,
+): Promise<{ previous: Submission | undefined; current: Submission | undefined }> {
+  if (index < 0) return { previous: undefined, current: undefined };
+  const from = Math.max(index - 1, 0);
+  const rows = await db
+    .select()
+    .from(liveEventSubmissions)
+    .where(
+      and(
+        eq(liveEventSubmissions.eventId, eventId),
+        isNull(liveEventSubmissions.hiddenAt),
+        isNotNull(liveEventSubmissions.slideOrder),
+      ),
+    )
+    .orderBy(asc(liveEventSubmissions.slideOrder))
+    .offset(from)
+    .limit(index - from + 1);
+  return index === 0
+    ? { previous: undefined, current: rows[0] }
+    : { previous: rows[0], current: rows[1] };
+}
+
 /** The works not taken off the stage, as sent. */
 export async function listShowableSubmissions(db: Db, eventId: string): Promise<Submission[]> {
   return db
