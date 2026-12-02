@@ -6,7 +6,7 @@
 
 | Parça | Ne yapar |
 |---|---|
-| `load/live-event.js` | k6 senaryosu. 100 katılımcı (her biri bir VU) + 1 kurucu. Katılımcı akıştan gelen duruma göre davranır: fotoğraf alımı açılınca eserini yükler (bilet → depoya iki presigned PUT → tamam), her slaytta kendi eseri değilse 1–5 puan verir, `finished` gelince sonucunu (`results.mine`) okur. Kurucu çizimi başlatır/bitirir, gönderimi kapatır, oylamayı başlatır, slaytları 4 sn sonra elle geçer (her 10. slayt kendi süresini doldurur, saatle ilerleyen slayt da ölçülür), sonuçları 5'ten 1'e açar. |
+| `load/live-event.js` | k6 senaryosu. 100 katılımcı (her biri bir VU) + 1 kurucu. Katılımcı akıştan gelen duruma göre davranır: fotoğraf alımı açılınca eserini yükler (bilet → depoya iki presigned PUT → tamam), her slaytta kendi eseri değilse 1–5 puan verir, `finished` gelince sonucunu (`results.mine`) okur. Kurucu yalnızca çizimi başlatır ve bitirir (11.8): son gönderi oylamayı başlatır, her eser herkes oy verince hemen geçer (her 10. eserde bir katılımcı bilerek oy vermez, o eser süresini doldurur: saatle ilerleyen slayt da ölçülür), sıralar son eserden 10 sn sonra saatle açılır, podyumdan sonra etkinlik biter. (11.7'deki ilk sürümde kurucu her adımı elle atıyordu.) |
 | `load/Dockerfile` | SSE eklentili k6 (`xk6-sse`). Bilgisayara k6 kurulmaz. |
 | `pnpm --filter @tuval/api load:event prepare` | Kulüp, kurucu, e-postası doğrulanmış 100 üye; her birine oturum satırı + imzalı Better Auth çerezi; lobide, kontenjanı 100 olan etkinlik. k6'nın okuyacağı her şey `load/.run/`'a (git'e girmez): çerezler, etkinlik, fotoğraflar (digitizer değerlendirme fotoğrafları + tarayıcının ürettiği gibi 1600 px önizlemeleri). |
 | `… load:event verify` | Veritabanını k6'nın gördüğüyle karşılaştırır: gönderiler, oylar (k6'nın kabul edilen oy sayısı ve 100 × 99), saklanan sıralamanın oylardan yeniden hesaplananla eşitliği, dijitalleştirme kuyruğunun boşalma süresi, varyantların hazır olması. |
@@ -18,7 +18,7 @@
 - `state_lag`: mesajın gelişi − içindeki `serverNow`. `slide_lag`: yeni slaytın gelişi − sunucuda başladığı an (`slideStartedAt`); elle geçişte ve saatle ilerlemede (`live-event.advance`) uçtan uca gecikme.
 - Saatler: konteynerin saati aynı makinede bile birkaç yüz ms kayık. Her katılımcı bağlanmadan önce `GET /state`'i 5 kez okuyup en kısa gidiş-dönüşten farkı hesaplar (NTP yöntemi); gecikmeler sunucunun saatiyle ölçülür (± birkaç ms; ortanca hafif negatif çıkabilir).
 - Eklenti akışı yalnızca geri çağrılar arasında okur: VU kendi isteğini yaparken gelen mesaj bekler. Kendi isteğinin hemen ardından okunan mesaj gecikme ölçümüne katılmaz (o gecikme sunucunun değil, VU'nun).
-- Oylar: kişi bakar, sonra dokunur: slayt geldikten 0,3–2,5 sn sonra (`VOTE_WITHIN`). `BURST=1` herkesi aynı anda oylatır (en sert durum). Gönderimler her zaman aynı anda: süre bitince herkes birden.
+- Oylar: kişi bakar, sonra dokunur: slayt geldikten 0,3–2,5 sn sonra (`VOTE_WITHIN`); ilk eser "Oylama başlıyor" girişinin bitişini bekler. Katılım lobiye 30 sn'de yayılır (`JOIN_WITHIN`; gerçek bir lobi dakikalarla dolar). `BURST=1` herkesi aynı anda katıltır ve oylatır (en sert durum). Gönderimler her zaman aynı anda: süre bitince herkes birden.
 
 ## Lokal çalıştırma
 
@@ -42,7 +42,7 @@ Ayarlar (`docker run -e …`): `API_URL` (varsayılan `http://host.docker.intern
 
 **k6 sürümü:** 2.3.0. `xk6-sse` 0.2.0 k6 2.4'te çalışmıyor (istemci betiğe boş nesne olarak geçiyor, phymbert/xk6-sse#90); düzeltme yayımlanınca `Dockerfile` yükseltilir.
 
-## Sonuç: lokal, 2026-12-02
+## Sonuç: lokal, 2026-12-02 (11.7, kurucunun elle ilerlettiği akış)
 
 Ortam: Windows 11, 20 mantıksal çekirdek; Postgres 18 ve RustFS Docker Desktop'ta; API geliştirme kipinde (`tsx`, okunur log, `WORKER_INLINE=true`, tek süreç), digitizer aynı makinede. Prod'dan kötü koşul: her şey tek makinede, k6 dahil. Süre 8,5 dk (100 slayt, 90'ı elle, 10'u süreyle).
 
@@ -72,7 +72,35 @@ Uç bazında (API logundan, sunucu tarafı süre):
 
 Yavaş kalanlar yalnızca iki **aynı saniye** anı: 100 kişinin aynı saniyede katılması (her katılım etkinlik satırını kilitleyip kanala duyurulur, sırayla işlenir; `GET /state` de bu sırada her katılımcının saat ölçümü) ve 100 gönderimin aynı anda gelmesi. Gerçek bir lobide katılım dakikalara yayılır; gönderim yoğunluğunda hedef kayıpsızlık ve o da ✅. Depoya PUT'lar (`storage_put_duration` p95 4,4 sn) 100 × ~4,5 MB'ın aynı anda aynı makinedeki RustFS'e yazılması; prod'da R2.
 
-## Bulunan ve düzeltilenler
+## Sonuç: kendiliğinden ilerleyen akış (ROADMAP 11.8), lokal, 2026-12-02
+
+Aynı ortam (API `pnpm --filter @tuval/api start`, okunur log, `WORKER_INLINE=true`, digitizer aynı makinede). Kurucu yalnızca başlatıp bitirdi; 100 eserin 90'ı herkes oy verince, 10'u süresiyle geçti; sıralar ve podyum saatle geldi. Süre 7 dk.
+
+| Ölçüt | Hedef | Sonuç |
+|---|---|---|
+| Hata | yok | ✅ 11.490 kontrolün hepsi geçti; başarısız istek 0, akış hatası 0 |
+| API yanıtı p95 | ≤ 500 ms | ✅ 99 ms (ortanca 33 ms, p99 837 ms) |
+| Durum gecikmesi p95 | ≤ 1 sn | ✅ 14 ms |
+| Slayt gecikmesi p95 | ≤ 1 sn | ✅ 328 ms (en kötü 471 ms; erken geçişte son oy → yeni slayt) |
+| Oy sayısı | birebir | ✅ 9.890 kabul = 9.890 kayıtlı = 100 × 99 − 10 bilerek verilmeyen; sıralama yeniden hesaplananla aynı |
+| Gönderim | kayıpsız | ✅ 100/100 aynı anda; son gönderi oylamayı başlattı |
+| Dijitalleştirme kuyruğu | ölçülür | Son gönderiden 738 sn sonra boş (digitizer'ın kendi süresi bu koşuda ortanca 5,3 sn/eser; aynı gün 2,9–7,6 sn arasında değişti: makineye bağlı, 11.8 o koda dokunmadı). Akış artık kuyruktan kısa sürebilir: sahne o ana dek telefonun önizlemesini gösterir. |
+
+| Uç | Adet | Ortanca | p95 | En kötü |
+|---|---:|---:|---:|---:|
+| `POST /votes` | 9.890 | 30 ms | 80 ms | 260 ms |
+| `GET /state` | 798 | 20 ms | 41 ms | 649 ms |
+| `POST /join` | 100 | 40 ms | 74 ms | 155 ms |
+| `POST /submissions` | 100 | 902 ms | 1.029 ms | 1.041 ms |
+| `POST /submissions/complete` | 100 | 693 ms | 1.080 ms | 1.118 ms |
+
+Bu turda bulunan ve düzeltilenler:
+
+1. **Oy sayacı kanalı boğuyordu.** Sahnedeki "X / Y oy" için her oy kanala bildiriliyor; her bildirim tüm durumu okuyup 100 bağlantıya gönderiyordu (slayt başına ~100 okuma, ~10.000 mesaj): API ortancası 18 ms'den 103 ms'ye, p95'i 682 ms'ye çıktı. Oy bildirimi artık `id:votes` yükü taşır ve kanal bunları etkinlik başına 250 ms'de bir okumada birleştirir (`LIVE_VOTES_READ_MS`); revizyonlu durum değişiklikleri yine anında okunur. Sonrasında oy p95 35–88 ms.
+2. **Son gönderiyi bekleyen kilit kuyruğu.** "Herkes gönderdi mi" her gönderimde etkinlik satırının kilidi altında sayılıyordu; 100 eşzamanlı gönderim kilitte sıraya giriyordu (`complete` ortanca 1,3 sn). Önce kilitsiz sayılır (aynı anda gelenlerden en son commit eden hepsini görür), yalnızca hepsi gelmişse kilit altında yeniden: ortanca 0,7 sn.
+3. **Lobide aynı saniye.** 100 katılım ve her botun saat ölçümü için 5 durum okuması aynı saniyede: API p95'i 690 ms'ye çekiyordu (katılım ortanca 1,7 sn). Gerçek lobi gibi 30 sn'ye yayıldı (`JOIN_WITHIN`, yukarıda); `BURST=1` aynı saniyeyi yine sınar.
+
+## Bulunan ve düzeltilenler (11.7)
 
 Üç koşu: düzeltmeler öncesi, ara, son.
 

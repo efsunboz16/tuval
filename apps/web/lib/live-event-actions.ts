@@ -25,17 +25,16 @@ export function useLiveEventAction() {
   return { busy, failed, run };
 }
 
-/** The vote's steps for one event. */
+/** The organiser's steps once the drawing runs: the rest moves by itself (11.8). */
 export function voteActions(id: string) {
   const routes = api['live-events'][':id'];
   const param = { param: { id } };
   return {
-    start: () => routes['start-voting'].$post(param),
     pause: () => routes['pause-voting'].$post(param),
     resume: () => routes['resume-voting'].$post(param),
     skip: (slideIndex: number) => routes['skip-slide'].$post({ ...param, json: { slideIndex } }),
-    openResults: () => routes['open-results'].$post(param),
-    reveal: (revealed: number) => routes['reveal-result'].$post({ ...param, json: { revealed } }),
+    /** "Vote now": photos close, the vote begins at once (11.8). */
+    voteNow: () => routes['close-submissions'].$post(param),
     share: () => routes['share-results'].$post(param),
     hide: (submissionId: string) =>
       routes.submissions[':submissionId'].hide.$post({ param: { id, submissionId } }),

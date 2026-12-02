@@ -19,7 +19,6 @@ import {
   liveEventVoteSchema,
   managedLiveEventSchema,
   mediaUploadTicketSchema,
-  revealLiveResultSchema,
   skipLiveSlideSchema,
   updateLiveEventSchema,
 } from '@tuval/shared';
@@ -39,16 +38,9 @@ import type { LiveChannel } from './channel';
 import { completeLiveEventUpload, createLiveEventUploadUrl } from './media';
 import { closeSubmissions, endDrawing, extendDrawing, startDrawing } from './run';
 import { getLiveEventPage } from './archive';
-import { openResults, revealResult, shareResults } from './results';
+import { shareResults } from './results';
 import { completeSubmission, createSubmission } from './submissions';
-import {
-  castVote,
-  hideSubmission,
-  pauseVoting,
-  resumeVoting,
-  skipSlide,
-  startVoting,
-} from './voting';
+import { castVote, hideSubmission, pauseVoting, resumeVoting, skipSlide } from './voting';
 import {
   cancelLiveEvent,
   deleteLiveEvent,
@@ -304,15 +296,6 @@ const completeSubmissionRoute = createRoute({
   },
 });
 
-const startVotingRoute = createRoute({
-  method: 'post',
-  path: '/{id}/start-voting',
-  tags: [TAG],
-  summary: 'Photos are closed: the works get a shuffled order and the first slide comes up',
-  request: { params: idParam },
-  responses: running,
-});
-
 const pauseVotingRoute = createRoute({
   method: 'post',
   path: '/{id}/pause-voting',
@@ -346,26 +329,6 @@ const hideSubmissionRoute = createRoute({
   tags: [TAG],
   summary: 'Take a work off the stage for good, logged; its votes do not count',
   request: { params: z.object({ id: z.uuid(), submissionId: z.uuid() }) },
-  responses: running,
-});
-
-const openResultsRoute = createRoute({
-  method: 'post',
-  path: '/{id}/open-results',
-  tags: [TAG],
-  summary:
-    'Every slide shown: the places are worked out from the votes and kept; nothing is revealed yet (LIVE_EVENT_RESULTS_NOT_READY before)',
-  request: { params: idParam },
-  responses: running,
-});
-
-const revealResultRoute = createRoute({
-  method: 'post',
-  path: '/{id}/reveal-result',
-  tags: [TAG],
-  summary:
-    'The next of the first five comes up on the stage, from the fifth (the count shown named, so a double click reveals one); the last finishes the event',
-  request: { params: idParam, ...body(revealLiveResultSchema) },
   responses: running,
 });
 
@@ -514,9 +477,6 @@ export function createLiveEventRoutes({
     .openapi(closeSubmissionsRoute, async (c) =>
       c.json(await closeSubmissions(run, c.get('actor'), id(c)), 200),
     )
-    .openapi(startVotingRoute, async (c) =>
-      c.json(await startVoting(run, c.get('actor'), id(c)), 200),
-    )
     .openapi(pauseVotingRoute, async (c) =>
       c.json(await pauseVoting(run, c.get('actor'), id(c)), 200),
     )
@@ -530,17 +490,11 @@ export function createLiveEventRoutes({
       const params = c.req.valid('param');
       return c.json(await hideSubmission(run, c.get('actor'), params.id, params.submissionId), 200);
     })
-    .openapi(openResultsRoute, async (c) =>
-      c.json(await openResults(run, c.get('actor'), id(c)), 200),
-    )
-    .openapi(revealResultRoute, async (c) =>
-      c.json(await revealResult(run, c.get('actor'), id(c), c.req.valid('json')), 200),
-    )
     .openapi(shareResultsRoute, async (c) =>
       c.json(await shareResults(run, c.get('actor'), id(c)), 200),
     )
     .openapi(voteRoute, async (c) =>
-      c.json(await castVote(db, c.get('actor'), id(c), c.req.valid('json')), 201),
+      c.json(await castVote({ db, jobs }, c.get('actor'), id(c), c.req.valid('json')), 201),
     )
     .openapi(manageRoute, async (c) =>
       c.json(await getManagedLiveEvent(db, c.get('actor'), id(c)), 200),

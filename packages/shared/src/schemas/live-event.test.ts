@@ -4,6 +4,9 @@ import {
   liveAverage,
   rankLiveWorks,
   liveSlideAt,
+  liveRevealAt,
+  LIVE_EVENT_PODIUM_MS,
+  LIVE_EVENT_REVEAL_MS,
   clockOffsetMs,
   formatCountdown,
   liveEventStatusAt,
@@ -228,5 +231,34 @@ describe('rankLiveWorks', () => {
 
   it('ignores votes for works it does not know', () => {
     expect(order(rankLiveWorks([work('a')], votes('x', 5)))).toEqual([['a', 1]]);
+  });
+});
+
+describe('liveRevealAt', () => {
+  const start = new Date('2026-12-02T18:00:00Z');
+  const at = (ms: number) => new Date(start.getTime() + ms);
+
+  it('reveals the fifth at the start, then one place at a time, then the podium', () => {
+    expect(liveRevealAt(start, 5, at(-1))).toEqual({ revealed: 0, finished: false, nextAt: start });
+    expect(liveRevealAt(start, 5, start)).toEqual({
+      revealed: 1,
+      finished: false,
+      nextAt: at(LIVE_EVENT_REVEAL_MS),
+    });
+    expect(liveRevealAt(start, 5, at(4 * LIVE_EVENT_REVEAL_MS))).toEqual({
+      revealed: 5,
+      finished: false,
+      nextAt: at(4 * LIVE_EVENT_REVEAL_MS + LIVE_EVENT_PODIUM_MS),
+    });
+    expect(liveRevealAt(start, 5, at(4 * LIVE_EVENT_REVEAL_MS + LIVE_EVENT_PODIUM_MS))).toEqual({
+      revealed: 5,
+      finished: true,
+      nextAt: null,
+    });
+  });
+
+  it('shows fewer places for fewer works, and nothing to show is over at once', () => {
+    expect(liveRevealAt(start, 2, at(LIVE_EVENT_REVEAL_MS))).toMatchObject({ revealed: 2 });
+    expect(liveRevealAt(start, 0, start)).toEqual({ revealed: 0, finished: true, nextAt: null });
   });
 });

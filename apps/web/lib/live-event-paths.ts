@@ -16,6 +16,11 @@ export function liveEventStagePath(slug: string): string {
   return `${liveEventPath(slug)}/sahne`;
 }
 
+/** A participant's room on their phone (ROADMAP 11.8): the countdown, the photo, the vote. */
+export function liveEventRoomPath(slug: string): string {
+  return `${liveEventPath(slug)}/oda`;
+}
+
 /** Typing the six-digit code from the stage. */
 export const LIVE_EVENT_CODE_PATH = `${LIVE_EVENTS_PATH}/katil`;
 

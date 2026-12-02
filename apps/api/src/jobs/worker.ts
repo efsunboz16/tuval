@@ -12,7 +12,12 @@ import {
 } from './cleanup';
 import { sweepCompetitionDeadlines } from './competition-deadlines';
 import type { Attempt, JobDeps, JobHandler, JobHandlers } from './context';
-import { advanceLiveEventJob, pushLiveVote, sweepLiveEvents } from './live-events';
+import {
+  advanceLiveEventJob,
+  announceLiveFinished,
+  pushLiveVote,
+  sweepLiveEvents,
+} from './live-events';
 import { sendPushes } from './push-send';
 import { publishScheduledPost, SCHEDULED_SWEEP_CRON, sweepScheduledPosts } from './post-publish';
 
@@ -30,6 +35,7 @@ export const JOB_HANDLERS: JobHandlers = {
   'live-event.advance': advanceLiveEventJob,
   'live-events.sweep': sweepLiveEvents,
   'live-event.vote-push': pushLiveVote,
+  'live-event.finished': announceLiveFinished,
 };
 
 /**

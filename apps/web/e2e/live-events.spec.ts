@@ -7,15 +7,17 @@ import { expect, test, type Page } from '@playwright/test';
 import { createAccount, uniqueSurname } from './accounts';
 import { makeLiveClub } from './platform-admin';
 
-// Live events (ROADMAP 11.1, 11.2): a club admin picks the type, fills in the wizard and
+// Live events (ROADMAP 11.1–11.8): a club admin picks the type, fills in the wizard and
 // publishes (its event post reaches the club page); opens the lobby, which shows a QR
-// code and a six-digit code; someone else signs in on another browser and joins with the
-// code; the lobby lists them by itself (the live channel). The admin then runs the
-// drawing and the guest's page follows without reloading; works come in; the stage shows
-// the lobby, the countdown and the slides, each phone votes, and a reload of the stage
-// picks up on the same slide (11.4); the results are revealed on the stage, the event's
-// page becomes its archive and the club gets the results post (11.5). Screenshots of each step at both widths go with the
-// report.
+// code and a six-digit code; two people join with the code and land in their room; the
+// lobby lists them by itself (the live channel). The admin starts the drawing and from
+// there the evening runs by itself: the rooms count down with "upload photo", the stage
+// counts who has sent theirs; once both are in, "voting begins", the works come up one by
+// one and each moves on as soon as it has every vote (a phone's five bands), a reload of
+// the stage picks up on the same slide; ten seconds after the last work the places come
+// out on the stage from the last up, then the podium; the rooms show each their place;
+// the event's page becomes its archive and the club gets the results post. Screenshots of
+// each step at both widths (the stage also at 1920 × 1080) go with the report.
 
 const HOUR = 60 * 60 * 1000;
 
@@ -119,16 +121,17 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(page.getByRole('img', { name: 'Etkinlik sayfasının QR kodu' })).toBeVisible();
   await shot('6-lobby');
 
-  // Someone from outside the club joins with the code.
+  // Someone from outside the club joins with the code, and lands in their room.
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
   await createAccount(guestPage, request, `Ressam ${uniqueSurname('Su')}`, 'live-event-guest');
   await guestPage.goto('/etkinlikler/katil');
   await guestPage.getByLabel('Katılım kodu').fill(codeText ?? '');
   await guestPage.getByRole('button', { name: 'Katıl' }).click();
-  await expect(guestPage.getByRole('heading', { name: title })).toBeVisible();
-  await expect(guestPage.getByText('Katıldın.')).toBeVisible();
-  await guestPage.screenshot({ path: testInfo.outputPath('7-joined.png'), fullPage: true });
+  // The first visit may compile the room in development: a longer wait.
+  await expect(guestPage).toHaveURL(/\/etkinlikler\/[^/]+\/oda$/, { timeout: 30_000 });
+  await expect(guestPage.getByText('Katıldın', { exact: true })).toBeVisible();
+  await guestPage.screenshot({ path: testInfo.outputPath('7-room-waiting.png'), fullPage: true });
 
   // A second person joins too: two works, so each has one to vote on.
   const second = await browser.newContext();
@@ -137,7 +140,7 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await secondPage.goto('/etkinlikler/katil');
   await secondPage.getByLabel('Katılım kodu').fill(codeText ?? '');
   await secondPage.getByRole('button', { name: 'Katıl' }).click();
-  await expect(secondPage.getByText('Katıldın.')).toBeVisible();
+  await expect(secondPage).toHaveURL(/\/oda$/, { timeout: 30_000 });
 
   // The lobby lists them without reloading; so does the stage.
   await expect(page.locator('[data-slot=live-event-participants] li')).toHaveCount(2, {
@@ -156,124 +159,113 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   );
   await stage.screenshot({ path: testInfo.outputPath('8b-stage-lobby.png') });
 
-  // The drawing starts; the guest's page shows it and the countdown, live.
+  // The drawing starts; the rooms show the countdown and "upload photo", live.
   await page.getByRole('button', { name: 'Çizimi başlat' }).click();
   await page.getByRole('button', { name: 'Evet, başlat' }).click();
   const countdown = page.locator('[data-slot=live-event-countdown]');
   await expect(countdown).toHaveText(/^(40|39):\d\d$/);
-  const guestStatus = guestPage.locator('[data-slot=live-event-status]');
+  const guestStatus = guestPage.locator('[data-slot=live-event-room-status]');
   await expect(guestStatus).toHaveText('Çizim sürüyor', { timeout: 3_000 });
-  await expect(guestPage.locator('[data-slot=live-event-countdown]')).toContainText(/(40|39):\d\d/);
-  await expect(guestPage.getByRole('button', { name: 'Ayrıl' })).toHaveCount(0);
+  await expect(guestPage.locator('[data-slot=live-event-room-countdown]')).toHaveText(
+    /^(40|39):\d\d$/,
+  );
+  await expect(secondPage.getByRole('button', { name: 'Fotoğraf yükle' })).toBeVisible({
+    timeout: 3_000,
+  });
   await shot('9-drawing');
-  await guestPage.screenshot({ path: testInfo.outputPath('10-guest-drawing.png'), fullPage: true });
+  await secondPage.screenshot({ path: testInfo.outputPath('10-room-drawing.png'), fullPage: true });
 
-  // The stage counts down too.
+  // The stage counts down too, and who has sent their photo.
   await expect(stage.locator('[data-slot=live-event-countdown]')).toHaveText(/^(40|39):\d\d$/, {
     timeout: 3_000,
   });
-  await stage.screenshot({ path: testInfo.outputPath('9a-stage-drawing.png') });
+  const uploaded = stage.locator('[data-slot=live-event-uploaded]');
+  await expect(uploaded).toHaveText('0 / 2 kişi yükledi');
+  await page.getByRole('button', { name: 'Süreyi 5 dakika uzat' }).click();
+  await expect(guestPage.locator('[data-slot=live-event-room-countdown]')).toHaveText(
+    /^(45|44):\d\d$/,
+    { timeout: 3_000 },
+  );
 
-  // Works come in; the organiser's list shows them without reloading.
+  // Works come in; the organiser's list and the stage's count follow without reloading.
   const eventId = /etkinlikler\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
   await sendWork(guestPage, eventId);
-  // The second sends from the browser, as a phone without the app does (11.6): the
-  // camera input, the photo shown, sent straight to storage, the time it counts from.
+  await expect(uploaded).toHaveText('1 / 2 kişi yükledi', { timeout: 3_000 });
+  await stage.screenshot({ path: testInfo.outputPath('9a-stage-drawing.png') });
+  // The second sends from the room, as a phone without the app does (11.6): the camera
+  // input, the photo shown, sent straight to storage.
   const sendPanel = secondPage.locator('[data-slot=live-event-send]');
-  await expect(sendPanel).toBeVisible({ timeout: 5_000 });
   await secondPage
     .locator('[data-slot=live-event-camera]')
     .setInputFiles(path.join(import.meta.dirname, 'fixtures', 'work.jpg'));
   await expect(sendPanel.getByRole('img', { name: 'Gönderilecek fotoğrafın' })).toBeVisible();
-  await secondPage.screenshot({ path: testInfo.outputPath('9c-web-photo.png'), fullPage: true });
+  await secondPage.screenshot({ path: testInfo.outputPath('9c-room-photo.png'), fullPage: true });
   await sendPanel.getByRole('button', { name: 'Gönder' }).click();
-  await expect(secondPage.locator('[data-slot=live-event-sent]')).toBeVisible({ timeout: 15_000 });
-  await secondPage.screenshot({ path: testInfo.outputPath('9d-web-sent.png'), fullPage: true });
-  const works = page.locator('[data-slot=live-event-submissions] li');
-  await expect(works).toHaveCount(2, { timeout: 5_000 });
-  await expect(page.locator('[data-slot=live-event-submissions]')).toContainText('2 / 2 gönderi');
-  await shot('9b-submission');
 
-  await page.getByRole('button', { name: 'Süreyi 5 dakika uzat' }).click();
-  await expect(countdown).toHaveText(/^(45|44):\d\d$/);
-  await expect(guestPage.locator('[data-slot=live-event-countdown]')).toContainText(
-    /(45|44):\d\d/,
-    { timeout: 3_000 },
-  );
-  await page.getByRole('button', { name: 'Çizimi şimdi bitir' }).click();
-  await expect(guestStatus).toHaveText('Gönderim sürüyor', { timeout: 3_000 });
-  await page.getByRole('button', { name: 'Gönderimi kapat' }).click();
-  await expect(page.getByText('Gönderimler kapandı.', { exact: false })).toBeVisible();
-  await expect(guestStatus).toHaveText('Gönderim kapandı', { timeout: 3_000 });
-  await shot('11-closed');
-
-  // The vote: the works come up one by one on the stage, nameless; each phone scores the
-  // one that is not its own, once.
-  await page.getByRole('button', { name: 'Oylamayı başlat' }).click();
-  await page.getByRole('button', { name: 'Evet, başlat' }).click();
-  await expect(page.locator('[data-slot=live-event-slide]')).toHaveText('Eser 1 / 2');
-  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('1 / 2', {
+  // Both are in: photos close and "voting begins", on the stage and in the rooms.
+  await expect(stage.locator('[data-slot=live-event-intro]')).toBeVisible({ timeout: 15_000 });
+  await expect(secondPage.getByText('Oylama başlıyor', { exact: true })).toBeVisible({
     timeout: 3_000,
   });
+  await stage.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
+  await stage.screenshot({ path: testInfo.outputPath('11-stage-intro.png') });
+  await secondPage.screenshot({ path: testInfo.outputPath('11b-room-intro.png'), fullPage: true });
+
+  // The works come up one by one on the stage, nameless, with how many have scored it.
+  const slideLabel = stage.locator('[data-slot=live-event-slide]');
+  await expect(slideLabel).toHaveText('1 / 2', { timeout: 10_000 });
+  await expect(stage.locator('[data-slot=live-event-votes]')).toHaveText('0 / 1 oy');
   await expect(stage.getByRole('img', { name: 'Oylanan eser, 1. sırada' })).toBeVisible();
   await stage.screenshot({ path: testInfo.outputPath('12-stage-slide.png') });
   await shot('12b-vote-panel');
 
-  /** Votes as the phone does for the work on the stage, unless it is the voter's own. */
-  async function voteNow(voter: Page) {
+  /** Votes as the app does for the work on the stage, unless it is the voter's own. */
+  async function voteByApp(voter: Page) {
     const res = await voter.request.get(`/api/v1/live-events/${eventId}/state`);
     const state = (await res.json()) as {
       viewer: { ownSlide: boolean };
       voting: { slide: { submissionId: string } | null };
     };
-    if (state.viewer.ownSlide || !state.voting.slide) return null;
-    const cast = () =>
-      voter.request.post(`/api/v1/live-events/${eventId}/votes`, {
-        headers: { origin: new URL(voter.url()).origin },
-        data: { submissionId: state.voting.slide?.submissionId, score: 4 },
-      });
-    expect((await cast()).status()).toBe(201);
-    expect((await cast()).status()).toBe(409);
-    return state.voting.slide.submissionId;
+    if (state.viewer.ownSlide || !state.voting.slide) return false;
+    const cast = await voter.request.post(`/api/v1/live-events/${eventId}/votes`, {
+      headers: { origin: new URL(voter.url()).origin },
+      data: { submissionId: state.voting.slide.submissionId, score: 4 },
+    });
+    expect(cast.status()).toBe(201);
+    return true;
   }
-  /** Votes in the browser's panel, as a phone without the app: a 4, unless it is theirs. */
-  async function voteInBrowser(voter: Page, shot?: string) {
-    const card = voter.locator('[data-slot=live-event-vote]');
-    await expect(card).toBeVisible({ timeout: 5_000 });
-    const choice = card.getByRole('button', { name: '4 puan' });
-    const own = card.getByText('Bu senin eserin');
-    await expect(choice.or(own)).toBeVisible();
-    if (shot) await voter.screenshot({ path: testInfo.outputPath(`${shot}.png`), fullPage: true });
-    if (await own.isVisible()) return null;
-    await choice.click();
-    await expect(card.locator('[data-slot=live-event-voted]')).toHaveText('Oyun alındı: 4');
-    return 'voted';
+  /**
+   * The slide's one voter scores it: the room's bands when it is the second's to score,
+   * else the guest through the app. Every vote in, the next work comes up at once.
+   */
+  async function scoreSlide(shotName: string) {
+    const room = secondPage.locator('[data-slot=live-event-room-vote]');
+    const band = room.getByRole('button', { name: '4 puan' });
+    const own = room.getByText('Bu senin eserin');
+    await expect(band.or(own)).toBeVisible({ timeout: 5_000 });
+    await secondPage.screenshot({ path: testInfo.outputPath(`${shotName}.png`), fullPage: true });
+    if (await band.isVisible()) await band.click();
+    else expect(await voteByApp(guestPage)).toBe(true);
   }
-  const firstVotes = [await voteNow(guestPage), await voteInBrowser(secondPage, '12c-web-vote')];
-  expect(firstVotes.filter(Boolean)).toHaveLength(1);
-
-  // The organiser skips to the next work; a reload of the stage picks up on it.
-  await stage.getByRole('button', { name: 'Sonraki eser' }).click();
-  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
+  await scoreSlide('12c-room-vote');
+  await expect(slideLabel).toHaveText('2 / 2', { timeout: 5_000 });
+  // A reload of the stage picks up on it; paused from the keyboard, still paused after one.
   await stage.reload();
-  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
-  const secondVotes = [await voteNow(guestPage), await voteInBrowser(secondPage, '12d-web-vote')];
-  expect(secondVotes.filter(Boolean)).toHaveLength(1);
-
-  // Paused from the keyboard; still paused after a reload.
+  await expect(slideLabel).toHaveText('2 / 2');
   await stage.locator('body').press(' ');
   await expect(stage.getByText('Duraklatıldı', { exact: true })).toBeVisible({ timeout: 3_000 });
   await stage.screenshot({ path: testInfo.outputPath('13-stage-paused.png') });
   await stage.reload();
   await expect(stage.getByText('Duraklatıldı', { exact: true })).toBeVisible();
-  await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
   await stage.getByRole('button', { name: 'Devam et' }).click();
-  await stage.getByRole('button', { name: 'Sonraki eser' }).click();
-  await expect(stage.getByText('Tüm eserler gösterildi')).toBeVisible();
-  await stage.screenshot({ path: testInfo.outputPath('14-stage-done.png') });
+  await scoreSlide('12d-room-vote');
 
-  // The results (11.5): worked out from the votes, then revealed from the last place up;
-  // phones see nothing ahead of the stage. Shots also at the projector's 1920 × 1080.
+  // Every work scored: ten seconds, then the places come out from the last up, by
+  // themselves; phones see nothing ahead of the stage. Shots also at the projector's 1080p.
+  await expect(stage.getByText('Tüm eserler oylandı')).toBeVisible({ timeout: 5_000 });
+  await stage.screenshot({ path: testInfo.outputPath('14-stage-done.png') });
   const projector = testInfo.project.name === 'desktop';
   const shotStage = async (name: string) => {
     // The reveal hangs the work and brings the label in after it: shoot once it has.
@@ -287,30 +279,40 @@ test('a live event is set up in the wizard, published, its lobby opened and join
     await stage.screenshot({ path: testInfo.outputPath(`${name}-1080p.png`) });
     if (size) await stage.setViewportSize(size);
   };
-  await stage.getByRole('button', { name: 'Sonuçları aç' }).click();
-  await expect(stage.getByText('İlk 2, sondan başlayarak açılıyor.')).toBeVisible();
   const resultsOf = async (viewer: Page) =>
     (
       (await (await viewer.request.get(`/api/v1/live-events/${eventId}/state`)).json()) as {
-        results: { revealed: number; placings: { rank: number }[] };
+        results: { revealed: number; placings: { rank: number }[] } | null;
       }
     ).results;
-  expect((await resultsOf(guestPage)).placings).toEqual([]);
-  await stage.locator('body').press('ArrowRight');
-  await expect(stage.locator('[data-slot=live-event-place]')).toHaveAttribute('data-rank', '2');
-  expect((await resultsOf(guestPage)).placings.map((p) => p.rank)).toEqual([2]);
+  expect(await resultsOf(guestPage)).toBeNull();
+  await expect(stage.locator('[data-slot=live-event-place]')).toHaveAttribute('data-rank', '2', {
+    timeout: 15_000,
+  });
+  expect((await resultsOf(guestPage))?.placings.map((p) => p.rank)).toEqual([2]);
   await shotStage('15-stage-second');
-  // The browser follows the stage: the second place, nothing beyond it.
+  // The room follows the stage: the second place, nothing beyond it.
   const roomResults = secondPage.locator('[data-slot=live-event-room-results]');
   await expect(roomResults.locator('li')).toHaveCount(1, { timeout: 5_000 });
-  await secondPage.screenshot({ path: testInfo.outputPath('15b-web-results.png'), fullPage: true });
-  await stage.getByRole('button', { name: '1. sırayı aç' }).click();
-  await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible();
+  await secondPage.screenshot({
+    path: testInfo.outputPath('15b-room-results.png'),
+    fullPage: true,
+  });
+  await expect(stage.locator('[data-slot=live-event-place]')).toHaveAttribute('data-rank', '1', {
+    timeout: 10_000,
+  });
+  await shotStage('15c-stage-first');
+  await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible({ timeout: 15_000 });
   await shotStage('16-stage-podium');
   // A reload keeps the finished show.
   await stage.reload();
   await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible();
   await stage.close();
+  // Each room shows its own place.
+  await expect(secondPage.locator('[data-slot=live-event-own-place]')).toContainText(/[12]\./, {
+    timeout: 5_000,
+  });
+  await secondPage.screenshot({ path: testInfo.outputPath('16b-room-final.png'), fullPage: true });
 
   // The organiser shares the results with the club, once.
   await page.getByRole('button', { name: 'Kulüpte paylaş' }).click();

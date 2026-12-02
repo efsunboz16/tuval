@@ -1,6 +1,8 @@
 import {
+  LIVE_EVENT_RESULTS_DELAY_MS,
   LIVE_EVENT_TOP,
   liveAverage,
+  liveRevealAt,
   liveEventStatusAt,
   liveSlideAt,
   type LiveEventResults,
@@ -9,6 +11,7 @@ import {
 } from '@tuval/shared';
 
 import type { Db } from '../../db/client';
+import { publicAssetUrl } from '../../lib/assets';
 import { AppError } from '../../lib/errors';
 import type { Actor } from '../../lib/session';
 import type { Storage } from '../../lib/storage';
@@ -36,6 +39,7 @@ export interface LoadedSubmission {
   username: string;
   firstName: string;
   lastName: string;
+  avatarKey: string | null;
   imageUrl: string | null;
   digitized: boolean;
 }
@@ -113,6 +117,7 @@ export async function loadLiveState(
         username: row.username,
         firstName: row.firstName,
         lastName: row.lastName,
+        avatarKey: row.avatarKey,
         digitized: accepted !== undefined,
         imageUrl: await imageUrlOf(storage, key, Date.now()),
       };
@@ -169,12 +174,15 @@ function resultsOf(
   { event, submissions }: LoadedLiveState,
   inRoom: boolean,
   own: Submission | undefined,
+  now: Date,
 ): LiveEventResults | null {
   if (event.status !== 'results' && event.status !== 'finished') return null;
   const ranked = submissions.filter((work) => work.submission.rank !== null);
   const placeCount = Math.min(LIVE_EVENT_TOP, ranked.length);
-  const revealed =
-    event.status === 'finished' ? placeCount : Math.min(event.resultsRevealed, placeCount);
+  // By the clock, as the slides: a late job never holds a place back (11.8).
+  const at = liveRevealAt(event.resultsAt, placeCount, now);
+  const finished = event.status === 'finished' || at.finished;
+  const revealed = finished ? placeCount : at.revealed;
   const placings = ranked
     .filter(
       ({ submission: { rank } }) =>
@@ -191,16 +199,18 @@ function resultsOf(
       ...tallyOf(work.submission),
       rank: work.submission.rank ?? 0,
       imageUrl: inRoom ? work.imageUrl : null,
+      avatarUrl: publicAssetUrl(work.avatarKey),
     }));
   const { rank, average, voteCount } = own
     ? tallyOf(own)
     : { rank: null, average: null, voteCount: 0 };
   return {
     revealed,
+    nextAt: finished ? null : iso(at.nextAt),
     placeCount,
     rankedCount: ranked.length,
     placings,
-    mine: event.status === 'finished' && own ? { rank, average, voteCount } : null,
+    mine: finished && own ? { rank, average, voteCount } : null,
   };
 }
 
@@ -214,10 +224,24 @@ export function liveStateFor(
   now: Date,
 ): LiveEventState {
   const { event, participants, submissions, votes } = loaded;
-  const status = liveEventStatusAt(event, now);
+  const results = resultsOf(
+    loaded,
+    viewer.manages ||
+      (viewer.userId !== null && participants.some((p) => p.userId === viewer.userId)),
+    submissions.find((work) => work.submission.userId === viewer.userId)?.submission,
+    now,
+  );
+  // The podium's moment is the clock's too: finished before the job has written it.
+  const status =
+    event.status === 'results' && results?.nextAt === null
+      ? 'finished'
+      : liveEventStatusAt(event, now);
   const own = submissions.find((work) => work.submission.userId === viewer.userId)?.submission;
   const slide = currentSlide(loaded, now);
   const onStage = slide?.work?.submission;
+  const inRoom = new Set(participants.map((person) => person.userId));
+  // Those who vote: in the event with a work sent; never for their own (EVENTS.md §2).
+  const voters = submissions.filter((work) => inRoom.has(work.submission.userId)).length;
   const voting: LiveEventVoting | null = slide
     ? {
         slideIndex: slide.at.index,
@@ -226,6 +250,11 @@ export function liveStateFor(
         slideEndsAt: iso(slide.at.endsAt),
         remainingMs: Math.round(slide.at.remainingMs),
         done: slide.at.done,
+        voteCount: onStage && votes?.submissionId === onStage.id ? votes.byVoter.size : 0,
+        voterCount: onStage ? Math.max(0, voters - (inRoom.has(onStage.userId) ? 1 : 0)) : 0,
+        resultsAt: slide.at.done
+          ? new Date(slide.at.startedAt.getTime() + LIVE_EVENT_RESULTS_DELAY_MS).toISOString()
+          : null,
         slide: slide.work
           ? { submissionId: slide.work.submission.id, imageUrl: slide.work.imageUrl }
           : null,
@@ -260,7 +289,7 @@ export function liveStateFor(
       vote: myVote,
     },
     voting,
-    results: resultsOf(loaded, viewer.manages || joined, own),
+    results,
     manage: viewer.manages
       ? {
           joinCode: status === 'lobby' ? event.joinCode : null,

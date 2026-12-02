@@ -45,6 +45,9 @@ function stateWith(overrides: {
             slideEndsAt: '2026-12-01T18:00:30Z',
             remainingMs: 20_000,
             done: false,
+            voteCount: 0,
+            voterCount: 2,
+            resultsAt: null,
             slide: { submissionId: WORK, imageUrl: null },
             ...overrides.voting,
           },
@@ -58,6 +61,12 @@ const none = new Map<string, number>();
 describe('the vote screen', () => {
   it('asks for a score for the work on the stage', () => {
     expect(voteScreenOf(stateWith({}), none, NOW)).toEqual({ kind: 'vote', submissionId: WORK });
+  });
+
+  it('waits through "voting begins" until the first work is up', () => {
+    const before = stateWith({ voting: { slideStartedAt: '2026-12-01T18:00:12Z' } });
+    expect(voteScreenOf(before, none, NOW)).toEqual({ kind: 'intro' });
+    expect(voteScreenOf(before, none, NOW + 2_000)).toEqual({ kind: 'vote', submissionId: WORK });
   });
 
   it('is not there outside the vote, nor for someone without a work', () => {

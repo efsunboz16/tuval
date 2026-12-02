@@ -15,7 +15,13 @@ import { TEST_DATABASE_URL } from '../../test/config';
 import { createMemoryJobQueue } from '../../test/jobs';
 import { createMemoryStorage } from '../../test/storage';
 import { sseReader } from '../../test/sse';
-import { createLiveChannel, createPgChangeSource, type LiveChannel } from './channel';
+import {
+  createLiveChannel,
+  createPgChangeSource,
+  LIVE_VOTES_READ_MS,
+  type LiveChannel,
+} from './channel';
+import { announceLiveEvent, signalLiveEvent } from './repository';
 import { advanceOverdueLiveEvents, endDrawing, startDrawing } from './run';
 import { joinLiveEvent } from './service';
 
@@ -237,6 +243,35 @@ describe('the live channel over HTTP and Postgres', () => {
         'drawing',
       );
       await stream.close();
+    } finally {
+      await api.stop();
+    }
+  });
+
+  it('reads a burst of votes once, and a change of state at once', async () => {
+    const { event } = await roomOf(1);
+    const api = await startApi();
+    try {
+      let reads = 0;
+      const unsubscribe = api.channel.subscribe(event.id, {
+        send: () => {
+          reads += 1;
+        },
+        end: () => {},
+      });
+      await expect.poll(() => reads).toBe(1);
+
+      // Fifty votes' notices in a moment: one read for all of them.
+      await Promise.all(Array.from({ length: 50 }, () => announceLiveEvent(db, event.id)));
+      await new Promise((resolve) => setTimeout(resolve, LIVE_VOTES_READ_MS + 400));
+      expect(reads).toBe(2);
+
+      // A change of state is not held back.
+      const started = performance.now();
+      await signalLiveEvent(db, event.id);
+      await expect.poll(() => reads, { interval: 10 }).toBe(3);
+      expect(performance.now() - started).toBeLessThan(LIVE_VOTES_READ_MS);
+      unsubscribe();
     } finally {
       await api.stop();
     }

@@ -4,12 +4,11 @@
  *
  * Every participant (one VU each) joins, keeps the live channel (SSE) open and does what
  * it says, as a phone would: sends its work once photos are taken in, scores every other
- * work on its slide, reads its place at the end. One organiser runs the evening: starts
- * the drawing, ends it, closes photos, starts the vote, moves the slides on, reveals the
- * places. Most slides are moved on by hand a few seconds in, once the votes are in; every
- * tenth runs out its own time, so slides that move by the clock are measured too. Works
- * are all sent the moment photos open; votes come over the first seconds of a slide
- * (VOTE_WITHIN), or all at once with BURST=1.
+ * work on its slide, reads its place at the end. The organiser (ROADMAP 11.8) only starts
+ * the drawing and ends it; the rest runs by itself: the last work in begins the vote, each work moves on once everyone has scored it
+ * (on every tenth one participant holds back, so it runs out its time), and the places
+ * come up by the clock. Works are all sent the moment photos open; votes come over the
+ * first seconds of a slide (VOTE_WITHIN), or all at once with BURST=1.
  *
  * Metrics, beyond k6's own:
  *   api_duration          the API's answers (not the storage PUTs)
@@ -35,14 +34,21 @@ const API = (__ENV.API_URL || 'http://host.docker.internal:4000') + '/api/v1';
 /** Where the presigned storage URLs point, and where this container reaches it. */
 const STORAGE_FROM = __ENV.STORAGE_FROM || 'localhost:9000';
 const STORAGE_TO = __ENV.STORAGE_TO || 'host.docker.internal:9000';
-/** Seconds the organiser leaves a slide up before moving it on by hand. */
-const SKIP_AFTER = Number(__ENV.SKIP_AFTER || 4);
 /**
  * Seconds over which people score a work once it is up: a person looks, then taps.
  * BURST=1 has everyone score the instant it arrives (the hardest case, not a real room).
  */
 const VOTE_WITHIN = __ENV.BURST === '1' ? 0 : Number(__ENV.VOTE_WITHIN || 2.5);
-/** Every n-th slide runs out its own time; 1 lets all of them (the real evening). */
+/**
+ * Seconds over which people come into the lobby (a room fills over minutes, not in one
+ * second); BURST=1 has them all join at once.
+ */
+const JOIN_WITHIN = __ENV.BURST === '1' ? 0 : Number(__ENV.JOIN_WITHIN || 30);
+/**
+ * On every n-th slide one participant does not score, so the work runs out its own time
+ * and the slides that move by the clock are measured too; the others move on as soon as
+ * everyone has scored (11.8).
+ */
 const TIMED_EVERY = Number(__ENV.TIMED_EVERY || 10);
 
 const run = JSON.parse(open(`${RUN_DIR}/run.json`));
@@ -59,6 +65,7 @@ const putDuration = new Trend('storage_put_duration', true);
 const stateLag = new Trend('state_lag', true);
 const slideLag = new Trend('slide_lag', true);
 const votesTaken = new Counter('votes_taken');
+const votesWithheld = new Counter('votes_withheld');
 const submissionsDone = new Counter('submissions_done');
 const requestFailures = new Counter('request_failures');
 const streamErrors = new Counter('stream_errors');
@@ -191,7 +198,10 @@ export function participate() {
     while (http.post(`${eventUrl}/join`, null, { headers: headersOf(cookie) }).status !== 200) {
       sleep(2);
     }
-  } else if (!call('POST', `${eventUrl}/join`, cookie, undefined, 200, 'join')) return;
+  } else {
+    if (JOIN_WITHIN > 0) sleep(Math.random() * JOIN_WITHIN);
+    if (!call('POST', `${eventUrl}/join`, cookie, undefined, 200, 'join')) return;
+  }
   const offset = clockOffset(cookie);
 
   let sent = false;
@@ -241,6 +251,15 @@ export function participate() {
           !voted.has(slide.submissionId)
         ) {
           voted.add(slide.submissionId);
+          if (index === 0 && (voting.slideIndex + 1) % TIMED_EVERY === 0) {
+            // This one runs out its time.
+            votesWithheld.add(1);
+            return;
+          }
+          // "Voting begins": the first work comes up by the clock, with no message of its
+          // own; the phone's screen waits for it, and so does this one.
+          const startsIn = Date.parse(voting.slideStartedAt) - (Date.now() + offset);
+          if (startsIn > 0) sleep(startsIn / 1000);
           // A person looks before scoring (the stream waits meanwhile: see the lags above).
           if (VOTE_WITHIN > 0) sleep(0.3 + Math.random() * (VOTE_WITHIN - 0.3));
           const score = 1 + Math.floor(Math.random() * 5);
@@ -281,14 +300,14 @@ function stateNow() {
   return call('GET', `${eventUrl}/state`, run.organiser, undefined, 200, 'state');
 }
 
-/** Polls until `ready(state)`, or fails after `seconds`. */
-function waitFor(ready, seconds, what) {
+/** Polls until `ready(state)` every `every` seconds, or fails after `seconds`. */
+function waitFor(ready, seconds, what, every = 0.25) {
   const until = Date.now() + seconds * 1000;
   for (;;) {
     const state = stateNow();
     if (state && ready(state)) return state;
     if (Date.now() > until) fail(`timed out waiting for ${what}`);
-    sleep(0.25);
+    sleep(every);
   }
 }
 
@@ -302,32 +321,10 @@ export function organise() {
   sleep(3);
   act('start-drawing', undefined, 'start drawing');
   sleep(5);
+  // The drawing ends; everyone sends at once. The last work in begins the vote (11.8).
   act('end-drawing', undefined, 'end drawing');
-  waitFor((s) => s.submissionCount === people, 120, 'every work');
-  act('close-submissions', undefined, 'close submissions');
-  sleep(2);
-  act('start-voting', undefined, 'start voting');
-
-  for (;;) {
-    const state = stateNow();
-    const voting = state && state.voting;
-    if (!voting) fail('no voting state');
-    if (voting.done) break;
-    const index = voting.slideIndex;
-    if ((index + 1) % TIMED_EVERY === 0) {
-      waitFor((s) => s.voting && s.voting.slideIndex !== index, run.slideSeconds + 10, 'a slide');
-    } else {
-      sleep(SKIP_AFTER);
-      act('skip-slide', { slideIndex: index }, 'skip slide');
-    }
-  }
-
-  sleep(2);
-  act('open-results', undefined, 'open results');
-  const opened = stateNow();
-  const places = opened.results.placeCount;
-  for (let revealed = 0; revealed < places; revealed += 1) {
-    sleep(2);
-    act('reveal-result', { revealed }, 'reveal');
-  }
+  // From here the evening runs by itself: works move on once scored by all (or with their
+  // time), the places come up by the clock, then the podium.
+  // Looking on as the organiser's screen would without its stream: every two seconds.
+  waitFor((s) => s.status === 'finished', 60 * 60, 'the podium', 2);
 }

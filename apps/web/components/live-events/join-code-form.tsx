@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import { errorCodeOf } from '@/lib/api-error';
-import { liveEventPath } from '@/lib/live-event-paths';
+import { liveEventRoomPath } from '@/lib/live-event-paths';
 
 const KNOWN = [
   'LIVE_EVENT_CODE_INVALID',
@@ -39,7 +39,7 @@ export function JoinCodeForm({ initialCode = '' }: { initialCode?: string }) {
     const res = await api['live-events']['join-by-code'].$post({ json: { code: digits } });
     if (res.status === 200) {
       const joined = await res.json();
-      router.push(liveEventPath(joined.slug));
+      router.push(liveEventRoomPath(joined.slug));
       return;
     }
     setBusy(false);

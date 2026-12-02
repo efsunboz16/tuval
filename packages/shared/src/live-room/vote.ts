@@ -11,6 +11,8 @@ export type VoteScreen =
   | { kind: 'voted'; submissionId: string; score: number }
   | { kind: 'own' }
   | { kind: 'paused' }
+  /** "Voting begins": the moment before the first work comes up (11.8). */
+  | { kind: 'intro' }
   /** The slide's time is up; the next one is on its way. */
   | { kind: 'between' }
   | { kind: 'done' };
@@ -29,6 +31,7 @@ export function voteScreenOf(
   }
   if (voting.done) return { kind: 'done' };
   if (state.paused) return { kind: 'paused' };
+  if (Date.parse(voting.slideStartedAt) > serverNow) return { kind: 'intro' };
   const slide = voting.slide;
   if (!slide) return { kind: 'between' };
   if (state.viewer.ownSlide) return { kind: 'own' };

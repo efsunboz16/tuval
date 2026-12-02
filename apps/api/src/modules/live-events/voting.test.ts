@@ -1,4 +1,4 @@
-import type { ErrorBody } from '@tuval/shared';
+import { LIVE_EVENT_VOTING_INTRO_MS, type ErrorBody } from '@tuval/shared';
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -24,19 +24,17 @@ import { createMemoryJobQueue } from '../../test/jobs';
 import { createMemoryStorage } from '../../test/storage';
 import { createLiveChannel } from './channel';
 import type { PushMessage } from '../push/expo';
-import { advanceLiveEvent, advanceOverdueLiveEvents } from './run';
+import {
+  advanceLiveEvent,
+  advanceOverdueLiveEvents,
+  closeSubmissions,
+  closeWhenEveryoneSent,
+  endDrawing,
+} from './run';
 import { joinLiveEvent } from './service';
 import { slidesAround } from './repository';
 import { getLiveEventState } from './state';
-import {
-  castVote,
-  hideSubmission,
-  pauseVoting,
-  resumeVoting,
-  shuffled,
-  skipSlide,
-  startVoting,
-} from './voting';
+import { castVote, hideSubmission, pauseVoting, resumeVoting, shuffled, skipSlide } from './voting';
 
 const SECOND = 1_000;
 const SLIDE = 30 * SECOND;
@@ -84,6 +82,14 @@ describe('the stage and the vote', () => {
     jobs: createMemoryJobQueue(),
     revalidator: createMemoryRevalidator(),
   });
+  const voteDeps = () => ({ db: testDb.db, jobs: createMemoryJobQueue() });
+
+  /**
+   * Photos are closed: the vote begins by itself (as the `live-event.advance` job has it),
+   * timed so that the first work comes up at `t`, after "voting begins".
+   */
+  const beginVote = (eventId: string, t = new Date(), jobs = createMemoryJobQueue()) =>
+    advanceLiveEvent(testDb.db, jobs, eventId, new Date(t.getTime() - LIVE_EVENT_VOTING_INTRO_MS));
 
   /**
    * A drawing over and its photos closed: `size` people joined, each sent a work except
@@ -184,66 +190,176 @@ describe('the stage and the vote', () => {
     expect(seen.size).toBe(6);
   });
 
-  it('starts once photos are closed, with a kept shuffled order of the works on show', async () => {
+  it('begins by itself once photos close: "voting begins", then a kept shuffled order of the works on show', async () => {
     const { event, owner, people, works } = await closedEvent(4);
-    const deps = run();
     const at = new Date();
-    await hideSubmission(deps, owner, event.id, works[3]?.id ?? '', at);
+    // One taken off before the vote: not on show.
+    await testDb.db
+      .update(liveEventSubmissions)
+      .set({ hiddenAt: at, hiddenBy: owner.userId })
+      .where(eq(liveEventSubmissions.id, works[3]?.id ?? ''));
+    const jobs = createMemoryJobQueue();
+    await advanceLiveEvent(testDb.db, jobs, event.id, at);
 
-    const state = await startVoting(deps, owner, event.id, at);
+    const firstAt = new Date(at.getTime() + LIVE_EVENT_VOTING_INTRO_MS);
+    const state = await getLiveEventState(testDb.db, createMemoryStorage(), owner, event.id, at);
     expect(state.status).toBe('voting');
-    expect(state.voting).toMatchObject({ slideIndex: 0, slideCount: 3, done: false });
+    expect(state.voting).toMatchObject({
+      slideIndex: 0,
+      slideCount: 3,
+      done: false,
+      slideStartedAt: firstAt.toISOString(),
+      voteCount: 0,
+      // The four who sent a work, the hidden one's maker too; never for one's own.
+      voterCount: 3,
+    });
     const order = await slides(event.id);
     expect(order.map((work) => work.slideOrder)).toEqual([0, 1, 2]);
     expect(new Set(order.map((work) => work.id))).toEqual(
       new Set(works.slice(0, 3).map((work) => work.id)),
     );
     expect(state.voting?.slide?.submissionId).toBe(order[0]?.id);
-    // The order is in the log, and a phone push is on its way.
+    // The order is in the log, a phone push is on its way, and the first slide's end.
     const started = (await logOf(event.id)).find((row) => row.kind === 'voting_started');
     expect(started?.payload).toEqual({ order: order.map((work) => work.id) });
-    const pushes = (jobs: ReturnType<typeof run>['jobs']) =>
-      jobs.sent.filter((job) => job.name === 'live-event.vote-push');
-    expect(pushes(deps.jobs)).toEqual([
+    expect(jobs.sent).toEqual([
+      {
+        name: 'live-event.advance',
+        data: { eventId: event.id },
+        options: { startAfter: new Date(firstAt.getTime() + SLIDE) },
+      },
       { name: 'live-event.vote-push', data: { eventId: event.id } },
     ]);
+    // No vote during "voting begins".
+    const first = order[0];
+    if (!first) throw new Error('no slides');
+    expect(
+      await codeOf(
+        castVote(
+          voteDeps(),
+          someoneElse(people, first),
+          event.id,
+          { submissionId: first.id, score: 3 },
+          new Date(at.getTime() + SECOND),
+        ),
+      ),
+    ).toBe('LIVE_EVENT_VOTE_CLOSED');
 
-    // Starting again keeps the order and sends nothing.
-    const again = run();
-    await startVoting(again, owner, event.id, new Date(at.getTime() + SECOND));
+    // The clock again keeps the order and sends nothing.
+    const again = createMemoryJobQueue();
+    await advanceLiveEvent(testDb.db, again, event.id, new Date(at.getTime() + SECOND));
     expect((await slides(event.id)).map((work) => work.id)).toEqual(order.map((work) => work.id));
-    expect(again.jobs.sent).toEqual([]);
-    expect(pushes(again.jobs)).toEqual([]);
-    // A participant cannot start it.
-    expect(await codeOf(startVoting(run(), people[0] ?? null, event.id))).toBe('FORBIDDEN');
+    expect(again.sent).toEqual([]);
   });
 
-  it('does not start before photos are closed, nor with no work to show', async () => {
-    const { event, owner, works } = await closedEvent(1);
+  it('begins when the grace for photos ends, not before', async () => {
+    const { event } = await closedEvent(2);
+    const closes = new Date(Date.now() + 60_000);
     await testDb.db
       .update(liveEvents)
-      .set({ status: 'submitting', submitClosesAt: new Date(Date.now() + 60_000) })
+      .set({ status: 'submitting', submitClosesAt: closes })
       .where(eq(liveEvents.id, event.id));
-    expect(await codeOf(startVoting(run(), owner, event.id))).toBe('LIVE_EVENT_LOCKED');
-    await testDb.db
-      .update(liveEvents)
-      .set({ status: 'closed', submitClosesAt: new Date(Date.now() - 1) })
-      .where(eq(liveEvents.id, event.id));
-    await hideSubmission(run(), owner, event.id, works[0]?.id ?? '');
-    expect(await codeOf(startVoting(run(), owner, event.id))).toBe('LIVE_EVENT_LOCKED');
+    await advanceLiveEvent(
+      testDb.db,
+      createMemoryJobQueue(),
+      event.id,
+      new Date(closes.getTime() - 1),
+    );
+    expect((await stored(event.id)).status).toBe('submitting');
+    await advanceLiveEvent(testDb.db, createMemoryJobQueue(), event.id, closes);
+    const row = await stored(event.id);
+    expect(row.status).toBe('voting');
+    expect(row.votingStartedAt?.getTime()).toBe(closes.getTime());
+    const kinds = (await logOf(event.id)).map((entry) => entry.kind);
+    expect(kinds.slice(-2)).toEqual(['submissions_closed', 'voting_started']);
+  });
+
+  it('closes photos once everyone in has sent one, or the organiser says so, and the vote begins', async () => {
+    const drawing = async () => {
+      const setup = await closedEvent(2);
+      await testDb.db
+        .update(liveEvents)
+        .set({
+          status: 'drawing',
+          drawingEndsAt: new Date(Date.now() + 10 * 60_000),
+          submitClosesAt: new Date(Date.now() + 12 * 60_000),
+        })
+        .where(eq(liveEvents.id, setup.event.id));
+      return setup;
+    };
+
+    // The watcher has sent nothing yet: photos stay open.
+    const a = await drawing();
+    await closeWhenEveryoneSent(testDb.db, createMemoryJobQueue(), a.event.id);
+    expect((await stored(a.event.id)).status).toBe('drawing');
+    await addWork(testDb.db, a.event.id, a.watcher, new Date());
+    await closeWhenEveryoneSent(testDb.db, createMemoryJobQueue(), a.event.id);
+    expect((await stored(a.event.id)).status).toBe('voting');
+    const closed = (await logOf(a.event.id)).find((row) => row.kind === 'submissions_closed');
+    expect(closed?.payload).toEqual({ everyone: true });
+
+    // Ending the drawing with everyone's work in: no grace to wait through.
+    const b = await drawing();
+    await addWork(testDb.db, b.event.id, b.watcher, new Date());
+    const ended = await endDrawing(run(), b.owner, b.event.id);
+    expect(ended.status).toBe('voting');
+
+    // "Vote now" in the middle of the drawing.
+    const c = await drawing();
+    const now = await closeSubmissions(run(), c.owner, c.event.id);
+    expect(now.status).toBe('voting');
+    expect(now.voting?.slideCount).toBe(2);
+  });
+
+  it('moves on as soon as everyone has scored the work on the stage', async () => {
+    const { event, people } = await closedEvent(3);
+    const t = new Date();
+    await beginVote(event.id, t);
+    const [first] = await slides(event.id);
+    if (!first) throw new Error('no slides');
+    const others = people.filter((p) => p.userId !== first.userId);
+    const at = new Date(t.getTime() + 2 * SECOND);
+    await castVote(
+      voteDeps(),
+      others[0] ?? null,
+      event.id,
+      { submissionId: first.id, score: 3 },
+      at,
+    );
+    const one = await getLiveEventState(
+      testDb.db,
+      createMemoryStorage(),
+      others[0] ?? null,
+      event.id,
+      at,
+    );
+    expect(one.voting).toMatchObject({ slideIndex: 0, voteCount: 1, voterCount: 2 });
+
+    await castVote(
+      voteDeps(),
+      others[1] ?? null,
+      event.id,
+      { submissionId: first.id, score: 4 },
+      at,
+    );
+    const row = await stored(event.id);
+    expect(row.slideIndex).toBe(1);
+    expect(row.slideStartedAt?.getTime()).toBe(at.getTime());
+    const moved = (await logOf(event.id)).find((entry) => entry.kind === 'slide');
+    expect(moved?.payload).toMatchObject({ index: 1, everyone: true });
   });
 
   it('takes a vote for the work on the stage once, never one’s own, only in its window', async () => {
     const { event, owner, people, watcher, outsider } = await closedEvent(3);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const order = await slides(event.id);
     const [first, second] = order;
     if (!first || !second) throw new Error('no slides');
     const voter = someoneElse(people, first);
     const maker = people.find((p) => p.userId === first.userId) ?? null;
     const vote = (who: Actor | null, submissionId: string, at: Date, score = 4) =>
-      castVote(testDb.db, who, event.id, { submissionId, score }, at);
+      castVote(voteDeps(), who, event.id, { submissionId, score }, at);
     const plus = (ms: number) => new Date(t.getTime() + ms);
 
     expect(await vote(voter, first.id, plus(SECOND))).toEqual({
@@ -279,16 +395,16 @@ describe('the stage and the vote', () => {
   });
 
   it('turns away votes for a work outside its window, by the server’s clock', async () => {
-    const { event, owner, people } = await closedEvent(2);
+    const { event, people } = await closedEvent(2);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const [first] = await slides(event.id);
     if (!first) throw new Error('no slides');
     const voter = someoneElse(people, first);
     const vote = (ms: number) =>
       codeOf(
         castVote(
-          testDb.db,
+          voteDeps(),
           voter,
           event.id,
           { submissionId: first.id, score: 3 },
@@ -306,7 +422,7 @@ describe('the stage and the vote', () => {
     const { event, owner } = await closedEvent(3);
     const t = new Date(Date.now() - 10 * SLIDE);
     const deps = run();
-    await startVoting(deps, owner, event.id, t);
+    await beginVote(event.id, t, deps.jobs);
     const order = await slides(event.id);
 
     // A late job still writes down every slide at the moment it came up.
@@ -357,7 +473,7 @@ describe('the stage and the vote', () => {
   it('pauses a slide with its time left, and goes on from there', async () => {
     const { event, owner, people } = await closedEvent(2);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const [first] = await slides(event.id);
     if (!first) throw new Error('no slides');
     const voter = someoneElse(people, first);
@@ -377,7 +493,7 @@ describe('the stage and the vote', () => {
     ).toBe(0);
     expect(
       await codeOf(
-        castVote(testDb.db, voter, event.id, { submissionId: first.id, score: 2 }, later),
+        castVote(voteDeps(), voter, event.id, { submissionId: first.id, score: 2 }, later),
       ),
     ).toBe('LIVE_EVENT_VOTE_CLOSED');
 
@@ -387,7 +503,7 @@ describe('the stage and the vote', () => {
     expect(
       await codeOf(
         castVote(
-          testDb.db,
+          voteDeps(),
           voter,
           event.id,
           { submissionId: first.id, score: 2 },
@@ -402,7 +518,7 @@ describe('the stage and the vote', () => {
   it('skips the slide it names, once', async () => {
     const { event, owner } = await closedEvent(3);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const at = new Date(t.getTime() + 5 * SECOND);
     const skipped = await skipSlide(run(), owner, event.id, { slideIndex: 0 }, at);
     expect(skipped.voting).toMatchObject({ slideIndex: 1, slideStartedAt: at.toISOString() });
@@ -416,7 +532,7 @@ describe('the stage and the vote', () => {
   it('takes a work off the stage: the next comes up at once, the ones shown keep their places', async () => {
     const { event, owner, people } = await closedEvent(4);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const order = await slides(event.id);
     const [first, second, third, fourth] = order;
     if (!first || !second || !third || !fourth) throw new Error('no slides');
@@ -438,7 +554,7 @@ describe('the stage and the vote', () => {
     const voter = someoneElse(people, second);
     expect(
       await codeOf(
-        castVote(testDb.db, voter, event.id, { submissionId: second.id, score: 5 }, now),
+        castVote(voteDeps(), voter, event.id, { submissionId: second.id, score: 5 }, now),
       ),
     ).toBe('LIVE_EVENT_VOTE_CLOSED');
 
@@ -507,14 +623,14 @@ describe('the stage and the vote', () => {
   });
 
   it('shows each phone its part: its own work, whether it votes, its score; never the names', async () => {
-    const { event, owner, people, watcher } = await closedEvent(2);
+    const { event, people, watcher } = await closedEvent(3);
     const t = new Date();
-    await startVoting(run(), owner, event.id, t);
+    await beginVote(event.id, t);
     const [first] = await slides(event.id);
     if (!first) throw new Error('no slides');
     const maker = people.find((p) => p.userId === first.userId) ?? null;
     const voter = someoneElse(people, first);
-    await castVote(testDb.db, voter, event.id, { submissionId: first.id, score: 5 }, t);
+    await castVote(voteDeps(), voter, event.id, { submissionId: first.id, score: 5 }, t);
     const at = new Date(t.getTime() + SECOND);
     const storage = createMemoryStorage();
 
@@ -530,7 +646,7 @@ describe('the stage and the vote', () => {
   });
 
   it('pushes the vote to the phones of those who sent a work', async () => {
-    const { event, owner, people, watcher } = await closedEvent(2);
+    const { event, people, watcher } = await closedEvent(2);
     const token = (n: number) => `ExponentPushToken[${randomWord()}${n}]`;
     const tokens = [token(1), token(2), token(3)];
     await testDb.db.insert(pushTokens).values([
@@ -539,7 +655,7 @@ describe('the stage and the vote', () => {
       { userId: watcher.userId, token: tokens[2] ?? '', platform: 'android' },
     ]);
     const deps = run();
-    await startVoting(deps, owner, event.id);
+    await beginVote(event.id, new Date(), deps.jobs);
     const sent: PushMessage[] = [];
     await pushLiveVote(
       {
@@ -564,8 +680,8 @@ describe('the stage and the vote', () => {
   });
 
   it('answers the vote over HTTP with its codes', async () => {
-    const { event, owner, people } = await closedEvent(2);
-    await startVoting(run(), owner, event.id);
+    const { event, people } = await closedEvent(2);
+    await beginVote(event.id);
     const [first] = await slides(event.id);
     if (!first) throw new Error('no slides');
     const voter = someoneElse(people, first);

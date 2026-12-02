@@ -364,6 +364,47 @@ export const LIVE_EVENT_SCORE_MAX = 5;
  */
 export const LIVE_EVENT_VOTE_GRACE_MS = 1_500;
 
+// ── The evening runs by itself (ROADMAP 11.8) ─────────────────────────────────────────
+
+/** "Voting begins": the stage's moment between the photos and the first work. */
+export const LIVE_EVENT_VOTING_INTRO_MS = 5_000;
+/** After the last work, before the fifth place comes up. */
+export const LIVE_EVENT_RESULTS_DELAY_MS = 10_000;
+/** Between one place and the next on the stage. */
+export const LIVE_EVENT_REVEAL_MS = 6_000;
+/** The first place alone on the stage, before all five stand together. */
+export const LIVE_EVENT_PODIUM_MS = 8_000;
+
+export interface LiveRevealAt {
+  /** Places out so far, from the fifth up. */
+  revealed: number;
+  /** Every place is out and the podium stands: the event is over. */
+  finished: boolean;
+  /** When the next of these comes; null once finished. */
+  nextAt: Date | null;
+}
+
+/**
+ * The places out at `now`: the fifth at `resultsAt`, then one every `LIVE_EVENT_REVEAL_MS`,
+ * the podium `LIVE_EVENT_PODIUM_MS` after the first. Time alone moves it, like the slides.
+ */
+export function liveRevealAt(resultsAt: Date | null, placeCount: number, now: Date): LiveRevealAt {
+  if (placeCount === 0 || !resultsAt)
+    return { revealed: 0, finished: placeCount === 0, nextAt: null };
+  const start = resultsAt.getTime();
+  const at = now.getTime();
+  const lastAt = start + (placeCount - 1) * LIVE_EVENT_REVEAL_MS;
+  const podiumAt = lastAt + LIVE_EVENT_PODIUM_MS;
+  if (at >= podiumAt) return { revealed: placeCount, finished: true, nextAt: null };
+  if (at < start) return { revealed: 0, finished: false, nextAt: resultsAt };
+  const revealed = Math.min(placeCount, 1 + Math.floor((at - start) / LIVE_EVENT_REVEAL_MS));
+  return {
+    revealed,
+    finished: false,
+    nextAt: new Date(revealed < placeCount ? start + revealed * LIVE_EVENT_REVEAL_MS : podiumAt),
+  };
+}
+
 /** POST /live-events/:id/votes: a score for the work on the stage now. */
 export const castLiveEventVoteSchema = z.object({
   submissionId: z.uuid(),
@@ -394,6 +435,11 @@ export const liveEventVotingSchema = z.object({
   remainingMs: z.number().int(),
   /** Every slide has been shown. */
   done: z.boolean(),
+  /** Scores given to the work on the stage, and how many may give one (11.8). */
+  voteCount: z.number().int(),
+  voterCount: z.number().int(),
+  /** Once done: when the places start to come up. */
+  resultsAt: isoDate.nullable(),
   /** The work on the stage, without its maker's name (§11.2). */
   slide: z
     .object({
@@ -488,6 +534,8 @@ export const liveEventPlacingSchema = competitionPersonSchema.extend({
   voteCount: z.number().int(),
   /** For those in the room (participants, organisers): a short-lived link. */
   imageUrl: z.url().nullable(),
+  /** The maker's profile photo, for the podium (11.8). */
+  avatarUrl: z.url().nullable(),
 });
 export type LiveEventPlacing = z.infer<typeof liveEventPlacingSchema>;
 
@@ -495,6 +543,8 @@ export type LiveEventPlacing = z.infer<typeof liveEventPlacingSchema>;
 export const liveEventResultsSchema = z.object({
   /** Places revealed on the stage so far. */
   revealed: z.number().int(),
+  /** When the next place (or, after the first, the podium) comes up; null once finished. */
+  nextAt: isoDate.nullable(),
   /** Places the show reveals: the first five, or fewer works. */
   placeCount: z.number().int(),
   /** Works placed. */
@@ -505,13 +555,6 @@ export const liveEventResultsSchema = z.object({
   mine: liveEventOwnPlaceSchema.nullable(),
 });
 export type LiveEventResults = z.infer<typeof liveEventResultsSchema>;
-
-/**
- * POST /live-events/:id/reveal-result: how many places the stage shows now; another
- * number reveals nothing (a double click reveals one).
- */
-export const revealLiveResultSchema = z.object({ revealed: z.number().int().min(0) });
-export type RevealLiveResultInput = z.infer<typeof revealLiveResultSchema>;
 
 /** POST /live-events/:id/share-results: the post that tells the club. */
 export const liveEventSharedSchema = z.object({ postSlug: z.string() });

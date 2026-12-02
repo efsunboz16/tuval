@@ -17,14 +17,14 @@ import { useLiveEventAction, voteActions } from '@/lib/live-event-actions';
 import { postPath } from '@/lib/paths';
 
 /**
- * The organiser's controls for the vote (ROADMAP 11.4, EVENTS.md §3.6): start it once
- * photos are closed, then pause, go on, or bring up the next work. The stage shows the
- * same slide; so does every phone.
+ * The organiser's view of the vote (ROADMAP 11.4, 11.8; EVENTS.md §3.6): it begins by
+ * itself once photos close, each work moves on with its time or once everyone has scored
+ * it, and the places come up on the stage by themselves. Here: where it is, and the
+ * emergency hand (pause, go on, next work); at the end, sharing the results.
  */
 export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs: number }) {
   const t = useTranslations('clubs.liveEventWizard.vote');
   const { busy, failed, run } = useLiveEventAction();
-  const [confirming, setConfirming] = useState(false);
   const [shared, setShared] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
@@ -44,10 +44,12 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
     setSharing(false);
   }
   const voting = state.voting;
-  const ticking = voting !== null && !voting.done && !state.paused;
+  const ticking = state.status === 'voting' || state.status === 'closed';
   const serverNow = useServerNow(offsetMs, ticking);
   const actions = voteActions(state.id);
-  const showable = state.manage?.submissions.filter((work) => work.hiddenAt === null).length ?? 0;
+  const intro =
+    state.status === 'closed' ||
+    (voting !== null && !voting.done && Date.parse(voting.slideStartedAt) > serverNow);
 
   const left = voting
     ? state.paused
@@ -64,45 +66,17 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
         <p className="max-w-[60ch] type-body text-muted-foreground">{t('intro')}</p>
       </div>
 
-      {state.status === 'closed' ? (
-        showable === 0 ? (
-          <p className="type-body text-muted-foreground">{t('nothing')}</p>
-        ) : confirming ? (
-          <div className="grid justify-items-start gap-3 border border-cetvel p-6">
-            <p className="type-body">{t('confirmStart', { count: showable })}</p>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => void run(actions.start).then(() => setConfirming(false))}
-              >
-                {t('confirm')}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
-                {t('cancel')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button type="button" size="lg" className="w-fit" onClick={() => setConfirming(true)}>
-            {t('start')}
-          </Button>
-        )
-      ) : null}
-
-      {state.status === 'voting' && voting ? (
+      {intro ? (
+        <p data-slot="live-event-vote-intro" className="type-body">
+          {t('starting')}
+        </p>
+      ) : state.status === 'voting' && voting ? (
         voting.done ? (
-          <div className="grid justify-items-start gap-3">
-            <p className="type-body">{t('done')}</p>
-            <Button
-              type="button"
-              size="lg"
-              disabled={busy}
-              onClick={() => void run(actions.openResults)}
-            >
-              {t('openResults')}
-            </Button>
-          </div>
+          <p className="type-body tabular-nums">
+            {t('done', {
+              seconds: Math.ceil(remainingMs(voting.resultsAt, 0, serverNow) / 1000),
+            })}
+          </p>
         ) : (
           <div className="grid gap-4 border border-cetvel p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -113,6 +87,9 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
                 {state.paused ? t('paused') : formatCountdown(left)}
               </p>
             </div>
+            <p data-slot="live-event-votes" aria-live="polite" className="type-body tabular-nums">
+              {t('votes', { count: voting.voteCount, voters: voting.voterCount })}
+            </p>
             <div className="flex flex-wrap gap-3">
               {state.paused ? (
                 <Button type="button" disabled={busy} onClick={() => void run(actions.resume)}>
@@ -141,19 +118,9 @@ export function VotePanel({ state, offsetMs }: { state: LiveEventState; offsetMs
         )
       ) : null}
       {state.status === 'results' && results ? (
-        <div className="grid justify-items-start gap-3 border border-cetvel p-6">
-          <p data-slot="live-event-revealed" className="type-body tabular-nums">
-            {t('revealed', { revealed: results.revealed, count: results.placeCount })}
-          </p>
-          <Button
-            type="button"
-            size="lg"
-            disabled={busy}
-            onClick={() => void run(() => actions.reveal(results.revealed))}
-          >
-            {t('reveal', { place: results.placeCount - results.revealed })}
-          </Button>
-        </div>
+        <p data-slot="live-event-revealed" className="type-body tabular-nums">
+          {t('revealed', { revealed: results.revealed, count: results.placeCount })}
+        </p>
       ) : null}
 
       {state.status === 'finished' ? (

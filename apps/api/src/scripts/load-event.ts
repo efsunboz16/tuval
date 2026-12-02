@@ -272,9 +272,14 @@ async function verify() {
     .from(liveEventVotes)
     .where(eq(liveEventVotes.eventId, run.eventId));
   const taken = metric(summary, 'votes_taken', 'count');
-  const everyOther = works.length * (works.length - 1);
+  // One participant holds back on every tenth work, so it runs out its time (11.8).
+  const withheld = metric(summary, 'votes_withheld', 'count');
+  const everyOther = works.length * (works.length - 1) - withheld;
   expect(votes.length === taken, `votes stored: ${votes.length}, k6 had ${taken} taken`);
-  expect(votes.length === everyOther, `every voter scored every other work: ${everyOther}`);
+  expect(
+    votes.length === everyOther,
+    `every voter scored every other work: ${everyOther} (${withheld} held back on purpose)`,
+  );
 
   const placings = rankLiveWorks(
     works.map((work) => ({
@@ -308,7 +313,14 @@ async function verify() {
     if (accepted) return Date.parse(accepted);
     return row.status === 'processing' ? row.updatedAt.getTime() : null;
   };
+  // The evening may end before the queue does (the stage shows the phones' images till
+  // then): wait for it.
+  const deadline = Date.now() + Number(values['wait-minutes']) * 60_000;
   let rows = await db.select().from(artworks).where(inArray(artworks.id, artworkIds));
+  while (rows.some((row) => row.status === 'uploading') && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 2_000));
+    rows = await db.select().from(artworks).where(inArray(artworks.id, artworkIds));
+  }
   const digitized = rows.filter((row) => row.status !== 'uploading');
   const viaServer = rows.filter(
     (row) => (row.digitization as { server?: { accepted?: unknown } }).server?.accepted,
@@ -326,7 +338,6 @@ async function verify() {
 
   // The variants wait for the evening to end (jobs/artwork-process.ts), then go.
   const finishedAt = event.updatedAt.getTime();
-  const deadline = Date.now() + Number(values['wait-minutes']) * 60_000;
   while (
     rows.some((row) => row.status !== 'ready' && row.status !== 'failed') &&
     Date.now() < deadline

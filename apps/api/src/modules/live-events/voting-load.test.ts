@@ -1,3 +1,4 @@
+import { LIVE_EVENT_VOTING_INTRO_MS } from '@tuval/shared';
 import { eq, inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -5,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type Db } from '../../db/client';
 import {
   artworks,
+  liveEventLog,
   clubs,
   liveEvents,
   liveEventSubmissions,
@@ -18,7 +20,9 @@ import { TEST_DATABASE_URL } from '../../test/config';
 import { createMemoryJobQueue } from '../../test/jobs';
 import { createMemoryStorage } from '../../test/storage';
 import { joinLiveEvent } from './service';
-import { castVote, skipSlide, startVoting } from './voting';
+import { advanceLiveEvent } from './run';
+import { getLiveEventState } from './state';
+import { castVote, skipSlide } from './voting';
 
 /**
  * A hundred people score the same slide at once (ROADMAP 11.4 acceptance, EVENTS.md §8):
@@ -116,7 +120,14 @@ describe('live event votes under load', () => {
       jobs: createMemoryJobQueue(),
       revalidator: createMemoryRevalidator(),
     };
-    const state = await startVoting(deps, owner, event.id);
+    // Photos closed: the vote begins by itself, its first work up now.
+    await advanceLiveEvent(
+      db,
+      deps.jobs,
+      event.id,
+      new Date(Date.now() - LIVE_EVENT_VOTING_INTRO_MS),
+    );
+    const state = await getLiveEventState(db, deps.storage, owner, event.id);
     const slide = state.voting?.slide?.submissionId ?? '';
     const [first] = await db
       .select()
@@ -134,7 +145,7 @@ describe('live event votes under load', () => {
 
   it('counts each of a hundred votes on the same slide exactly once, a second try from each turned away', async () => {
     // 101 works: everyone but the first slide's maker votes on it, a hundred in all.
-    const { event, people, first } = await voting(101);
+    const { event, people, first, deps } = await voting(101);
     const voters = people.filter((person) => person.userId !== first.userId);
     expect(voters).toHaveLength(100);
 
@@ -142,7 +153,7 @@ describe('live event votes under load', () => {
     const outcomes = await Promise.all(
       voters.flatMap((voter, i) => {
         const vote = (score: number) =>
-          outcome(castVote(db, voter, event.id, { submissionId: first.id, score }));
+          outcome(castVote(deps, voter, event.id, { submissionId: first.id, score }));
         // Each sends twice at once (a double tap), the two scores differing.
         return [vote((i % 5) + 1), vote(((i + 2) % 5) + 1)];
       }),
@@ -162,6 +173,12 @@ describe('live event votes under load', () => {
     expect(new Set(rows.map((row) => row.voterId))).toEqual(
       new Set(voters.map((voter) => voter.userId)),
     );
+    // The hundredth vote brought the next work up, once, whichever came last (11.8).
+    const moved = (
+      await db.select().from(liveEventLog).where(eq(liveEventLog.eventId, event.id))
+    ).filter((row) => row.kind === 'slide');
+    expect(moved).toHaveLength(1);
+    expect(moved[0]?.payload).toMatchObject({ index: 1, everyone: true });
   }, 120_000);
 
   it('answers every vote crossing a skip truly, and takes none once the skip’s grace is over', async () => {
@@ -173,7 +190,7 @@ describe('live event votes under load', () => {
     const [skipped, ...outcomes] = await Promise.all([
       outcome(skipSlide(deps, owner, event.id, { slideIndex: 0 })),
       ...rest.map((voter) =>
-        outcome(castVote(db, voter, event.id, { submissionId: first.id, score: 3 })),
+        outcome(castVote(deps, voter, event.id, { submissionId: first.id, score: 3 })),
       ),
     ]);
     expect(skipped).toBe('OK');
@@ -186,7 +203,7 @@ describe('live event votes under load', () => {
     // Ten seconds on, the skipped slide takes nothing.
     const after = new Date(Date.now() + 10_000);
     expect(
-      await outcome(castVote(db, late, event.id, { submissionId: first.id, score: 3 }, after)),
+      await outcome(castVote(deps, late, event.id, { submissionId: first.id, score: 3 }, after)),
     ).toBe('LIVE_EVENT_VOTE_CLOSED');
   }, 120_000);
 });

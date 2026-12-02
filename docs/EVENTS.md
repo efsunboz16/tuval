@@ -52,18 +52,21 @@ taslak ─► yayında (duyuru, kayıt) ─► lobi ─► çizim ─► gönder
 ```
 
 1. **Kurulum (web, kulüp yönetimi):** sihirbaz: tür seç → bilgiler (başlık, açıklama, kapak) → kapsam, kontenjan, tarih → süreler (çizim süresi dakika, gönderim payı, slayt süresi saniye) → önizleme → yayınla. Yayın, aynı transaction'da bağlı etkinlik paylaşımını (`type = 'event'`, `eventStartsAt`, `eventLocation`, `liveEventId`) yazar. Paylaşımın görünürlüğü kapsamı izler: kulüp üyeleri → `members`, tüm kullanıcılar → `public`. Paylaşımda "Katıl" bağlantısı vardır.
-2. **Kayıt ve lobi:** katılımcılar etkinlik sayfasından ya da sahnedeki **QR / 6 haneli katılım koduyla** katılır. Kontenjan dolunca katılım kapanır. Sahne lobide katılımcı sayısını ve isimleri gösterir.
-3. **Çizim:** kurucu "Başlat" der. Herkesin ekranında sunucu saatine bağlı geri sayım başlar. Kurucu süreyi uzatabilir ya da erken bitirebilir.
-4. **Gönderim:** katılımcı eserinin fotoğrafını uygulamanın rehberli kamerasıyla çeker ve gönderir. Etkinlik modunda bilgi formu atlanır, başlık otomatik konur ve sonra düzenlenebilir. Gönderim, çizim süresi bitince bir **gönderim payı** daha (varsayılan 2 dk) açık kalır. Sunucu, ham kare depoya ulaştığı anı gönderim zamanı sayar. Kişi başı tek gönderi; pay bitene kadar yenisiyle değiştirilebilir.
+> **Kendiliğinden ilerleyen akış (kullanıcı kararı, 2026-12-02, ROADMAP 11.8):** kurucu yalnızca çizimi başlatır; sonrası kendiliğinden ilerler. Kurucunun elinde yalnızca beklenmedik durumlar için kontroller kalır: süre uzat, çizimi bitir, "Hemen oylamaya geç", duraklat, sonraki eser, eseri gösteriden çıkar. Katılımcı katılınca telefonunda **oda sayfasına** (`/etkinlikler/[slug]/oda`) geçer; akşam boyunca tek ekran orasıdır.
+
+2. **Kayıt ve lobi:** katılımcılar etkinlik sayfasından ya da sahnedeki **QR / 6 haneli katılım koduyla** katılır ve odaya geçer ("Katıldın; kurucu başlatınca burada sayaç çıkacak"). Kontenjan dolunca katılım kapanır. Sahne lobide QR'ı, kodu, katılımcı sayısını ve isimleri gösterir.
+3. **Çizim:** kurucu "Başlat" der. Odada büyük bir geri sayım ve altında **"Fotoğraf yükle"**; sahnede dakika sayacı ve **"X / Y kişi yükledi"**. Hepsi sunucu saatine bağlı. Kurucu süreyi uzatabilir ya da erken bitirebilir.
+4. **Gönderim:** katılımcı eserinin fotoğrafını uygulamanın rehberli kamerasıyla (ya da odadaki "Fotoğraf yükle" ile telefonun kamerasından, §9) çeker ve gönderir. Etkinlik modunda bilgi formu atlanır, başlık otomatik konur ve sonra düzenlenebilir. Gönderim, çizim süresi bitince kurucunun ayarladığı **gönderim payı** kadar (0–10 dk, varsayılan 2 dk) daha açık kalır. Sunucu, ham kare depoya ulaştığı anı gönderim zamanı sayar. Kişi başı tek gönderi; fotoğraflar kapanana dek yenisiyle değiştirilebilir. **Fotoğraflar şu üç durumdan biri olunca kapanır ve oylama hemen başlar:** katılan herkes gönderdi; süre ve pay doldu; kurucu "Hemen oylamaya geç" dedi. Hiç eser yoksa etkinlik biter.
 5. **Dijitalleştirme:** gönderim anında kabul edilir, dijitalleştirme (DIGITIZATION.md) kuyrukta öncelikli çalışır. Süre sonunda 50 kişi aynı anda gönderebilir, bu yüzden oylama dijitalleştirmeyi beklemez. Bitmeyen gönderide telefonun köşe ve perspektif düzeltmesi (v0 yedeği) gösterilir. Sahne, kaç gönderinin hazır olduğunu gösterir.
-6. **Oylama:** kurucu "Oylamayı başlat" der.
-   - Gönderiler sırayla (karışık sıra, kayıtlı) sahnede **N saniye** (varsayılan 30) gösterilir.
-   - O sırada gönderi yapmış her katılımcının telefonunda **5 büyük seçenekli** oy ekranı kendiliğinden açılır.
-   - Oy yalnızca o slaytın penceresinde kabul edilir; her katılımcı her gönderiye bir kez oy verir; kendi gönderisinde ekran "Bu senin eserin" der.
+6. **Oylama:** fotoğraflar kapanınca kendiliğinden başlar.
+   - Sahnede ve odalarda 5 sn **"Oylama başlıyor"** girişi; sonra gönderiler sırayla (karışık sıra, kayıtlı) sahnede **en çok N saniye** (varsayılan 30) gösterilir, yanında **"X / Y oy"** sayacı.
+   - Oy verebilecek herkes oyunu verince sıradaki eser **hemen** gelir; vermeyen varsa eser süresini doldurur.
+   - Gönderi yapmış her katılımcının odasında yalnızca **yukarıdan aşağıya 5 renkli puan şeridi** görünür (5 en üstte; eser sahnede). Kendi gönderisinde "Bu senin eserin".
+   - Oy yalnızca o slaytın penceresinde kabul edilir; her katılımcı her gönderiye bir kez oy verir.
    - Kurucu duraklatabilir, bir slaytı geçebilir ya da uygunsuz bir gönderiyi gösteriden çıkarabilir (kayıtla).
-7. **Sonuç:** son slayttan sonra sonuç hesaplanır ve kurucu "Sonuçları aç" der.
-   - Sahnede ilk 5, 5'ten 1'e doğru görselliği bol bir gösteriyle açılır: büyük görsel, isim, puan, animasyon. `prefers-reduced-motion`'a uyulur.
-   - Telefonlarda kişinin kendi sırası ve ilk 5 görünür.
+7. **Sonuç:** son eserden **10 sn** sonra sonuç oylardan bir kez hesaplanır ve kendiliğinden açılır.
+   - Sahnede ilk 5, 5'ten 1'e doğru 6 sn arayla açılır: büyük görsel, profil fotoğrafı, isim, puan, asılma hareketi. Ardından **podyum**: beşi basamaklarında, birinci ortada ve en yüksekte; her birinin eseri, profil fotoğrafı, altında adı. `prefers-reduced-motion`'a uyulur.
+   - Odalarda o ana kadar açılan sıralar, sonunda kişinin kendi sırası ve ilk 5 görünür.
    - Kazananlara bildirim gider, eser sayfasında rozet çıkar.
 8. **Arşiv:** etkinlik sayfası sonuçları ve gönderileri gösterir (görünürlük kurallarıyla). İsteğe bağlı olarak sonuç kulüpte paylaşılır.
 
@@ -76,8 +79,8 @@ taslak ─► yayında (duyuru, kayıt) ─► lobi ─► çizim ─► gönder
 | Etkinlik listesi | Web: yarışmalar sayfasının altında "Etkinlikler" bölümü, kulüp sayfasında etkinlik sekmesi · Mobil: Kulüpler ve keşfet altında | Yaklaşan, canlı, biten |
 | Etkinlik sayfası | Web `/etkinlikler/[slug]`, mobil | Açıklama, tarih, kapsam, kontenjan (dolu/boş), "Katıl", sonuçlar (bittiğinde) |
 | Sihirbaz ve yönetim | Web, kulüp yönetimi | Kurulum adımları; canlıyken kontroller ve gönderilerin canlı listesi |
-| Sahne | Web `/etkinlikler/[slug]/sahne`, tam ekran, yalnızca yönetenler | Lobi (QR + kod + katılımcılar), dev sayaç, gönderi sayacı, oylama slaytları ve süre çubuğu, sonuç gösterisi |
-| Katılımcı akışı | Mobil uygulama; ayrıca telefonun web tarayıcısı (§9) | Lobi → sayaç → "Fotoğrafını çek" → bekleme → oy ekranı → sonuç |
+| Sahne | Web `/etkinlikler/[slug]/sahne`, tam ekran, yalnızca yönetenler | Lobi (QR + kod + katılımcılar), dev sayaç ve "X / Y kişi yükledi", "Oylama başlıyor" girişi, oylama slaytları ("X / Y oy", süre çubuğu), sonuç gösterisi ve podyum |
+| Oda (katılımcı) | Web `/etkinlikler/[slug]/oda` (telefonun tarayıcısı, §9); uygulamada aynısı (ROADMAP 11.9) | Bekleme → sayaç + "Fotoğraf yükle" → "Oylama başlıyor" → 5 puan şeridi → sırası açılanlar → kendi sırası ve ilk 5 |
 
 Oylamada isimler gizlidir, yalnızca görsel gösterilir; isimler sonuçta açılır. Bu sürü etkisini ve arkadaşa oy vermeyi azaltır (öneri, §11).
 

@@ -297,6 +297,65 @@
 }
 
 /*
+ * The podium (DESIGN.md §7.2-9, ROADMAP 11.8): the places rise onto their steps one after
+ * another, the first last and a beat longer, as a room's applause would have it.
+ */
+[data-reveal='podium'],
+[data-reveal='podium-first'] {
+  animation:
+    podium-rise var(--duration-hang) var(--ease-hang) both,
+    hang-fade var(--duration-base) var(--ease-standard) both;
+}
+
+[data-reveal='podium'][data-rank='5'] {
+  animation-delay: 0ms;
+}
+[data-reveal='podium'][data-rank='4'] {
+  animation-delay: 120ms;
+}
+[data-reveal='podium'][data-rank='3'] {
+  animation-delay: 240ms;
+}
+[data-reveal='podium'][data-rank='2'] {
+  animation-delay: 360ms;
+}
+[data-reveal='podium-first'] {
+  animation-delay: 620ms;
+}
+
+@keyframes podium-rise {
+  from {
+    transform: translateY(6vh);
+  }
+}
+
+/*
+ * "Voting begins" (DESIGN.md §7.2-10, ROADMAP 11.8): the five score pigments rise under
+ * the words one after another, the words settle in. On the stage and on the phones.
+ */
+[data-intro='band'] {
+  transform-origin: bottom;
+  animation: intro-band var(--duration-slow) var(--ease-hang) both;
+}
+
+[data-intro='title'] {
+  animation:
+    hang-drop var(--duration-hang) var(--ease-hang) both,
+    hang-fade var(--duration-base) var(--ease-standard) both;
+}
+
+[data-intro='hint'] {
+  animation: hang-fade var(--duration-slow) var(--ease-standard) both;
+  animation-delay: var(--duration-slow);
+}
+
+@keyframes intro-band {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/*
  * The cetvel line over a section heading draws itself once (DESIGN.md §7.2-8,
  * <SectionRule>). Without scripts or with reduced motion it is drawn from the start.
  */

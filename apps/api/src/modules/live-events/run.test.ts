@@ -169,8 +169,9 @@ describe('running a live event', () => {
       ),
     ).toBe('LIVE_EVENT_LOCKED');
 
+    // "Vote now": with no work sent, there is nothing to vote on, and the evening is over.
     const closed = await stateOf(await send('POST', `/live-events/${event.id}/close-submissions`));
-    expect(closed.status).toBe('closed');
+    expect(closed.status).toBe('finished');
     // Nothing of the setup changes while it runs.
     expect(
       await errorCode(
@@ -187,6 +188,7 @@ describe('running a live event', () => {
       'drawing_extended',
       'drawing_ended',
       'submissions_closed',
+      'nothing_to_show',
     ]);
   });
 
@@ -234,10 +236,10 @@ describe('running a live event', () => {
     ]);
     const revision = (await stored(event.id)).revision;
 
-    // That job is lost; the sweep closes it.
+    // That job is lost; the sweep closes it, and with no work sent the evening is over.
     expect(await advanceOverdueLiveEvents(testDb.db, jobs, at(48))).toContain(event.id);
     const swept = await stored(event.id);
-    expect(swept.status).toBe('closed');
+    expect(swept.status).toBe('finished');
     expect(swept.revision).toBeGreaterThan(revision);
     expect(await advanceOverdueLiveEvents(testDb.db, jobs, at(49))).not.toContain(event.id);
 
@@ -251,6 +253,7 @@ describe('running a live event', () => {
       { kind: 'drawing_started', at: t0 },
       { kind: 'drawing_ended', at: at(45) },
       { kind: 'submissions_closed', at: at(47) },
+      { kind: 'nothing_to_show', at: at(48) },
     ]);
   });
 

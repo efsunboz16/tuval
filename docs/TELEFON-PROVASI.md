@@ -65,11 +65,13 @@ Windows güvenlik duvarı ilk açılışta soracak: **Özel ağ** için 3000 ve 
 
 ## 5. Prova akışı
 
+Akış kendiliğinden ilerler (ROADMAP 11.8); kurucu yalnızca başlatır.
+
 1. Bilgisayarda kurucu hesabıyla etkinliği yayınla, lobiyi aç, **Sahneyi aç** (tam ekran için F).
-2. Telefonda (Android Chrome ve iOS Safari) sahnedeki QR'ı okut ya da `http://IP:3000/etkinlikler/katil` adresine kodu yaz; hesap aç / giriş yap, **Katıl**.
-3. Kurucu çizimi başlatır. Telefonda **Fotoğrafını çek** → telefonun kamerası açılır → önizleme → **Gönder**; "Eserin … itibarıyla gönderildi" görünmeli. Kurucunun gönderi listesinde eser belirir, sunucu dijitalleştirince "Dijitalleştirildi" olur.
-4. Gönderimi kapat → **Oylamayı başlat**. Telefonda oy kartı kendiliğinden gelir; beş düğmeden biri → "Oyun alındı". Kendi eserinde "Bu senin eserin".
-5. Son slayttan sonra **Sonuçları aç** ve sırayla aç; telefon yalnızca açılan sıraları görür. Bitince etkinlik sayfasında kendi sıran ve ilk 5.
+2. Telefonda sahnedeki QR'ı okut ya da `/etkinlikler/katil` adresine kodu yaz; hesap aç / giriş yap, **Katıl** → telefon **odaya** geçer ("Katıldın").
+3. Kurucu çizimi başlatır. Odada büyük sayaç ve **Fotoğraf yükle** → telefonun kamerası açılır → önizleme → **Gönder**; "Eserin … itibarıyla gönderildi". Sahnede "X / Y kişi yükledi" artar.
+4. Katılan herkes yükleyince (ya da süre ve pay dolunca, ya da kurucu "Hemen oylamaya geç" deyince) sahnede ve odada **"Oylama başlıyor"**; 5 sn sonra ilk eser sahnede, odada yalnızca **5 renkli puan şeridi** (5 en üstte). Kendi eserinde "Bu senin eserin". Herkes oy verince sıradaki eser hemen gelir; sahnede "X / Y oy".
+5. Son eserden 10 sn sonra sahnede sıralar 5'ten 1'e kendiliğinden açılır, ardından podyum. Oda açılan sıraları gösterir; sonunda kendi sıran ve ilk 5.
 
 Kontrol edilecekler: iOS'ta HEIC fotoğraf JPEG olarak gider (sayfa yeniden kodlar), dikey çekim dik görünür, ekran kilitlenip açılınca sayfa durumu birkaç saniyede yakalar.
 

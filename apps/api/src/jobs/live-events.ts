@@ -1,6 +1,7 @@
 import { liveEventJoinPath } from '@tuval/shared';
 
 import { findLiveEventById, listSubmitterTokens } from '../modules/live-events/repository';
+import { announceFinished } from '../modules/live-events/results';
 import { advanceLiveEvent, advanceOverdueLiveEvents } from '../modules/live-events/run';
 import type { PushMessage } from '../modules/push/expo';
 import { disableTokens } from '../modules/push/repository';
@@ -54,4 +55,9 @@ export const pushLiveVote: JobHandler<'live-event.vote-push'> = async (deps, dat
     deps.now?.() ?? new Date(),
   );
   logger.info({ eventId: event.id, sent: messages.length }, 'live-event.vote-push');
+};
+
+/** `live-event.finished`, once the podium stands (ROADMAP 11.8): badges, lists, people. */
+export const announceLiveFinished: JobHandler<'live-event.finished'> = async (deps, data) => {
+  await announceFinished(deps, data.eventId);
 };

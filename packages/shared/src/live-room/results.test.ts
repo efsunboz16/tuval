@@ -12,6 +12,7 @@ const person = (n: number) => ({
 
 const live: LiveEventResults = {
   revealed: 2,
+  nextAt: null,
   placeCount: 5,
   rankedCount: 9,
   placings: [
@@ -23,6 +24,7 @@ const live: LiveEventResults = {
       average: 4.25,
       voteCount: 8,
       imageUrl: null,
+      avatarUrl: null,
     },
     {
       ...person(5),
@@ -32,6 +34,7 @@ const live: LiveEventResults = {
       average: 4,
       voteCount: 8,
       imageUrl: null,
+      avatarUrl: null,
     },
   ],
   mine: null,

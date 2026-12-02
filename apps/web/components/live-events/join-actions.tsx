@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -18,17 +19,21 @@ async function joinErrorOf(res: Response): Promise<JoinError> {
 }
 
 /**
- * Joining a live event and leaving it (ROADMAP 11.1). The server renders the page again
- * afterwards; the API checks the audience, the capacity and the state.
+ * Joining a live event and leaving it (ROADMAP 11.1). Joining goes straight to the room on
+ * the phone (11.8); leaving renders the page again. The API checks the audience, the
+ * capacity and the state.
  */
 export function JoinActions({
   eventId,
   joined,
+  roomHref,
   canLeave = true,
   over = false,
 }: {
   eventId: string;
   joined: boolean;
+  /** The participant's room: where joining leads, and the way back to it. */
+  roomHref: string;
   /** Leaving is open until the drawing starts. */
   canLeave?: boolean;
   /** The event is finished: no "it is running" any more. */
@@ -45,7 +50,8 @@ export function JoinActions({
     const res = await api['live-events'][':id'][action].$post({ param: { id: eventId } });
     setBusy(false);
     if (res.status !== 200) return setError(await joinErrorOf(res));
-    router.refresh();
+    if (action === 'join') router.push(roomHref);
+    else router.refresh();
   }
 
   return (
@@ -55,6 +61,11 @@ export function JoinActions({
           <p role="status" className="type-body">
             {canLeave ? t('joined') : over ? t('joinedOver') : t('joinedRunning')}
           </p>
+          {over ? null : (
+            <Button asChild size="lg">
+              <Link href={roomHref}>{t('toRoom')}</Link>
+            </Button>
+          )}
           {canLeave ? (
             <Button
               type="button"

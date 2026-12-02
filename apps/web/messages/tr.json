@@ -1767,7 +1767,7 @@
       },
       "run": {
         "title": "Çizim",
-        "intro": "Herkes hazır olunca çizimi başlat. Süre tüm ekranlarda sunucu saatiyle aynı anda işler; bittiğinde fotoğraf göndermek için ek süre başlar.",
+        "intro": "Herkes hazır olunca çizimi başlat. Gerisi kendiliğinden ilerler: katılan herkes fotoğrafını yükleyince, süre ve gönderim payı dolunca ya da sen bitirince oylama başlar.",
         "start": "Çizimi başlat",
         "confirmStart": "Başlatılsın mı? Katılım kapanır, süre herkes için başlar.",
         "confirm": "Evet, başlat",
@@ -1775,11 +1775,12 @@
         "extend": "+{minutes} dk",
         "extendLabel": "Süreyi {minutes} dakika uzat",
         "end": "Çizimi şimdi bitir",
-        "closeSubmissions": "Gönderimi kapat",
+        "closeSubmissions": "Hemen oylamaya geç",
         "drawingLeft": "Çizim için kalan süre",
         "submitLeft": "Fotoğraf göndermek için kalan süre",
-        "closedNote": "Gönderimler kapandı. Hazır olunca oylamayı başlat.",
-        "failed": "Olmadı. Tekrar dene."
+        "closedNote": "Oylama başlıyor…",
+        "failed": "Olmadı. Tekrar dene.",
+        "uploaded": "{sent} / {people} kişi yükledi"
       },
       "submissions": {
         "title": "Gönderiler",
@@ -1798,26 +1799,21 @@
       },
       "vote": {
         "title": "Oylama",
-        "intro": "Eserler karışık sırayla sahneye gelir. Gönderi yapan herkes her esere telefonundan 1–5 arası puan verir; isimler sonuçta açılır.",
-        "start": "Oylamayı başlat",
-        "confirmStart": "{count} eser sırayla gösterilecek. Başlatılsın mı?",
-        "confirm": "Evet, başlat",
-        "cancel": "Vazgeç",
-        "nothing": "Gösterilecek eser yok.",
+        "intro": "Fotoğraflar kapanınca oylama kendiliğinden başlar. Eserler karışık sırayla sahneye gelir; gönderi yapan herkes her esere telefonundan 1–5 puan verir. Herkes oy verince sıradaki eser hemen gelir. Son eserden 10 sn sonra ilk 5 sahnede sırayla açılır.",
         "slide": "Eser {index} / {count}",
         "paused": "Duraklatıldı",
         "pause": "Duraklat",
         "resume": "Devam et",
         "next": "Sonraki eser",
-        "done": "Tüm eserler gösterildi. Hazır olunca sonuçları aç: puanlar hesaplanır, sahnede sırayla açılır.",
+        "done": "Tüm eserler oylandı. Sonuçlar {seconds} sn içinde sahnede açılmaya başlıyor.",
         "failed": "Olmadı. Tekrar dene.",
-        "openResults": "Sonuçları aç",
         "revealed": "Sahnede {revealed} / {count} sıra açıldı.",
-        "reveal": "{place}. sırayı aç",
         "finished": "Sonuçlar açıklandı. Kazananlara bildirim gitti, eserlerinde rozet görünüyor.",
         "share": "Kulüpte paylaş",
         "shared": "Sonuçlar kulüpte paylaşıldı:",
-        "sharedLink": "paylaşımı aç"
+        "sharedLink": "paylaşımı aç",
+        "starting": "Oylama başlıyor: sahnede giriş gösteriliyor.",
+        "votes": "{count} / {voters} oy verildi"
       }
     }
   },
@@ -2270,7 +2266,8 @@
       },
       "cancelledNote": "Bu etkinlik iptal edildi.",
       "metaDescription": "{club} kulübünün etkinliği: {date}.",
-      "joinedOver": "Bu etkinliğe katıldın."
+      "joinedOver": "Bu etkinliğe katıldın.",
+      "toRoom": "Odaya git"
     },
     "code": {
       "title": "Etkinliğe katıl",
@@ -2317,16 +2314,11 @@
       "people": "{count} / {capacity} kişi",
       "drawingLeft": "Çizim için kalan süre",
       "submitLeft": "Fotoğrafını göndermek için kalan süre",
-      "works": "{count, plural, =0 {Henüz gönderi yok} other {# gönderi}}",
-      "closed": "Gönderimler kapandı",
-      "closedNext": "Oylama birazdan başlıyor.",
       "slide": "{index} / {count}",
       "slideAlt": "Oylanan eser, {index}. sırada",
       "timeLeft": "Bu eser için kalan süre",
       "paused": "Duraklatıldı",
-      "votingDone": "Tüm eserler gösterildi",
-      "votingDoneNext": "Sonuçlar birazdan.",
-      "start": "Oylamayı başlat",
+      "votingDone": "Tüm eserler oylandı",
       "pause": "Duraklat",
       "resume": "Devam et",
       "next": "Sonraki eser",
@@ -2335,9 +2327,6 @@
       "exitFullscreen": "Tam ekrandan çık",
       "failed": "Olmadı. Tekrar dene.",
       "reconnecting": "Bağlantı yeniden kuruluyor…",
-      "openResults": "Sonuçları aç",
-      "reveal": "{place}. sırayı aç",
-      "revealKey": "→: sıradaki",
       "results": {
         "title": "Sonuçlar",
         "intro": "İlk {count}, sondan başlayarak açılıyor.",
@@ -2345,8 +2334,15 @@
         "place": "{rank}.",
         "score": "{average} ortalama · {votes, plural, other {# oy}}",
         "noVotes": "Oy almadı",
-        "workAlt": "{rank}. sıradaki eser, {name}"
-      }
+        "workAlt": "{rank}. sıradaki eser, {name}",
+        "podium": "Podyum: ilk beş"
+      },
+      "uploaded": "{sent} / {people} kişi yükledi",
+      "intro": "Oylama başlıyor",
+      "introHint": "{count, plural, other {# eser}} sırayla gelecek. Telefonundan 1–5 puan ver.",
+      "votes": "{count} / {voters} oy",
+      "resultsIn": "Sonuçlar {seconds} sn sonra",
+      "voteNow": "Hemen oylamaya geç"
     },
     "results": {
       "title": "Sonuçlar",
@@ -2367,8 +2363,8 @@
       "send": {
         "title": "Eserin",
         "hint": "Çizimin bitince fotoğrafını çek: kâğıdı düz bir yere koy, tamamı kadraja girsin. Köşeleri ve düzeltmeyi sunucu yapar.",
-        "take": "Fotoğrafını çek",
-        "again": "Yeniden çek",
+        "take": "Fotoğraf yükle",
+        "again": "Yeniden yükle",
         "retake": "Yeniden çek",
         "send": "Gönder",
         "replace": "Bununla değiştir",
@@ -2386,19 +2382,52 @@
           "unreadable": "Bu fotoğraf okunamadı. Yeniden çek."
         }
       },
+      "results": {
+        "title": "Sonuçlar",
+        "onStage": "Sonuçlar sahnede sırayla açılıyor.",
+        "place": "{rank}.",
+        "score": "{average} ortalama · {votes} oy",
+        "noVotes": "Oy almadı"
+      }
+    },
+    "room": {
+      "title": "Oda",
+      "metaTitle": "{title} · Oda",
+      "connecting": "Bağlanıyor…",
+      "reconnecting": "Bağlantı yeniden kuruluyor…",
+      "status": {
+        "draft": "Taslak",
+        "published": "Yayında",
+        "lobby": "Lobi açık",
+        "drawing": "Çizim sürüyor",
+        "submitting": "Gönderim sürüyor",
+        "closed": "Gönderim kapandı",
+        "voting": "Oylama",
+        "results": "Sonuçlar",
+        "finished": "Bitti",
+        "cancelled": "İptal edildi"
+      },
+      "waiting": "Katıldın",
+      "waitingHint": "Kurucu başlatınca burada sayaç ve fotoğraf yükleme düğmesi çıkacak. Bu sayfa açık kalsın.",
+      "people": "{count, plural, other {# kişi}} katıldı",
+      "drawingLeft": "Çizim için kalan süre",
+      "submitLeft": "Fotoğrafını yüklemek için kalan süre",
+      "intro": "Oylama başlıyor",
+      "introHint": "Eserler sahnede sırayla gelecek; her biri için buradan puan ver.",
       "vote": {
-        "title": "Oylama",
         "slide": "Eser {index} / {count}",
         "paused": "Duraklatıldı",
-        "workAlt": "Sahnede oylanan eser",
-        "prompt": "Bu esere kaç puan verirsin?",
+        "prompt": "Sahnedeki esere puan ver",
         "score": "{score} puan",
-        "scale": "1 en az, 5 en çok",
-        "voted": "Oyun alındı: {score}",
+        "voted": "Puanın alındı",
         "waitNext": "Sıradaki eser birazdan.",
         "own": "Bu senin eserin",
+        "ownHint": "Kendi eserine puan veremezsin; sıradakini bekle.",
         "between": "Sıradaki eser geliyor…",
-        "done": "Oylama bitti. Sonuçlar birazdan.",
+        "intro": "Oylama başlıyor",
+        "done": "Oylama bitti. Sonuçlar birazdan sahnede.",
+        "watch": "Sahneyi izle",
+        "watchHint": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
         "errors": {
           "closed": "Bu eserin oylaması bitti.",
           "own": "Kendi eserine oy veremezsin.",
@@ -2408,12 +2437,15 @@
           "failed": "Oy gönderilemedi. Tekrar dene."
         }
       },
-      "results": {
-        "title": "Sonuçlar",
-        "onStage": "Sonuçlar sahnede sırayla açılıyor.",
-        "place": "{rank}.",
+      "final": {
+        "rank": "{rank}.",
+        "of": "{count, plural, other {# eser arasında}}",
+        "notPlaced": "Eserin sıralamaya girmedi.",
         "score": "{average} ortalama · {votes} oy",
-        "noVotes": "Oy almadı"
+        "noVotes": "Oy almadı",
+        "top": "İlk beş",
+        "place": "{rank}.",
+        "toEvent": "Etkinlik sayfasına dön"
       }
     }
   }

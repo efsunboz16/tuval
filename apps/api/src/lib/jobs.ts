@@ -31,6 +31,8 @@ export interface JobPayloads {
   'live-events.sweep': Record<string, never>;
   /** The vote has started: a push to the phones of those who sent a work (11.4). */
   'live-event.vote-push': { eventId: string };
+  /** The podium stands: badges, lists, everyone who sent a work told (11.8). */
+  'live-event.finished': { eventId: string };
 }
 
 export type JobName = keyof JobPayloads;
@@ -49,6 +51,7 @@ export const JOB_NAMES = [
   'live-event.advance',
   'live-events.sweep',
   'live-event.vote-push',
+  'live-event.finished',
 ] as const satisfies readonly JobName[];
 
 /**

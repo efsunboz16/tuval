@@ -1,5 +1,3 @@
-import { randomInt } from 'node:crypto';
-
 import {
   LIVE_EVENT_VOTE_GRACE_MS,
   type CastLiveEventVoteInput,
@@ -10,44 +8,39 @@ import {
 
 import type { Db } from '../../db/client';
 import { AppError } from '../../lib/errors';
+import type { JobQueue } from '../../lib/jobs';
 import { assertCan } from '../../lib/permissions';
 import type { Actor } from '../../lib/session';
 import {
+  announceLiveEvent,
+  countVoters,
+  countVotesFor,
   findLiveEventById,
   findParticipant,
   findSubmission,
   findSubmissionById,
   findVote,
   insertVote,
-  listShowableSubmissions,
   listSlides,
   markSubmissionHidden,
-  setSlideOrder,
   shareLockLiveEvent,
   slidesAround,
   type LiveEvent,
 } from './repository';
-import { lockedState, organise, slideOf, type RunDeps } from './run';
+import { lockedState, nextSlideStep, organise, slideOf, transition, type RunDeps } from './run';
 import { eventFor } from './service';
 
 /**
- * The stage and the vote (ROADMAP 11.4, EVENTS.md §3.6). The organiser starts the vote
- * once photos are closed: the works not taken off get a shuffled order, kept, and come up
- * one by one for `slideSeconds` each, moving on by themselves (the same timed job and
- * sweep as the drawing). They may pause, skip a slide, or take a work off the stage; each
- * step is logged. Those who sent a work score the one on the stage, 1 to 5, once each,
- * never their own, only while its slide is up (and a moment after, for the network).
+ * The stage and the vote (ROADMAP 11.4, 11.8; EVENTS.md §3.6). The vote begins by itself
+ * once photos close (run.ts): the works not taken off get a shuffled order, kept, and come
+ * up one by one for `slideSeconds` each, moving on with their time or as soon as everyone
+ * has scored the one up. The organiser may pause, skip a slide, or take a work off the
+ * stage; each step is logged. Those who sent a work score the one on the stage, 1 to 5,
+ * once each, never their own, only while its slide is up (and a moment after, for the
+ * network).
  */
 
-/** A fair shuffle (Fisher–Yates with the system's randomness). */
-export function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = randomInt(i + 1);
-    [out[i], out[j]] = [out[j] as T, out[i] as T];
-  }
-  return out;
-}
+export { shuffled } from './run';
 
 /** What `voting` looks like once the event is past its photos. */
 function requireVoting(event: LiveEvent, now: Date) {
@@ -55,45 +48,6 @@ function requireVoting(event: LiveEvent, now: Date) {
   const at = slideOf(event, now);
   if (!at) lockedState('Only a running vote has slides');
   return at;
-}
-
-/**
- * POST /live-events/:id/start-voting: from closed photos, the works on show get their
- * order and the first slide comes up. Starting again changes nothing.
- */
-export async function startVoting(
-  deps: RunDeps,
-  actor: Actor | null,
-  id: string,
-  now = new Date(),
-): Promise<LiveEventState> {
-  const { state, before, after } = await organise(deps, actor, id, now, async (event, tx) => {
-    if (event.status === 'voting') return null;
-    if (event.status !== 'closed') lockedState('The vote starts once photos are closed');
-    const works = await listShowableSubmissions(tx, event.id);
-    if (works.length === 0) lockedState('There is no work to show');
-    const order = shuffled(works.map((work) => work.id));
-    await setSlideOrder(tx, order, now);
-    return {
-      values: {
-        status: 'voting',
-        votingStartedAt: now,
-        slideIndex: 0,
-        slideStartedAt: now,
-        slideCount: order.length,
-        paused: false,
-        pausedAt: null,
-        previousSlideEndedAt: null,
-      },
-      kind: 'voting_started',
-      payload: { order },
-    };
-  });
-  // Phones in a pocket hear about it (EVENTS.md §6).
-  if (before.status !== after.status) {
-    await deps.jobs.send('live-event.vote-push', { eventId: id });
-  }
-  return state;
 }
 
 /** POST /live-events/:id/pause-voting: the slide holds where it is. */
@@ -151,26 +105,10 @@ export async function skipSlide(
   { slideIndex }: SkipLiveSlideInput,
   now = new Date(),
 ): Promise<LiveEventState> {
-  const { state } = await organise(deps, actor, id, now, async (event, tx) => {
+  const { state } = await organise(deps, actor, id, now, (event, tx) => {
     const at = requireVoting(event, now);
     if (at.done || at.index !== slideIndex) return null;
-    const index = at.index + 1;
-    const slides = await listSlides(tx, event.id);
-    return {
-      values: {
-        slideIndex: index,
-        slideStartedAt: now,
-        previousSlideEndedAt: now,
-        // Still paused, the new slide waits with its whole time.
-        ...(event.paused ? { pausedAt: now } : {}),
-      },
-      ...(index < event.slideCount
-        ? {
-            kind: 'slide',
-            payload: { index, submissionId: slides[index]?.id ?? null, skipped: true },
-          }
-        : { kind: 'voting_ended', payload: { skipped: true } }),
-    };
+    return nextSlideStep(event, tx, at.index, now, { skipped: true });
   });
   return state;
 }
@@ -238,10 +176,12 @@ async function votable(db: Db, event: LiveEvent, submissionId: string, now: Date
  * POST /live-events/:id/votes: a score for the work on the stage. Taken once per person
  * and work (`UQ(submissionId, voterId)`), from those who sent a work, never for their own,
  * only in its slide's window. The event is read under a shared lock: votes go in side by
- * side, while a skip or a pause waits for them (and they for it).
+ * side, while a skip or a pause waits for them (and they for it). Once in, the stage hears
+ * of it (its count of votes); when that was the last vote the work could have, the next
+ * one comes up at once (11.8).
  */
 export async function castVote(
-  db: Db,
+  { db, jobs }: { db: Db; jobs: JobQueue },
   actor: Actor | null,
   id: string,
   input: CastLiveEventVoteInput,
@@ -250,7 +190,7 @@ export async function castVote(
   const { resource } = await eventFor(db, actor, await findLiveEventById(db, id));
   if (!actor) throw new AppError('UNAUTHENTICATED', 'Sign in to continue');
   assertCan(actor, 'live_event.vote', resource);
-  return db.transaction(async (tx) => {
+  const taken = await db.transaction(async (tx) => {
     const event = await shareLockLiveEvent(tx, id);
     if (!event) throw new AppError('NOT_FOUND', 'Live event not found');
     const participant = await findParticipant(tx, id, actor.userId);
@@ -282,5 +222,36 @@ export async function castVote(
       });
     }
     return { submissionId: work.id, score: vote.score };
+  });
+  await announceLiveEvent(db, id);
+  // Counted after the commit: of votes landing together, the last to commit sees them all.
+  const [votes, voters] = await Promise.all([
+    countVotesFor(db, taken.submissionId),
+    countVoters(db, id),
+  ]);
+  if (votes >= voters - 1) await moveOnWhenEveryoneVoted(db, jobs, id, taken.submissionId, now);
+  return taken;
+}
+
+/** The work on the stage has every vote it can have: the next one, now (checked again). */
+async function moveOnWhenEveryoneVoted(
+  db: Db,
+  jobs: JobQueue,
+  id: string,
+  submissionId: string,
+  now: Date,
+): Promise<void> {
+  await transition(db, jobs, id, now, null, async (event, tx) => {
+    if (event.status !== 'voting' || event.paused) return null;
+    const at = slideOf(event, now);
+    if (!at || at.done || now < at.startedAt) return null;
+    const { current } = await slidesAround(tx, event.id, at.index);
+    if (current?.id !== submissionId) return null;
+    const [votes, voters] = await Promise.all([
+      countVotesFor(tx, submissionId),
+      countVoters(tx, event.id),
+    ]);
+    if (votes < voters - 1) return null;
+    return nextSlideStep(event, tx, at.index, now, { everyone: true });
   });
 }

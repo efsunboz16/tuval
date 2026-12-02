@@ -1,4 +1,9 @@
-import { LIVE_EVENT_ACTIVE, type LiveEventAudience, type LiveEventListState } from '@tuval/shared';
+import {
+  LIVE_EVENT_ACTIVE,
+  LIVE_EVENT_TOP,
+  type LiveEventAudience,
+  type LiveEventListState,
+} from '@tuval/shared';
 import {
   and,
   asc,
@@ -134,6 +139,8 @@ export async function updateLiveEventById(
 
 /** The Postgres channel that says an event changed (EVENTS.md §6); its payload is the id. */
 export const LIVE_EVENT_CHANNEL = 'live_event';
+/** On a vote's notice: the channel reads votes together (channel.ts). */
+export const LIVE_EVENT_VOTES_SUFFIX = ':votes';
 
 /**
  * Tells the live channel the event changed: its revision grows and every API process
@@ -146,6 +153,16 @@ export async function signalLiveEvent(db: Db, id: string): Promise<void> {
       update ${liveEvents} set revision = revision + 1 where id = ${id} returning id
     )
     select pg_notify(${LIVE_EVENT_CHANNEL}, id::text) from bumped`);
+}
+
+/**
+ * Tells the channel without a new revision: for a vote (11.8), whose count the stage shows.
+ * Votes hold the event's row shared; bumping the revision would have them wait on each other.
+ */
+export async function announceLiveEvent(db: Db, id: string): Promise<void> {
+  await db.execute(
+    sql`select pg_notify(${LIVE_EVENT_CHANNEL}, ${`${id}${LIVE_EVENT_VOTES_SUFFIX}`})`,
+  );
 }
 
 /** Events whose time has moved them on, though the stored status says otherwise. */
@@ -166,6 +183,14 @@ export async function listOverdueLiveEvents(db: Db, now: Date): Promise<string[]
             sql`${liveEvents.slideIndex} < ${liveEvents.slideCount}`,
             sql`${liveEvents.slideStartedAt} + make_interval(secs => (${liveEvents.settings}->>'slideSeconds')::int) <= ${now}`,
           ),
+          // Every slide shown, the places not worked out yet (11.8).
+          and(
+            eq(liveEvents.status, 'voting'),
+            sql`${liveEvents.slideIndex} >= ${liveEvents.slideCount}`,
+          ),
+          // Closed photos wait for nothing; places come up by the clock (11.8).
+          eq(liveEvents.status, 'closed'),
+          eq(liveEvents.status, 'results'),
         ),
       ),
     )
@@ -397,6 +422,7 @@ export async function listSubmissions(db: Db, eventId: string) {
       username: profiles.username,
       firstName: profiles.firstName,
       lastName: profiles.lastName,
+      avatarKey: profiles.avatarKey,
       artworkStatus: artworks.status,
       digitization: artworks.digitization,
     })
@@ -537,6 +563,52 @@ export async function findVote(db: Db, submissionId: string, voterId: string) {
     .from(liveEventVotes)
     .where(and(eq(liveEventVotes.submissionId, submissionId), eq(liveEventVotes.voterId, voterId)));
   return row;
+}
+
+/** Scores the work has had. */
+export async function countVotesFor(db: Db, submissionId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(liveEventVotes)
+    .where(eq(liveEventVotes.submissionId, submissionId));
+  return row?.n ?? 0;
+}
+
+/** Those who vote: in the event, with a work sent (EVENTS.md §2). */
+export async function countVoters(db: Db, eventId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(liveEventSubmissions)
+    .innerJoin(
+      liveEventParticipants,
+      and(
+        eq(liveEventParticipants.eventId, liveEventSubmissions.eventId),
+        eq(liveEventParticipants.userId, liveEventSubmissions.userId),
+      ),
+    )
+    .where(and(eq(liveEventSubmissions.eventId, eventId), joined));
+  return row?.n ?? 0;
+}
+
+/** Those in the event, and how many of them have sent a work. */
+export async function countSent(
+  db: Db,
+  eventId: string,
+): Promise<{ joined: number; sent: number }> {
+  const [people] = await db
+    .select({ n: count() })
+    .from(liveEventParticipants)
+    .where(and(eq(liveEventParticipants.eventId, eventId), joined));
+  return { joined: people?.n ?? 0, sent: await countVoters(db, eventId) };
+}
+
+/** How many places the show reveals: the first five, or fewer works placed. */
+export async function placeCountOf(db: Db, eventId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(liveEventSubmissions)
+    .where(and(eq(liveEventSubmissions.eventId, eventId), isNotNull(liveEventSubmissions.rank)));
+  return Math.min(LIVE_EVENT_TOP, row?.n ?? 0);
 }
 
 /** Who gave the work what. */

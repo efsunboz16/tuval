@@ -57,11 +57,14 @@ describe('live event works', () => {
     const admin = await createPerson(testDb.db);
     const member = await createPerson(testDb.db);
     const other = await createPerson(testDb.db);
+    // In the room, still drawing: photos stay open until they send too (11.8).
+    const drawer = await createPerson(testDb.db);
     const club = await createTestClub(testDb.db, owner, {
       members: [
         { actor: admin, role: 'admin' },
         { actor: member, role: 'member' },
         { actor: other, role: 'member' },
+        { actor: drawer, role: 'member' },
       ],
     });
     const now = Date.now();
@@ -86,6 +89,7 @@ describe('live event works', () => {
       .returning();
     if (!event) throw new Error('live event insert failed');
     await joinLiveEvent(testDb.db, member, event.id);
+    await joinLiveEvent(testDb.db, drawer, event.id);
     await testDb.db
       .update(liveEvents)
       .set({
@@ -96,7 +100,7 @@ describe('live event works', () => {
         ...values,
       })
       .where(eq(liveEvents.id, event.id));
-    return { event, admin, member, other };
+    return { event, admin, member, other, drawer };
   }
 
   const file = (bytes: number) => ({
@@ -225,7 +229,7 @@ describe('live event works', () => {
         .where(eq(liveEventLog.eventId, event.id))
         .orderBy(liveEventLog.at, liveEventLog.id)
     ).map((row) => row.kind);
-    expect(kinds).toEqual(['joined', 'submitted', 'replaced']);
+    expect(kinds).toEqual(['joined', 'joined', 'submitted', 'replaced']);
   });
 
   it('turns away a photo that arrived after the grace, and takes one that arrived before it', async () => {
@@ -328,6 +332,27 @@ describe('live event works', () => {
     expect((await complete(send, event.id, work.artworkId)).status).toBe(200);
     expect((await artworkOf(work.artworkId))?.status).toBe('processing');
     expect(jobs.sent.map((job) => job.name)).toEqual(['artwork.process']);
+  });
+
+  it('closes photos and begins the vote once everyone in the room has sent a work', async () => {
+    const { event, member, drawer } = await room();
+    const one = client(member);
+    const first = await begin(one.send, event.id);
+    put(one.storage, first.artworkId);
+    expect((await complete(one.send, event.id, first.artworkId)).status).toBe(200);
+    expect(
+      (await testDb.db.select().from(liveEvents).where(eq(liveEvents.id, event.id)))[0]?.status,
+    ).toBe('drawing');
+
+    const two = client(drawer);
+    const last = await begin(two.send, event.id);
+    put(two.storage, last.artworkId);
+    expect((await complete(two.send, event.id, last.artworkId)).status).toBe(200);
+    const [row] = await testDb.db.select().from(liveEvents).where(eq(liveEvents.id, event.id));
+    expect(row?.status).toBe('voting');
+    expect(row?.slideCount).toBe(2);
+    // The phones in pockets hear the vote has begun.
+    expect(two.jobs.sent.map((job) => job.name)).toContain('live-event.vote-push');
   });
 
   it('names the work after the event within the title’s length', () => {

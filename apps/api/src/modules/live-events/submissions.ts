@@ -34,6 +34,7 @@ import { serverOf } from '../digitize/state';
 import { ensureProfile } from '../profiles/service';
 import {
   appendLog,
+  countSent,
   findLiveEventById,
   findParticipant,
   findSubmission,
@@ -41,6 +42,7 @@ import {
   signalLiveEvent,
   upsertSubmission,
 } from './repository';
+import { closeWhenEveryoneSent } from './run';
 import { eventFor } from './service';
 
 /**
@@ -278,6 +280,13 @@ export async function completeSubmission(
   }
   if (outcome.previous) await discard(db, jobs, outcome.previous, now);
   await startEventDigitization(deps, artwork, now);
+  // The last one in: nobody waits for the clock (11.8). Counted after the commit without
+  // the lock (of works landing together, the last to commit sees them all); only then the
+  // event's lock, where it is counted again, so a hundred at once do not queue on it.
+  if (!outcome.previous) {
+    const { joined, sent } = await countSent(db, event.id);
+    if (joined > 0 && sent >= joined) await closeWhenEveryoneSent(db, jobs, event.id, now);
+  }
   return {
     artworkId: artwork.id,
     submittedAt: outcome.saved.submittedAt.toISOString(),

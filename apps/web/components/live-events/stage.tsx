@@ -25,13 +25,14 @@ const NEXT_KEY = 'ArrowRight';
 const FULLSCREEN_KEY = 'f';
 
 /**
- * The stage (ROADMAP 11.4, EVENTS.md §4): what the projector shows, full screen, on the
- * night gallery's dark ground. The lobby with its QR code and code, a giant countdown
- * while drawing, the works' count, then the slides: each work large and uncropped, no
- * name, its number and a bar of the time left. Everything comes from the live channel
- * on the server's clock, so a reload picks up on the same slide. The organiser pauses,
- * goes on and skips from the bar at the bottom or the keyboard (space, →; F for full
- * screen).
+ * The stage (ROADMAP 11.4, 11.8; EVENTS.md §4): what the projector shows, full screen, on
+ * the night gallery's dark ground. The lobby with its QR code and code; once started, a
+ * giant countdown and how many have sent their photo; then "voting begins", and the
+ * slides: each work large and uncropped, no name, its number, how many have scored it and
+ * a bar of the time left; then, ten seconds after the last, the places from the fifth up
+ * and the podium. It all moves by itself, on the server's clock, so a reload picks up on
+ * the same moment. The organiser's hand is there for the unexpected: vote now, pause, go
+ * on, next work (the bar at the bottom, or space and →; F for full screen).
  */
 export function Stage({
   eventId,
@@ -54,9 +55,19 @@ export function Stage({
 
   const voting = state?.voting ?? null;
   const counting = state?.status === 'drawing' || state?.status === 'submitting';
-  const sliding = voting !== null && !voting.done && !state?.paused;
-  const serverNow = useServerNow(live.offsetMs, counting || sliding, 100);
+  const ticking =
+    counting ||
+    state?.status === 'closed' ||
+    state?.status === 'voting' ||
+    state?.status === 'results';
+  const serverNow = useServerNow(live.offsetMs, ticking, 100);
   const status = state ? liveStateStatusAt(state, serverNow) : null;
+  const intro =
+    status === 'closed' ||
+    (status === 'voting' &&
+      voting !== null &&
+      !voting.done &&
+      Date.parse(voting.slideStartedAt) > serverNow);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement !== null);
@@ -81,12 +92,6 @@ export function Stage({
       const { state: now, busy: working } = keys.current;
       if (event.key.toLowerCase() === FULLSCREEN_KEY) return keys.current.toggleFullscreen();
       if (working) return;
-      // Results: → reveals the next place.
-      const results = now?.status === 'results' ? now.results : null;
-      if (results && event.key === NEXT_KEY) {
-        void run(() => actions.reveal(results.revealed));
-        return;
-      }
       const slide = now?.voting;
       if (now?.status !== 'voting' || !slide || slide.done) return;
       if (event.key === PAUSE_KEY) {
@@ -123,21 +128,19 @@ export function Stage({
           <Lobby state={state} slug={slug} />
         ) : counting ? (
           <Countdown state={state} status={status} serverNow={serverNow} />
-        ) : status === 'closed' ? (
-          <Centered>
-            <p className="type-display">{t('closed')}</p>
-            <p className="type-h3 text-muted-foreground tabular-nums">
-              {t('works', { count: state.submissionCount })}
-            </p>
-            <p className="type-body text-muted-foreground">{t('closedNext')}</p>
-          </Centered>
+        ) : intro ? (
+          <Intro count={voting?.slideCount ?? state.submissionCount} />
         ) : status === 'results' || status === 'finished' ? (
           <StageResults state={state} />
         ) : status === 'voting' && voting ? (
           voting.done ? (
             <Centered>
               <p className="type-display">{t('votingDone')}</p>
-              <p className="type-body text-muted-foreground">{t('votingDoneNext')}</p>
+              <p className="type-h3 text-muted-foreground tabular-nums">
+                {t('resultsIn', {
+                  seconds: Math.ceil(remainingMs(voting.resultsAt, 0, serverNow) / 1000),
+                })}
+              </p>
             </Centered>
           ) : (
             <Slide state={state} serverNow={serverNow} slideMs={slideSeconds * 1000} />
@@ -151,31 +154,17 @@ export function Stage({
 
       <footer className="flex flex-wrap items-center justify-between gap-3 px-[3vw] pb-[2vh] opacity-70 focus-within:opacity-100 hover:opacity-100">
         <div className="flex flex-wrap items-center gap-3">
-          {status === 'voting' && voting?.done ? (
-            <Button type="button" disabled={busy} onClick={() => void run(actions.openResults)}>
-              {t('openResults')}
+          {counting ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void run(actions.voteNow)}
+            >
+              {t('voteNow')}
             </Button>
           ) : null}
-          {status === 'results' && state?.results ? (
-            <>
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => void run(() => actions.reveal(state.results?.revealed ?? 0))}
-              >
-                {t('reveal', {
-                  place: state.results.placeCount - state.results.revealed,
-                })}
-              </Button>
-              <span className="type-label-info text-muted-foreground">{t('revealKey')}</span>
-            </>
-          ) : null}
-          {state?.status === 'closed' && state.submissionCount > 0 ? (
-            <Button type="button" disabled={busy} onClick={() => void run(actions.start)}>
-              {t('start')}
-            </Button>
-          ) : null}
-          {status === 'voting' && voting && !voting.done ? (
+          {status === 'voting' && voting && !voting.done && !intro ? (
             <>
               <Button
                 type="button"
@@ -312,10 +301,41 @@ function Countdown({
       >
         {formatCountdown(remainingMs(deadline, 0, serverNow))}
       </p>
-      <p aria-live="polite" className="type-h3 tabular-nums">
-        {t('works', { count: state.submissionCount })}
+      <p data-slot="live-event-uploaded" aria-live="polite" className="type-h2 tabular-nums">
+        {t('uploaded', { sent: state.submissionCount, people: state.participantCount })}
       </p>
     </Centered>
+  );
+}
+
+/**
+ * "Voting begins": the moment between the photos and the first work. The pigments sweep
+ * in under the words (`data-intro`, DESIGN.md §7.2-10); with reduced motion they stand.
+ */
+function Intro({ count }: { count: number }) {
+  const t = useTranslations('liveEvents.stage');
+  return (
+    <div
+      data-slot="live-event-intro"
+      className="relative flex flex-1 flex-col items-center justify-center gap-[3vh] overflow-hidden px-[3vw] text-center"
+    >
+      <div aria-hidden className="absolute inset-x-0 bottom-0 flex h-[18vh]">
+        {['bg-alizarin', 'bg-okr', 'bg-kadmiyum', 'bg-krom', 'bg-prusya'].map((pigment, i) => (
+          <span
+            key={pigment}
+            data-intro="band"
+            style={{ animationDelay: `${i * 90}ms` }}
+            className={`flex-1 ${pigment}`}
+          />
+        ))}
+      </div>
+      <p data-intro="title" className="type-poster text-[min(12vw,16vh)] leading-none">
+        {t('intro')}
+      </p>
+      <p data-intro="hint" className="type-h3 text-muted-foreground tabular-nums">
+        {t('introHint', { count })}
+      </p>
+    </div>
   );
 }
 
@@ -341,6 +361,13 @@ function Slide({
       <div className="flex items-baseline justify-between gap-6 px-[3vw] pt-[1vh]">
         <p data-slot="live-event-slide" className="type-h2 tabular-nums">
           {t('slide', { index: number, count: voting.slideCount })}
+        </p>
+        <p
+          data-slot="live-event-votes"
+          aria-live="polite"
+          className="type-h2 text-muted-foreground tabular-nums"
+        >
+          {t('votes', { count: voting.voteCount, voters: voting.voterCount })}
         </p>
         <p role="timer" className="type-h2 tabular-nums">
           {formatCountdown(left)}

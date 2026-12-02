@@ -3,7 +3,7 @@ import pg from 'pg';
 import type { Db } from '../../db/client';
 import type { Logger } from '../../lib/logger';
 import type { Storage } from '../../lib/storage';
-import { LIVE_EVENT_CHANNEL } from './repository';
+import { LIVE_EVENT_CHANNEL, LIVE_EVENT_VOTES_SUFFIX } from './repository';
 import { loadLiveState, type LoadedLiveState } from './state';
 
 /**
@@ -32,9 +32,19 @@ export interface LiveChannel {
   close(): Promise<void>;
 }
 
+/**
+ * A vote's notice (11.8) only moves the stage's count: a hundred of them in a few seconds
+ * are read together, once in this long, while a change of state is read at once.
+ */
+export const LIVE_VOTES_READ_MS = 250;
+
 /** Where the hub hears about changes: Postgres in the running API, nothing in tests. */
 export interface ChangeSource {
-  start(handlers: { changed(eventId: string): void; reconnected(): void }): Promise<void>;
+  start(handlers: {
+    /** `votes`: only a vote came in (no new revision). */
+    changed(eventId: string, votes?: boolean): void;
+    reconnected(): void;
+  }): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -44,6 +54,8 @@ interface Topic {
   loading: boolean;
   /** A change came in while reading: read again. */
   dirty: boolean;
+  /** Votes came in: read once this runs out. */
+  votesTimer: ReturnType<typeof setTimeout> | null;
 }
 
 export interface LiveChannelOptions {
@@ -93,6 +105,11 @@ export function createLiveChannel({
   function refresh(eventId: string): void {
     const topic = topics.get(eventId);
     if (!topic) return;
+    // This read brings the votes too.
+    if (topic.votesTimer) {
+      clearTimeout(topic.votesTimer);
+      topic.votesTimer = null;
+    }
     if (topic.loading) {
       topic.dirty = true;
       return;
@@ -100,10 +117,20 @@ export function createLiveChannel({
     void load(eventId, topic);
   }
 
+  /** Votes: one read for all of them in the next `LIVE_VOTES_READ_MS`. */
+  function refreshVotes(eventId: string): void {
+    const topic = topics.get(eventId);
+    if (!topic || topic.votesTimer) return;
+    topic.votesTimer = setTimeout(() => {
+      topic.votesTimer = null;
+      refresh(eventId);
+    }, LIVE_VOTES_READ_MS);
+  }
+
   return {
     async start() {
       await source?.start({
-        changed: refresh,
+        changed: (eventId, votes) => (votes ? refreshVotes(eventId) : refresh(eventId)),
         // Notices sent while the listener was away are lost: read everything watched.
         reconnected: () => {
           for (const eventId of topics.keys()) refresh(eventId);
@@ -118,7 +145,13 @@ export function createLiveChannel({
       }
       let topic = topics.get(eventId);
       if (!topic) {
-        topic = { listeners: new Set(), state: null, loading: false, dirty: false };
+        topic = {
+          listeners: new Set(),
+          state: null,
+          loading: false,
+          dirty: false,
+          votesTimer: null,
+        };
         topics.set(eventId, topic);
       }
       topic.listeners.add(listener);
@@ -128,6 +161,7 @@ export function createLiveChannel({
       return () => {
         subscribed.listeners.delete(listener);
         if (subscribed.listeners.size === 0 && topics.get(eventId) === subscribed) {
+          if (subscribed.votesTimer) clearTimeout(subscribed.votesTimer);
           topics.delete(eventId);
         }
       };
@@ -144,6 +178,7 @@ export function createLiveChannel({
     async close() {
       closed = true;
       for (const topic of topics.values()) {
+        if (topic.votesTimer) clearTimeout(topic.votesTimer);
         for (const listener of topic.listeners) listener.end();
       }
       topics.clear();
@@ -201,7 +236,11 @@ export function createPgChangeSource({
     });
     next.on('notification', (message) => {
       if (message.channel === LIVE_EVENT_CHANNEL && message.payload) {
-        handlers?.changed(message.payload);
+        const votes = message.payload.endsWith(LIVE_EVENT_VOTES_SUFFIX);
+        handlers?.changed(
+          votes ? message.payload.slice(0, -LIVE_EVENT_VOTES_SUFFIX.length) : message.payload,
+          votes,
+        );
       }
     });
     next.on('error', (error) => lost(next, error));

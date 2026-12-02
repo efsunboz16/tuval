@@ -111,12 +111,14 @@ export function RunPanel({ state, offsetMs }: { state: LiveEventState; offsetMs:
                   {t('end')}
                 </Button>
               </>
-            ) : (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void close()}>
-                {t('closeSubmissions')}
-              </Button>
-            )}
+            ) : null}
+            <Button type="button" variant="outline" disabled={busy} onClick={() => void close()}>
+              {t('closeSubmissions')}
+            </Button>
           </div>
+          <p data-slot="live-event-uploaded" aria-live="polite" className="type-body tabular-nums">
+            {t('uploaded', { sent: state.submissionCount, people: state.participantCount })}
+          </p>
         </div>
       ) : null}
 
