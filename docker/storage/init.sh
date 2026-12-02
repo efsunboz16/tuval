@@ -12,7 +12,8 @@ rc bucket create local/tuval-private --ignore-existing
 # Anonymous GetObject on the public bucket only: no listing, no writes.
 rc bucket anonymous set-json /init/public-read-policy.json local/tuval-public
 
-# Lets the web origin upload to the private bucket with presigned PUT URLs.
-rc bucket cors set local/tuval-private /init/private-cors.xml
+# Lets the web origin upload to the private bucket with presigned PUT URLs (a phone
+# rehearsal, docker-compose.phone.yml, allows any origin on the local network).
+rc bucket cors set local/tuval-private "${STORAGE_CORS_FILE:-/init/private-cors.xml}"
 
 echo "storage-init: buckets ready"

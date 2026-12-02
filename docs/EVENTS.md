@@ -147,7 +147,7 @@ Uygulamayı indirmeyen biri, etkinlik sayfasını telefonun tarayıcısında aç
 - Ham fotoğraf presigned PUT ile depoya gider, köşe ve dijitalleştirme sunucuda yapılır.
 - Rehberli kamera (canlı köşe, otomatik çekim) yalnızca uygulamada vardır; tarayıcıda sunucunun köşe tespitine güvenilir.
 
-**Kural değişikliği:** `CLAUDE.md`'de "Eser görseli yalnızca mobil uygulamadan yüklenir" yazıyor. Bu madde uygulanmadan önce kural kullanıcı onayıyla güncellenir. Öneri (§11): yalnızca etkinlik gönderileri için web'den yükleme; portfolyoya normal eser ekleme uygulamada kalır.
+**Kural değişikliği (karar, 2026-12-01):** kullanıcı öneriyi onayladı ve `CLAUDE.md` güncellendi: web'den yükleme yalnızca etkinlik gönderileri için; portfolyoya normal eser ekleme uygulamada kalır.
 
 ---
 

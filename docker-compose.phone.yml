@@ -1,0 +1,12 @@
+# Phone rehearsal on the local network (ROADMAP 11.6, docs/TELEFON-PROVASI.md):
+#   docker compose -f docker-compose.yml -f docker-compose.phone.yml up -d
+# Storage answers on every interface so phones can PUT their photos and load the works,
+# and the private bucket's CORS allows any origin. Development only; never in production.
+services:
+  storage:
+    ports: !override
+      - '9000:9000' # S3 API, reachable from the local network
+      - '127.0.0.1:9001:9001' # console
+  storage-init:
+    environment:
+      STORAGE_CORS_FILE: /init/private-cors.phone.xml

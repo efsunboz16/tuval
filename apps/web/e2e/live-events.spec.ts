@@ -177,7 +177,18 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   // Works come in; the organiser's list shows them without reloading.
   const eventId = /etkinlikler\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
   await sendWork(guestPage, eventId);
-  await sendWork(secondPage, eventId);
+  // The second sends from the browser, as a phone without the app does (11.6): the
+  // camera input, the photo shown, sent straight to storage, the time it counts from.
+  const sendPanel = secondPage.locator('[data-slot=live-event-send]');
+  await expect(sendPanel).toBeVisible({ timeout: 5_000 });
+  await secondPage
+    .locator('[data-slot=live-event-camera]')
+    .setInputFiles(path.join(import.meta.dirname, 'fixtures', 'work.jpg'));
+  await expect(sendPanel.getByRole('img', { name: 'Gönderilecek fotoğrafın' })).toBeVisible();
+  await secondPage.screenshot({ path: testInfo.outputPath('9c-web-photo.png'), fullPage: true });
+  await sendPanel.getByRole('button', { name: 'Gönder' }).click();
+  await expect(secondPage.locator('[data-slot=live-event-sent]')).toBeVisible({ timeout: 15_000 });
+  await secondPage.screenshot({ path: testInfo.outputPath('9d-web-sent.png'), fullPage: true });
   const works = page.locator('[data-slot=live-event-submissions] li');
   await expect(works).toHaveCount(2, { timeout: 5_000 });
   await expect(page.locator('[data-slot=live-event-submissions]')).toContainText('2 / 2 gönderi');
@@ -225,7 +236,20 @@ test('a live event is set up in the wizard, published, its lobby opened and join
     expect((await cast()).status()).toBe(409);
     return state.voting.slide.submissionId;
   }
-  const firstVotes = [await voteNow(guestPage), await voteNow(secondPage)];
+  /** Votes in the browser's panel, as a phone without the app: a 4, unless it is theirs. */
+  async function voteInBrowser(voter: Page, shot?: string) {
+    const card = voter.locator('[data-slot=live-event-vote]');
+    await expect(card).toBeVisible({ timeout: 5_000 });
+    const choice = card.getByRole('button', { name: '4 puan' });
+    const own = card.getByText('Bu senin eserin');
+    await expect(choice.or(own)).toBeVisible();
+    if (shot) await voter.screenshot({ path: testInfo.outputPath(`${shot}.png`), fullPage: true });
+    if (await own.isVisible()) return null;
+    await choice.click();
+    await expect(card.locator('[data-slot=live-event-voted]')).toHaveText('Oyun alındı: 4');
+    return 'voted';
+  }
+  const firstVotes = [await voteNow(guestPage), await voteInBrowser(secondPage, '12c-web-vote')];
   expect(firstVotes.filter(Boolean)).toHaveLength(1);
 
   // The organiser skips to the next work; a reload of the stage picks up on it.
@@ -233,7 +257,7 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
   await stage.reload();
   await expect(stage.locator('[data-slot=live-event-slide]')).toHaveText('2 / 2');
-  const secondVotes = [await voteNow(guestPage), await voteNow(secondPage)];
+  const secondVotes = [await voteNow(guestPage), await voteInBrowser(secondPage, '12d-web-vote')];
   expect(secondVotes.filter(Boolean)).toHaveLength(1);
 
   // Paused from the keyboard; still paused after a reload.
@@ -276,6 +300,10 @@ test('a live event is set up in the wizard, published, its lobby opened and join
   await expect(stage.locator('[data-slot=live-event-place]')).toHaveAttribute('data-rank', '2');
   expect((await resultsOf(guestPage)).placings.map((p) => p.rank)).toEqual([2]);
   await shotStage('15-stage-second');
+  // The browser follows the stage: the second place, nothing beyond it.
+  const roomResults = secondPage.locator('[data-slot=live-event-room-results]');
+  await expect(roomResults.locator('li')).toHaveCount(1, { timeout: 5_000 });
+  await secondPage.screenshot({ path: testInfo.outputPath('15b-web-results.png'), fullPage: true });
   await stage.getByRole('button', { name: '1. sırayı aç' }).click();
   await expect(stage.locator('[data-slot=live-event-podium]')).toBeVisible();
   await shotStage('16-stage-podium');

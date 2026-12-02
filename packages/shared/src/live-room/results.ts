@@ -1,4 +1,4 @@
-import type { LiveEventArchive, LiveEventResults } from '@tuval/shared';
+import type { LiveEventArchive, LiveEventResults } from '../schemas/live-event';
 
 /** "4,2" — an average as people read it, one decimal, Turkish comma. */
 export function averageText(average: number | null): string | null {

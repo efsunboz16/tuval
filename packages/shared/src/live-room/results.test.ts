@@ -1,7 +1,7 @@
-import type { LiveEventArchive, LiveEventResults } from '@tuval/shared';
+import type { LiveEventArchive, LiveEventResults } from '../schemas/live-event';
 import { describe, expect, it } from 'vitest';
 
-import { averageText, ownPlaceOf, placeLinesOf } from './results-state';
+import { averageText, ownPlaceOf, placeLinesOf } from './results';
 
 const person = (n: number) => ({
   userId: `0193a000-0000-7000-8000-00000000000${n}`,

@@ -21,8 +21,17 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const assetOrigin = new URL(
   process.env.NEXT_PUBLIC_ASSET_BASE_URL ?? 'http://localhost:9000/tuval-public',
 ).origin;
-// Browsers upload straight to storage with presigned PUT URLs (ARCHITECTURE.md §8.3).
+// Browsers upload straight to storage with presigned PUT URLs (ARCHITECTURE.md §8.3), and
+// show private images through presigned GETs from it (the live event's works, 11.3–11.6).
 const uploadOrigin = new URL(process.env.S3_ENDPOINT ?? 'http://localhost:9000').origin;
+/**
+ * A rehearsal with phones on the local network (ROADMAP 11.6, docs/TELEFON-PROVASI.md):
+ * the dev server answers those hosts too. Comma-separated hosts, development only.
+ */
+const devOrigins = (process.env.DEV_ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean);
 
 // Baseline policy. Next.js injects inline scripts, so script-src keeps 'unsafe-inline'
 // until the nonce-based policy planned for the security pass (ROADMAP 10.6).
@@ -31,7 +40,7 @@ const contentSecurityPolicy = (frameAncestors: string) =>
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${assetOrigin}`,
+    `img-src 'self' data: blob: ${assetOrigin}${uploadOrigin === assetOrigin ? '' : ` ${uploadOrigin}`}`,
     "font-src 'self' data:",
     `connect-src 'self' ${uploadOrigin}`,
     "object-src 'none'",
@@ -59,6 +68,7 @@ const securityHeaders = (framing: 'none' | 'self') => [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  ...(isDev && devOrigins.length > 0 ? { allowedDevOrigins: devOrigins } : {}),
   pageExtensions: devWebUpload ? ['tsx', 'ts', 'dev.tsx'] : ['tsx', 'ts'],
   // Inlined into the build, so the panel link and the page always agree.
   env: { DEV_WEB_UPLOAD: devWebUpload ? 'true' : 'false' },

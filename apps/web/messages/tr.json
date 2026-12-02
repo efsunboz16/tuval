@@ -2362,6 +2362,59 @@
       "post": "Kulüpteki sonuç paylaşımı"
     },
     "badge": "Etkinlik: {title}",
-    "badgePlace": "{title} · {rank}."
+    "badgePlace": "{title} · {rank}.",
+    "participant": {
+      "send": {
+        "title": "Eserin",
+        "hint": "Çizimin bitince fotoğrafını çek: kâğıdı düz bir yere koy, tamamı kadraja girsin. Köşeleri ve düzeltmeyi sunucu yapar.",
+        "take": "Fotoğrafını çek",
+        "again": "Yeniden çek",
+        "retake": "Yeniden çek",
+        "send": "Gönder",
+        "replace": "Bununla değiştir",
+        "preparing": "Hazırlanıyor…",
+        "sending": "Gönderiliyor…",
+        "previewAlt": "Gönderilecek fotoğrafın",
+        "sentAt": "Eserin {time} itibarıyla gönderildi. Süre bitene kadar yenisiyle değiştirebilirsin.",
+        "errors": {
+          "late": "Süre dolduktan sonra ulaştığı için bu fotoğraf sayılmadı.",
+          "closed": "Gönderim kapandı.",
+          "notJoined": "Göndermek için etkinliğe katılmış olmalısın.",
+          "tooMany": "Çok hızlı denedin. Biraz bekle.",
+          "offline": "Gönderilemedi. Bağlantını kontrol edip tekrar dene.",
+          "failed": "Gönderilemedi. Tekrar dene.",
+          "unreadable": "Bu fotoğraf okunamadı. Yeniden çek."
+        }
+      },
+      "vote": {
+        "title": "Oylama",
+        "slide": "Eser {index} / {count}",
+        "paused": "Duraklatıldı",
+        "workAlt": "Sahnede oylanan eser",
+        "prompt": "Bu esere kaç puan verirsin?",
+        "score": "{score} puan",
+        "scale": "1 en az, 5 en çok",
+        "voted": "Oyun alındı: {score}",
+        "waitNext": "Sıradaki eser birazdan.",
+        "own": "Bu senin eserin",
+        "between": "Sıradaki eser geliyor…",
+        "done": "Oylama bitti. Sonuçlar birazdan.",
+        "errors": {
+          "closed": "Bu eserin oylaması bitti.",
+          "own": "Kendi eserine oy veremezsin.",
+          "notSubmitted": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
+          "tooMany": "Çok hızlı denedin. Biraz bekle.",
+          "offline": "Oy gönderilemedi. Bağlantını kontrol et.",
+          "failed": "Oy gönderilemedi. Tekrar dene."
+        }
+      },
+      "results": {
+        "title": "Sonuçlar",
+        "onStage": "Sonuçlar sahnede sırayla açılıyor.",
+        "place": "{rank}.",
+        "score": "{average} ortalama · {votes} oy",
+        "noVotes": "Oy almadı"
+      }
+    }
   }
 }

@@ -1,7 +1,7 @@
-import type { LiveEventState } from '@tuval/shared';
+import type { LiveEventState } from '../schemas/live-event';
 import { describe, expect, it } from 'vitest';
 
-import { voteAnswerOf, voteScreenOf } from './vote-state';
+import { voteAnswerOf, voteScreenOf } from './vote';
 
 const NOW = Date.parse('2026-12-01T18:00:10Z');
 const WORK = '0193a000-0000-7000-8000-000000000001';

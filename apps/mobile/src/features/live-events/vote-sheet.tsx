@@ -12,7 +12,7 @@ import { errorBuzz, selectionTick, successBuzz } from '@/lib/haptics';
 import { useServerNow } from '@/lib/live-event-channel';
 import { pigments, radius, spacing, studio, type } from '@/theme';
 
-import { voteAnswerOf, voteScreenOf, type VoteError } from './vote-state';
+import { voteAnswerOf, voteScreenOf, type VoteError } from '@tuval/shared';
 
 /**
  * The five choices (EVENTS.md §11.1): large, each its own pigment, the number on it so

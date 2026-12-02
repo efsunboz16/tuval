@@ -10,6 +10,7 @@ import { ClubLogo } from '@/components/clubs/club-logo';
 import { JoinActions } from '@/components/live-events/join-actions';
 import { LiveCountdown, LivePlaces, LiveStatusBadge } from '@/components/live-events/live-now';
 import { LiveEventResults } from '@/components/live-events/live-event-results';
+import { ParticipantPanel } from '@/components/live-events/participant-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { clubPath } from '@/lib/club-paths';
@@ -163,6 +164,9 @@ export default async function LiveEventPage({ params }: PageProps<'/etkinlikler/
           </dl>
 
           <LiveCountdown />
+
+          {/* Sending, voting and the results from the browser (ROADMAP 11.6). */}
+          {viewer.joined && LIVE_EVENT_ACTIVE.includes(event.status) ? <ParticipantPanel /> : null}
 
           {event.status === 'cancelled' ? (
             <p className="type-body text-muted-foreground">{t('page.cancelledNote')}</p>

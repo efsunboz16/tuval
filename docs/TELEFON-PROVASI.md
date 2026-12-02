@@ -1,0 +1,53 @@
+# Telefonla prova (canlı etkinlik, ROADMAP 11.6)
+
+Uygulaması olmayan katılımcının akışını gerçek telefonlarda denemek için: bilgisayar ve telefonlar aynı Wi-Fi'da, web ve depolama bilgisayarın yerel ağ adresinden açılır. Prod ayarları değişmez; bu tarif yalnızca geliştirme içindir.
+
+## 1. Adres
+
+Bilgisayarın yerel IP'sini bul (`ipconfig` → "IPv4 Address", ör. `192.168.1.20`). Aşağıda `IP` yazan her yere bunu koy.
+
+## 2. Depolama yerel ağa açılır
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.phone.yml up -d
+```
+
+Depolama (RustFS) `9000` portunda tüm arayüzlerden dinler ve özel bucket'ın CORS ayarı her origin'e izin verir (`docker/storage/private-cors.phone.xml`). Prova bitince normale dönmek için yalnızca `docker compose up -d`.
+
+## 3. `.env` (kök) — prova süresince
+
+```env
+BETTER_AUTH_URL=http://IP:3000
+NEXT_PUBLIC_APP_URL=http://IP:3000
+S3_ENDPOINT=http://IP:9000
+PUBLIC_ASSET_BASE_URL=http://IP:9000/tuval-public
+NEXT_PUBLIC_ASSET_BASE_URL=http://IP:9000/tuval-public
+DIGITIZER_STORAGE_HOSTS=IP:9000
+DEV_ALLOWED_ORIGINS=IP
+```
+
+Web artık `http://IP:3000` adresinde yaşar: bilgisayarda da (kurucu, sahne) bu adresi kullan, `localhost` ile giriş çerezleri tutmaz.
+
+## 4. Çalıştır
+
+```bash
+pnpm dev                                   # web :3000, api :4000
+pnpm --filter @tuval/digitizer dev         # sunucu dijitalleştirmesi (köşeler sunucuda bulunur)
+```
+
+Windows güvenlik duvarı ilk açılışta soracak: **Özel ağ** için 3000 ve 9000'e izin ver.
+
+## 5. Prova akışı
+
+1. Bilgisayarda kurucu hesabıyla etkinliği yayınla, lobiyi aç, **Sahneyi aç** (tam ekran için F).
+2. Telefonda (Android Chrome ve iOS Safari) sahnedeki QR'ı okut ya da `http://IP:3000/etkinlikler/katil` adresine kodu yaz; hesap aç / giriş yap, **Katıl**.
+3. Kurucu çizimi başlatır. Telefonda **Fotoğrafını çek** → telefonun kamerası açılır → önizleme → **Gönder**; "Eserin … itibarıyla gönderildi" görünmeli. Kurucunun gönderi listesinde eser belirir, sunucu dijitalleştirince "Dijitalleştirildi" olur.
+4. Gönderimi kapat → **Oylamayı başlat**. Telefonda oy kartı kendiliğinden gelir; beş düğmeden biri → "Oyun alındı". Kendi eserinde "Bu senin eserin".
+5. Son slayttan sonra **Sonuçları aç** ve sırayla aç; telefon yalnızca açılan sıraları görür. Bitince etkinlik sayfasında kendi sıran ve ilk 5.
+
+Kontrol edilecekler: iOS'ta HEIC fotoğraf JPEG olarak gider (sayfa yeniden kodlar), dikey çekim dik görünür, ekran kilitlenip açılınca sayfa durumu birkaç saniyede yakalar.
+
+## Notlar
+
+- Sayfa HTTP üzerinden açıldığı için tarayıcının `crypto.subtle`'ı yoktur; dosya özeti `packages/shared/src/sha256.ts` ile hesaplanır.
+- Prod'da (ROADMAP 10.1) R2'nin özel bucket'ının CORS ayarında yalnızca web origin'i (PUT, GET, HEAD) bulunmalıdır; sahne ve telefonlar eser görsellerini presigned GET ile oradan alır, web'in CSP'si (`img-src`, `connect-src`) bu origin'i içerir.

@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { t } from '@/i18n';
 import { makeStyles, spacing, type } from '@/theme';
 
-import { ownPlaceOf, placeLinesOf } from './results-state';
+import { ownPlaceOf, placeLinesOf } from '@tuval/shared';
 
 /**
  * The results on the event's screen (ROADMAP 11.5): while the stage reveals them, the

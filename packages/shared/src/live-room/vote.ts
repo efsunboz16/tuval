@@ -1,4 +1,4 @@
-import type { LiveEventState } from '@tuval/shared';
+import type { LiveEventState } from '../schemas/live-event';
 
 /**
  * What the phone shows while the vote runs (ROADMAP 11.4, EVENTS.md §3.6). The channel

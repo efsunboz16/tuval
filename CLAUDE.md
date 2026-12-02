@@ -11,7 +11,7 @@ Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfas
 2. **Portfolyo (`/@kullaniciadi`).** Kayıt olunca otomatik oluşur: fotoğraf, ad soyad, unvan, eserler. Galeri havasında, düzenlenebilir, blok tabanlı veri modeli (ileride sürükle-bırak editör).
 3. **Kulüpler (`/kulupler`).** Okul kulüpleri sanat topluluğu kurar; üyeler özel davet bağlantısıyla katılır; yöneticiler duyuru, haber ve yarışma yayınlar.
 
-**Eser görseli yalnızca mobil uygulamadan yüklenir.** Web'de "Eser ekle" bir QR kod gösterir → telefon uygulamayı açar → yükleme orada yapılır → web canlı olarak güncellenir.
+**Eser görseli yalnızca mobil uygulamadan yüklenir.** Web'de "Eser ekle" bir QR kod gösterir → telefon uygulamayı açar → yükleme orada yapılır → web canlı olarak güncellenir. **Tek istisna (kullanıcı kararı, 2026-12-01):** canlı etkinlik gönderisi, uygulaması olmayan katılımcı için telefonun web tarayıcısından da yapılabilir (`docs/EVENTS.md §9`, ROADMAP 11.6). Portfolyoya normal eser ekleme uygulamada kalır.
 
 ## Dokümanlar (görevle ilgili bölümü oku, hepsini her seferinde okuma)
 
@@ -22,6 +22,7 @@ Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfas
 | `docs/DESIGN.md` | Tasarım yönü, token'lar, sayfa iskeletleri, hareket kuralları, metin dili |
 | `docs/DIGITIZATION.md` | Fotoğraftan dijital esere dönüştürme katmanı |
 | `docs/EVENTS.md` | Canlı etkinlikler (canlı çizim yarışması, projeksiyon, oylama) |
+| `docs/TELEFON-PROVASI.md` | Canlı etkinliği gerçek telefonlarla yerel ağda deneme tarifi |
 | `docs/design/refs/` | Kullanıcının verdiği referans site ekran görüntüleri — UI işinden önce bak |
 
 ## Teknoloji yığını (değiştirmeden önce sor)
