@@ -63,6 +63,13 @@ const submissionsDone = new Counter('submissions_done');
 const requestFailures = new Counter('request_failures');
 const streamErrors = new Counter('stream_errors');
 
+/**
+ * Bots in a real event (`load:event prepare --event <slug>`): a person runs the evening
+ * from the web and real phones join too (docs/TELEFON-PROVASI.md), so there is no
+ * organiser here, and as long as an evening.
+ */
+const rehearsal = run.organiser === '';
+
 export const options = {
   scenarios: {
     participants: {
@@ -70,15 +77,19 @@ export const options = {
       exec: 'participate',
       vus: people,
       iterations: 1,
-      maxDuration: '40m',
+      maxDuration: rehearsal ? '3h' : '40m',
     },
-    organiser: {
-      executor: 'per-vu-iterations',
-      exec: 'organise',
-      vus: 1,
-      iterations: 1,
-      maxDuration: '40m',
-    },
+    ...(rehearsal
+      ? {}
+      : {
+          organiser: {
+            executor: 'per-vu-iterations',
+            exec: 'organise',
+            vus: 1,
+            iterations: 1,
+            maxDuration: '40m',
+          },
+        }),
   },
   // EVENTS.md §8: no errors, 95 % of answers within 500 ms, state within a second.
   thresholds: {
@@ -175,7 +186,12 @@ function clockOffset(cookie) {
 export function participate() {
   const index = exec.scenario.iterationInTest;
   const cookie = run.members[index];
-  if (!call('POST', `${eventUrl}/join`, cookie, undefined, 200, 'join')) return;
+  if (rehearsal) {
+    // A real evening: wait for its organiser to open the lobby.
+    while (http.post(`${eventUrl}/join`, null, { headers: headersOf(cookie) }).status !== 200) {
+      sleep(2);
+    }
+  } else if (!call('POST', `${eventUrl}/join`, cookie, undefined, 200, 'join')) return;
   const offset = clockOffset(cookie);
 
   let sent = false;

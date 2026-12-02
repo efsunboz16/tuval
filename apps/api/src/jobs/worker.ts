@@ -32,9 +32,14 @@ export const JOB_HANDLERS: JobHandlers = {
   'live-event.vote-push': pushLiveVote,
 };
 
-/** A room watches these: picked up within a second of their time (EVENTS.md §8). */
+/**
+ * A room watches these: picked up within a second of their time (EVENTS.md §8). A slide
+ * that moves by the clock waits for the next poll and then the read and the send; at 1 s
+ * the phones saw it 1.0 s late at p95 in the rehearsal (ROADMAP 11.7), so pg-boss's
+ * quickest (0.5 s).
+ */
 const POLLING_SECONDS: Partial<Record<JobName, number>> = {
-  'live-event.advance': 1,
+  'live-event.advance': 0.5,
   'live-event.vote-push': 1,
 };
 

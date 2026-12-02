@@ -2,6 +2,32 @@
 
 Uygulaması olmayan katılımcının akışını gerçek telefonlarda denemek için: bilgisayar ve telefonlar aynı Wi-Fi'da, web ve depolama bilgisayarın yerel ağ adresinden açılır. Prod ayarları değişmez; bu tarif yalnızca geliştirme içindir.
 
+## 0. En kısa yol: Android, USB ile
+
+USB hata ayıklaması açık bir Android telefon bilgisayara takılıysa yerel ağa, `.env` değişikliğine ve güvenlik duvarına gerek yok: telefonun `localhost`'u bilgisayara yönlenir.
+
+```bash
+adb devices                                   # telefon "device" olarak görünmeli
+for p in 3000 4000 9000 8025; do adb reverse tcp:$p tcp:$p; done
+pnpm dev                                      # web :3000, api :4000
+pnpm --filter @tuval/digitizer dev
+```
+
+Telefonun Chrome'unda `http://localhost:3000`. `localhost` güvenli bağlam sayılır (kamera, `crypto.subtle`); QR'daki adres de `localhost:3000` olduğundan telefonda açılır. Doğrulama e-postası için telefonda `localhost:8025` (Mailpit). Sonra doğrudan **5. Prova akışı**. Wi-Fi tarifi (1–4) iOS ve birden çok telefon için.
+
+### Odayı botlarla doldurmak
+
+Tek telefonla oy verilecek başka eser olmaz (kendi eserine oy yok). Kurucunun açtığı etkinliğe prova botları katılıp eser gönderir ve her slaytta oy verir; kurucu yine sensin:
+
+```bash
+pnpm --filter @tuval/api load:event prepare -- --event <etkinlik-slug> --count 3
+docker build -t tuval-k6 load                 # bir kez
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/load:/scripts:ro" -v "$(pwd -W)/load/.run:/run" tuval-k6 run -q /scripts/live-event.js
+pnpm --filter @tuval/api load:event clean     # prova bitince: botlar ve eserleri gider, etkinlik kalır
+```
+
+Botlar lobi açılana dek bekler, fotoğraf alımı açılınca (çizim bitince) gönderir. Kapsamı "Kulüp üyeleri" olan etkinlikte botlar kulübe üye olarak eklenir; "Tüm kullanıcılar" daha temiz.
+
 ## 1. Adres
 
 Bilgisayarın yerel IP'sini bul (`ipconfig` → "IPv4 Address", ör. `192.168.1.20`). Aşağıda `IP` yazan her yere bunu koy.

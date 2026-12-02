@@ -31,6 +31,7 @@ import sharp from 'sharp';
 
 import {
   artworks,
+  clubMembers,
   clubs,
   liveEventSubmissions,
   liveEventVotes,
@@ -46,6 +47,7 @@ import {
   originalPrefix,
   rawFramePrefix,
 } from '../lib/storage-keys';
+import { findLiveEventBySlug } from '../modules/live-events/repository';
 import { createRuntime } from '../runtime';
 import { createPerson, createTestClub, randomWord } from '../test/clubs';
 
@@ -53,6 +55,11 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     count: { type: 'string', default: '100' },
+    /**
+     * A real event (its slug) to fill with `count` bots instead of making one: for a
+     * rehearsal with real phones, where a person runs the evening (docs/TELEFON-PROVASI.md).
+     */
+    event: { type: 'string' },
     photos: { type: 'string', default: '../digitizer/eval/data/phone-v1' },
     out: { type: 'string', default: '../../load/.run' },
     /** How long verify waits for the digitization queue to empty. */
@@ -66,7 +73,8 @@ const runFile = join(out, 'run.json');
 /** What prepare leaves for k6 and for verify and clean. */
 interface Run {
   eventId: string;
-  clubId: string;
+  /** The club prepare made; null when it joined a real event (`--event`). */
+  clubId: string | null;
   userIds: string[];
   /** The `Cookie` header of each: the organiser first, then the members. */
   organiser: string;
@@ -121,9 +129,12 @@ const { pool, db, storage } = createRuntime();
 
 async function prepare() {
   const count = Number(values.count);
-  if (!Number.isInteger(count) || count < 2 || count > 100) {
-    throw new Error('--count must be between 2 and 100 (EVENT_MAX_CAPACITY)');
+  const min = values.event ? 1 : 2;
+  if (!Number.isInteger(count) || count < min || count > 100) {
+    throw new Error(`--count must be between ${min} and 100 (EVENT_MAX_CAPACITY)`);
   }
+  const real = values.event ? await findLiveEventBySlug(db, values.event) : undefined;
+  if (values.event && !real) throw new Error(`no live event ${values.event}`);
   const sources = await photosIn(resolve(values.photos));
   if (sources.length === 0) throw new Error(`no photo.jpg under ${values.photos}`);
   await rm(out, { recursive: true, force: true });
@@ -150,17 +161,29 @@ async function prepare() {
     });
   }
 
-  const owner = await createPerson(db, { name: 'Yük Kurucu' });
+  const owner = real ? null : await createPerson(db, { name: 'Yük Kurucu' });
   const members = [];
   for (let i = 0; i < count; i += 1) {
-    members.push(await createPerson(db, { name: `Yük Katılımcı ${i + 1}` }));
+    members.push(
+      await createPerson(db, { name: real ? `Prova Botu ${i + 1}` : `Yük Katılımcı ${i + 1}` }),
+    );
   }
-  const people = [owner, ...members];
+  const people = owner ? [owner, ...members] : members;
   const ids = people.map((person) => person.userId);
   await db.update(profiles).set({ onboardedAt: new Date() }).where(inArray(profiles.userId, ids));
-  const club = await createTestClub(db, owner, {
-    members: members.map((actor) => ({ actor, role: 'member' as const })),
-  });
+  const club = owner
+    ? await createTestClub(db, owner, {
+        members: members.map((actor) => ({ actor, role: 'member' as const })),
+      })
+    : null;
+  if (real?.audience === 'club_members') {
+    // Bots join as members; the rows go with them on clean.
+    await db
+      .insert(clubMembers)
+      .values(
+        members.map((m) => ({ clubId: real.clubId, userId: m.userId, role: 'member' as const })),
+      );
+  }
 
   const expiresAt = new Date(Date.now() + 24 * 60 * 60_000);
   const cookies: string[] = [];
@@ -170,41 +193,43 @@ async function prepare() {
     cookies.push(sessionCookie(token));
   }
 
-  const [event] = await db
-    .insert(liveEvents)
-    .values({
-      clubId: club.id,
-      type: 'live_drawing',
-      title: 'Yük testi',
-      slug: `yuk-testi-${randomWord()}`,
-      status: 'lobby',
-      capacity: count,
-      scheduledAt: new Date(),
-      createdBy: owner.userId,
-      settings: {
-        type: 'live_drawing',
-        drawMinutes: 5,
-        submitGraceSeconds: 120,
-        slideSeconds: SLIDE_SECONDS,
-        anonymousVoting: true,
-      },
-    })
-    .returning();
+  const [event] = real
+    ? [real]
+    : await db
+        .insert(liveEvents)
+        .values({
+          clubId: (club as { id: string }).id,
+          type: 'live_drawing',
+          title: 'Yük testi',
+          slug: `yuk-testi-${randomWord()}`,
+          status: 'lobby',
+          capacity: count,
+          scheduledAt: new Date(),
+          createdBy: owner?.userId,
+          settings: {
+            type: 'live_drawing',
+            drawMinutes: 5,
+            submitGraceSeconds: 120,
+            slideSeconds: SLIDE_SECONDS,
+            anonymousVoting: true,
+          },
+        })
+        .returning();
   if (!event) throw new Error('live event insert failed');
 
   const run: Run = {
     eventId: event.id,
-    clubId: club.id,
+    clubId: club?.id ?? null,
     userIds: ids,
-    organiser: cookies[0] ?? '',
-    members: cookies.slice(1),
-    slideSeconds: SLIDE_SECONDS,
+    organiser: owner ? (cookies[0] ?? '') : '',
+    members: owner ? cookies.slice(1) : cookies,
+    slideSeconds: event.settings.slideSeconds,
     photos,
     preparedAt: new Date().toISOString(),
   };
   await writeFile(runFile, JSON.stringify(run, null, 2));
   process.stdout.write(
-    `prepared: event ${event.id}, ${count} participants, ${photos.length} photos → ${out}\n`,
+    `prepared: event ${event.id}${real ? ` (${real.title}, ${count} bots)` : `, ${count} participants`}, ${photos.length} photos → ${out}\n`,
   );
 }
 
@@ -345,8 +370,10 @@ async function clean() {
     await storage.deletePrefix('public', artworkVariantPrefix(id));
     await storage.deletePrefix('private', artworkVariantPrefix(id));
   }
-  await db.delete(liveEvents).where(eq(liveEvents.clubId, run.clubId));
-  await db.delete(clubs).where(eq(clubs.id, run.clubId));
+  if (run.clubId) {
+    await db.delete(liveEvents).where(eq(liveEvents.clubId, run.clubId));
+    await db.delete(clubs).where(eq(clubs.id, run.clubId));
+  }
   await db.delete(user).where(inArray(user.id, run.userIds));
   await rm(out, { recursive: true, force: true });
   process.stdout.write(`cleaned: ${run.userIds.length} people, ${owned.length} works\n`);
