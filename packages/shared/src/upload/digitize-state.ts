@@ -1,16 +1,16 @@
-// Server digitization on the phone's side (ROADMAP 9.4, DIGITIZATION.md §5): the rules of
+// Server digitization on the client's side (ROADMAP 9.4, 12.1, DIGITIZATION.md §5): the rules of
 // the review screen, apart from React and the network so they can be tested in Node.
-import type { DigitizationState, DigitizeCorners, DigitizeIssueCode } from '@tuval/shared';
+import type { DigitizationState, DigitizeCorners, DigitizeIssueCode } from '../schemas';
 
-import type { Quad } from '../upload/homography';
+import type { Quad } from './homography';
 
 /** How often the screen asks how the run is going. */
-export const POLL_INTERVAL_MS = 1500;
+export const DIGITIZE_POLL_MS = 1500;
 /**
  * The worker gives a run two minutes in all (two attempts); past this the artist is
  * offered the phone's own correction instead of waiting longer.
  */
-export const RUN_TIMEOUT_MS = 90_000;
+export const DIGITIZE_TIMEOUT_MS = 90_000;
 
 /**
  * Why the server path stopped; each has a line in tr.json (`upload.review.fallback`).
@@ -24,7 +24,7 @@ export type RunVerdict = 'wait' | 'done' | FallbackReason;
 export function verdictOf(state: DigitizationState, startedAt: number, now: number): RunVerdict {
   if (state.state === 'done' && state.result && state.imageUrl) return 'done';
   if (state.state === 'failed') return 'failed';
-  return now - startedAt > RUN_TIMEOUT_MS ? 'timeout' : 'wait';
+  return now - startedAt > DIGITIZE_TIMEOUT_MS ? 'timeout' : 'wait';
 }
 
 /** An HTTP answer the server path cannot go on from. */

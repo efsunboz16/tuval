@@ -44,7 +44,7 @@ test('a new artist signs up, sets up the portfolio on the welcome step and lands
   await expect(page).toHaveURL(`/@${username}`, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByText('Resim öğrencisi')).toBeVisible();
-  await expect(page.getByText('Henüz eser yok. İlk eserini telefonundan ekle.')).toBeVisible();
+  await expect(page.getByText('Henüz eser yok. İlk eserini ekle.')).toBeVisible();
   const avatar = page.getByRole('img', { name: `${name} profil fotoğrafı` });
   await expect(avatar).toBeVisible();
   // Served from the public bucket as the processed WebP, and actually decoded.

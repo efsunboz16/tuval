@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Request, type Response } from '@playwright/test';
 
 // Stands in for the mobile app on the QR bridge (ARCHITECTURE.md §8.2) until there is one:
 // the calls it makes, in its order, with the account signed in on `page`; and the web's
@@ -25,16 +25,29 @@ export interface OpenedSession {
   qrUrl: string;
 }
 
-/** The web side: clicks `trigger` and returns the session the dialog opened. */
+/**
+ * The web side: clicks `trigger`, picks the app in the dialog and returns the session the
+ * dialog shows. The dev server's Strict Mode mounts the panel twice and the first session
+ * is cancelled at once, so the one kept is the last one asked for.
+ */
 export async function openDialog(
   page: Page,
   trigger: ReturnType<Page['getByRole']>,
 ): Promise<OpenedSession> {
-  const created = page.waitForResponse(
-    (res) => res.url().endsWith('/api/v1/upload-sessions') && res.request().method() === 'POST',
-  );
+  const opened: Promise<Response>[] = [];
+  const watch = (req: Request) => {
+    if (req.method() === 'POST' && req.url().endsWith('/api/v1/upload-sessions')) {
+      opened.push(req.response().then((res) => res!));
+    }
+  };
+  page.on('request', watch);
   await trigger.click();
-  const res = await created;
+  // The dialog asks first: this device, or the phone's app (ROADMAP 12.1).
+  const dialog = page.getByRole('dialog', { name: 'Eser ekle' });
+  await dialog.getByRole('button', { name: /^Uygulamayla ekle/ }).click();
+  await expect(dialog.getByRole('status')).toBeVisible();
+  page.off('request', watch);
+  const res = await opened.at(-1)!;
   expect(res.status()).toBe(201);
   return (await res.json()) as OpenedSession;
 }

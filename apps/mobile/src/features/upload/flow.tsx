@@ -1,7 +1,6 @@
-import type { DigitizeCorners, DigitizeIssueCode } from '@tuval/shared';
+import type { DigitizeCorners, DigitizeIssueCode, Quad } from '@tuval/shared';
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 
-import type { Quad } from './homography';
 import type { DraftBody } from './queue-state';
 import type { RenderedImage, SourceImage } from './render';
 

@@ -69,7 +69,7 @@ test('the user menu shows the account, links to the portfolio, and signs out', a
   await menu.getByRole('menuitem', { name: 'Portfolyom' }).click();
   await expect(page).toHaveURL(/\/@(isil\.?caglar\d*|sanatci[a-z0-9]{8})$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Işıl Çağlar' })).toBeVisible();
-  await expect(page.getByText('Henüz eser yok. İlk eserini telefonundan ekle.')).toBeVisible();
+  await expect(page.getByText('Henüz eser yok. İlk eserini ekle.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Işıl Çağlar hesap menüsü' }).click();
   await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();

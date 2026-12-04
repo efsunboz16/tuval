@@ -36,11 +36,12 @@ import { isMobileBrowser } from '@/lib/device';
 import { cn } from '@/lib/utils';
 
 /**
- * "Eser ekle" (ROADMAP 7.2, ARCHITECTURE.md §8.2, DESIGN.md §5.3). Works are uploaded only
- * from the phone: the dialog opens an upload session, shows its link as a QR code (on a
- * phone, as an "Uygulamada aç" button), counts down its time and follows it every two
- * seconds: waiting → connected → n works processing → n ready. Closing it while no phone
- * has claimed the code cancels the session, so the code stops working.
+ * "Eser ekle" (ROADMAP 7.2, 12.1, ARCHITECTURE.md §8.2, DESIGN.md §5.3). Two ways: from this
+ * device, in the browser (`/panel/eser-ekle`, first), or with the phone's app. For the app
+ * the dialog opens an upload session, shows its link as a QR code (on a phone, as an
+ * "Uygulamada aç" button), counts down its time and follows it every two seconds: waiting →
+ * connected → n works processing → n ready. Closing it while no phone has claimed the code
+ * cancels the session, so the code stops working.
  *
  * One dialog for the whole site, in the root layout: the buttons only open it. As works get
  * ready the page behind it refreshes, and a button inside the page's content (an empty
@@ -70,8 +71,8 @@ export function AddArtworkProvider({ children }: { children: ReactNode }) {
             if (opener.current?.isConnected) opener.current.focus();
           }}
         >
-          {/* Mounted while open: mounting opens the session, unmounting closes it. */}
-          <AddArtworkPanel />
+          {/* Mounted while open: it starts at the choice every time. */}
+          <AddArtworkChoice onLeave={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </OpenContext>
@@ -102,6 +103,43 @@ export function AddArtworkButton({
       <PlusIcon aria-hidden="true" />
       <span className={cn(compact && 'max-lg:sr-only')}>{t('open')}</span>
     </Button>
+  );
+}
+
+/** Where to add from: this device (a link to the page) or the phone's app (the QR code). */
+function AddArtworkChoice({ onLeave }: { onLeave: () => void }) {
+  const t = useTranslations('addArtwork');
+  const [app, setApp] = useState(false);
+
+  // Mounting the panel opens the session; going back closes it.
+  if (app) return <AddArtworkPanel onBack={() => setApp(false)} />;
+
+  const option =
+    'grid gap-1 rounded-control border p-4 text-left hover:border-foreground focus-visible:focus-ring';
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('title')}</DialogTitle>
+        <DialogDescription>{t('description')}</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-3">
+        <Link href="/panel/eser-ekle" className={option} onClick={onLeave}>
+          <span className="type-label">{t('here')}</span>
+          <span className="text-muted-foreground type-label-info">{t('hereHint')}</span>
+        </Link>
+        <button type="button" className={option} onClick={() => setApp(true)}>
+          <span className="type-label">{t('app')}</span>
+          <span className="text-muted-foreground type-label-info">
+            {t('appHint', { brand: BRAND.name })}
+          </span>
+        </button>
+      </div>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="outline">{t('close')}</Button>
+        </DialogClose>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -148,8 +186,9 @@ const clock = (ms: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-function AddArtworkPanel() {
+function AddArtworkPanel({ onBack }: { onBack: () => void }) {
   const t = useTranslations('addArtwork');
+  const title = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: 'opening' });
   const [attempt, setAttempt] = useState(0);
@@ -239,6 +278,9 @@ function AddArtworkPanel() {
     return () => clearInterval(tick);
   }, [counting]);
 
+  // The button that led here is gone: the focus goes to the title.
+  useEffect(() => title.current?.focus(), []);
+
   function retry() {
     setPhase({ kind: 'opening' });
     setAttempt((n) => n + 1);
@@ -247,8 +289,10 @@ function AddArtworkPanel() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{t('title')}</DialogTitle>
-        <DialogDescription>{t('description')}</DialogDescription>
+        <DialogTitle ref={title} tabIndex={-1} className="outline-none">
+          {t('title')}
+        </DialogTitle>
+        <DialogDescription>{t('appDescription')}</DialogDescription>
       </DialogHeader>
 
       {phase.kind === 'opening' ? (
@@ -275,6 +319,9 @@ function AddArtworkPanel() {
       )}
 
       <DialogFooter>
+        <Button variant="ghost" onClick={onBack}>
+          {t('back')}
+        </Button>
         <Button asChild variant="outline">
           <Link href="/uygulama">{t('getApp')}</Link>
         </Button>

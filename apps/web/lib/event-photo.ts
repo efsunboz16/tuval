@@ -1,11 +1,11 @@
 import { sha256Hex, type ArtworkFile } from '@tuval/shared';
 
 /**
- * A live event's photo taken in a phone's browser (ROADMAP 11.6, EVENTS.md §9). The photo
- * is drawn once, upright as the camera held it (browsers apply the EXIF orientation when
- * drawing), and encoded again as JPEG: the frame the server digitizes, no longer than
- * the iPhone canvas limit allows, and a small copy that stands in until the server's
- * image is done. Encoding again also drops the EXIF block, the location with it, and
+ * A photo taken or chosen in the browser: a live event's (ROADMAP 11.6, EVENTS.md §9) or a
+ * work added from the web (12.1). The photo is drawn once, upright as the camera held it
+ * (browsers apply the EXIF orientation when drawing), and encoded again as JPEG: the frame
+ * the server digitizes, no longer than the iPhone canvas limit allows, and for a live
+ * event a small copy that stands in until the server's image is done. Encoding again also drops the EXIF block, the location with it, and
  * turns an iPhone's HEIC into JPEG.
  */
 
@@ -94,6 +94,16 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   const raw = await encode(image, RAW_LONG_SIDE, 0.92);
   const preview = await encode(image, PREVIEW_LONG_SIDE, 0.85);
   return { raw, preview };
+}
+
+/** The frame alone, for a work added from the browser (ROADMAP 12.1): the server digitizes it. */
+export async function prepareFrame(file: File): Promise<PreparedImage> {
+  return encode(await loadImage(file), RAW_LONG_SIDE, 0.92);
+}
+
+/** Lets go of the page's copy of a frame once it is no longer shown. */
+export function releaseFrame(frame: PreparedImage | null) {
+  if (frame) URL.revokeObjectURL(frame.url);
 }
 
 /** Lets go of the page's copies once they are no longer shown. */

@@ -14,4 +14,5 @@ export * from './sha256';
 export * from './post';
 export * from './schemas';
 export * from './text';
+export * from './upload';
 export * from './username';

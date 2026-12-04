@@ -1,4 +1,15 @@
-import type { DigitizationState, DigitizeCorners } from '@tuval/shared';
+import {
+  compareLayout,
+  cornersOfQuad,
+  DIGITIZE_POLL_MS,
+  issueCodes,
+  quadOfCorners,
+  verdictOf,
+  type DigitizationState,
+  type DigitizeCorners,
+  type FallbackReason,
+  type Quad,
+} from '@tuval/shared';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -22,17 +33,7 @@ import {
   sendRawPhoto,
   startRun,
 } from '@/features/digitize/api';
-import {
-  compareLayout,
-  cornersOfQuad,
-  issueCodes,
-  POLL_INTERVAL_MS,
-  quadOfCorners,
-  verdictOf,
-  type FallbackReason,
-} from '@/features/digitize/state';
 import { useUploadFlow } from '@/features/upload/flow';
-import type { Quad } from '@/features/upload/homography';
 import { previewArtwork } from '@/features/upload/render';
 import { finishWebSession, useWebSession } from '@/features/upload/web-session';
 import { t } from '@/i18n';
@@ -104,7 +105,7 @@ export default function ReviewScreen() {
           const verdict = verdictOf(state, startedAt, Date.now());
           if (verdict === 'done') break;
           if (verdict !== 'wait') throw new FallbackError(verdict);
-          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+          await new Promise((resolve) => setTimeout(resolve, DIGITIZE_POLL_MS));
           if (mine !== generation.current) return;
           state = await getRun(state.artworkId);
         }

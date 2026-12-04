@@ -1,4 +1,4 @@
-import type { DigitizationState } from '@tuval/shared';
+import type { DigitizationState } from '../schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,9 +7,9 @@ import {
   fallbackOfStatus,
   issueCodes,
   quadOfCorners,
-  RUN_TIMEOUT_MS,
+  DIGITIZE_TIMEOUT_MS,
   verdictOf,
-} from './state';
+} from './digitize-state';
 
 const pending: DigitizationState = {
   artworkId: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
@@ -53,8 +53,8 @@ const done: DigitizationState = {
 describe('review screen rules', () => {
   it('waits for a run, shows it when done, and gives up on failure or a long wait', () => {
     expect(verdictOf(pending, 0, 1000)).toBe('wait');
-    expect(verdictOf(pending, 0, RUN_TIMEOUT_MS + 1)).toBe('timeout');
-    expect(verdictOf(done, 0, RUN_TIMEOUT_MS + 1)).toBe('done');
+    expect(verdictOf(pending, 0, DIGITIZE_TIMEOUT_MS + 1)).toBe('timeout');
+    expect(verdictOf(done, 0, DIGITIZE_TIMEOUT_MS + 1)).toBe('done');
     expect(verdictOf({ ...pending, state: 'failed' }, 0, 10)).toBe('failed');
     // Done without its link is not something to show yet.
     expect(verdictOf({ ...done, imageUrl: null }, 0, 10)).toBe('wait');

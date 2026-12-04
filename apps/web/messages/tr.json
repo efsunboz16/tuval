@@ -339,7 +339,7 @@
   "panelArtworks": {
     "title": "Eserlerim",
     "intro": "Eserlerin portfolyonda bu sırayla asılır. Sırayı değiştir, künyeyi düzenle, kimlerin görebileceğini seç.",
-    "empty": "Henüz eser yok. İlk eserini telefonundan ekle.",
+    "empty": "Henüz eser yok. İlk eserini ekle.",
     "listLabel": "Eserlerin, portfolyodaki sırasıyla",
     "editLabel": "{title} eserini düzenle",
     "status": {
@@ -756,7 +756,7 @@
         "secki": "Seçki",
         "technique": "Suluboya"
       },
-      "empty": "Henüz eser yok. İlk eserini telefonundan ekle.",
+      "empty": "Henüz eser yok. İlk eserini ekle.",
       "emptyAction": "Eser ekle"
     },
     "toc": "Bu sayfada",
@@ -910,7 +910,13 @@
   "addArtwork": {
     "open": "Eser ekle",
     "title": "Eser ekle",
-    "description": "Eserleri telefonundan ekliyorsun.",
+    "description": "Eserini bu cihazdan ekleyebilir ya da telefondaki uygulamaya bağlanabilirsin.",
+    "here": "Bu cihazdan ekle",
+    "hereHint": "Fotoğrafını seç ya da çek; tarayıcıda düzelt ve ekle.",
+    "app": "Uygulamayla ekle",
+    "appHint": "Telefondaki {brand} uygulamasıyla QR kodu okut, eserleri orada çek.",
+    "back": "Geri",
+    "appDescription": "Eserleri telefonundaki uygulamayla ekliyorsun.",
     "qrAlt": "Telefonla okutulacak QR kod",
     "steps": {
       "open": "{brand} uygulamasını aç",
@@ -947,6 +953,103 @@
       "failed": "Kod açılamadı. Bağlantını kontrol edip yeniden dene."
     }
   },
+  "webUpload": {
+    "metaTitle": "Eser ekle",
+    "title": "Eser ekle",
+    "intro": "Eserini fotoğrafla ya da bir fotoğrafını seç. Köşeleri, ışığı ve rengi sunucu düzeltir; sonucu görüp onayladığında portfolyona eklenir.",
+    "stepsLabel": "Adımlar",
+    "steps": {
+      "photo": "Fotoğraf",
+      "label": "Bilgiler",
+      "digitize": "Sonuç"
+    },
+    "titles": {
+      "photo": "Fotoğraf",
+      "label": "Bilgiler",
+      "digitize": "Sonucu incele",
+      "done": "Eser eklendi"
+    },
+    "photo": {
+      "lead": "Fotoğrafı buraya sürükle ya da bilgisayarından seç.",
+      "leadPhone": "Eserini telefonunun kamerasıyla çek ya da galeriden bir fotoğraf seç.",
+      "take": "Fotoğraf çek",
+      "choose": "Fotoğraf seç",
+      "preparing": "Fotoğraf hazırlanıyor…",
+      "errors": {
+        "unreadable": "Bu fotoğraf açılamadı. JPEG, PNG ya da HEIC bir fotoğraf seç.",
+        "notImage": "Bu bir fotoğraf değil. JPEG, PNG ya da HEIC bir fotoğraf seç."
+      },
+      "tipsTitle": "İyi bir fotoğraf için",
+      "tips": {
+        "light": "Dağınık ışıkta çek; doğrudan lamba ya da güneş parlama yapar.",
+        "straight": "Eseri karşıdan, telefonu esere paralel tutarak çek.",
+        "whole": "Eserin dört köşesi de karede olsun, çevresinde biraz boşluk kalsın."
+      }
+    },
+    "label": {
+      "photoAlt": "Seçtiğin fotoğraf",
+      "mediumChoose": "Seç",
+      "dimensionsHint": "Santimetre olarak, önce yükseklik. Ondalık için virgül kullanabilirsin. Ölçü, sunucunun eserin oranını doğru bulmasına yardım eder.",
+      "submit": "Devam",
+      "otherPhoto": "Başka fotoğraf seç",
+      "errors": {
+        "title": "Eser adı 1 ile 120 karakter arasında olmalı.",
+        "year": "Yılı dört haneli yaz; gelecekteki bir yıl olamaz.",
+        "medium": "Eserin tekniğini seç.",
+        "heightCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 42 ya da 42,5.",
+        "widthCm": "Santimetre olarak yaz, en fazla bir ondalıkla: 30 ya da 29,7.",
+        "tags": "En fazla 10 etiket ekleyebilirsin; her biri en fazla 32 karakter.",
+        "visibility": "Kimlerin görebileceğini seç.",
+        "publicConsent": "Herkese açık galeride göstermek için izin kutusunu işaretle."
+      }
+    },
+    "digitize": {
+      "sending": "Fotoğraf gönderiliyor…",
+      "working": "Eser düzeltiliyor: köşeler, ışık ve renk…",
+      "resultAlt": "“{title}”, sunucunun düzelttiği hâliyle",
+      "good": "İyi görünüyor.",
+      "retake": "Yeniden çekmeyi düşün.",
+      "issues": {
+        "GLARE": "Parlama var. Işığa göre telefonu biraz açılı tutup yeniden çek.",
+        "BLUR": "Görüntü biraz bulanık. Telefonu sabit tut, odaklanmasını bekle.",
+        "UNDEREXPOSED": "Fotoğraf karanlık. Daha aydınlık bir yerde ya da gün ışığında çek.",
+        "OVEREXPOSED": "Açık renkli bölgeler patlamış. Doğrudan ışıktan uzaklaş.",
+        "CORNERS_UNCERTAIN": "Köşelerden emin olunamadı. Sonucun kenarlarına bak; eser kesilmişse yeniden çek.",
+        "LOW_RESOLUTION": "Eser karede küçük kalmış. Biraz yaklaşıp yeniden çek."
+      },
+      "card": {
+        "used": "Renkler kalibrasyon kartıyla düzeltildi.",
+        "unusable": "Kalibrasyon kartı görüldü ama renk için kullanılamadı. Kartı siyah-beyaz yazdır ve parlama almayacak bir yere koy."
+      },
+      "rotateLeft": "Sola döndür",
+      "rotateRight": "Sağa döndür",
+      "accept": "Bu hâliyle ekle",
+      "accepting": "Ekleniyor…",
+      "backToLabel": "Bilgilere dön",
+      "otherPhoto": "Başka fotoğraf",
+      "retry": "Yeniden dene",
+      "asIs": "Fotoğrafı olduğu gibi ekle",
+      "problem": {
+        "unavailable": "Şu an sunucuda düzeltme yapılamıyor. Fotoğrafı olduğu gibi ekleyebilirsin.",
+        "offline": "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
+        "failed": "Bu fotoğraf sunucuda işlenemedi. Yeniden deneyebilir ya da fotoğrafı olduğu gibi ekleyebilirsin.",
+        "timeout": "İşlem beklenenden uzun sürüyor. Yeniden deneyebilir ya da fotoğrafı olduğu gibi ekleyebilirsin.",
+        "suspended": "Hesabın askıya alındığı için eser ekleyemezsin.",
+        "consent": "Herkese açık galeride göstermek için izin kutusunu işaretle.",
+        "tooMany": "Kısa sürede çok fazla deneme yapıldı. Biraz sonra yeniden dene."
+      }
+    },
+    "done": {
+      "processing": "Eser ekleniyor: boyutları hazırlanıyor…",
+      "ready": "“{title}” portfolyonda.",
+      "failed": "Eser işlenemedi. Eserlerim sayfasından silip yeniden ekleyebilirsin.",
+      "slow": "Hazırlanması uzun sürüyor; hazır olunca Eserlerim’de görünecek.",
+      "another": "Bir eser daha ekle",
+      "open": "Eserin sayfası",
+      "portfolio": "Portfolyona git",
+      "works": "Eserlerim"
+    }
+  },
   "uploadFallback": {
     "metaTitle": "Eser ekle",
     "eyebrow": "Eser ekle",
@@ -968,7 +1071,7 @@
   },
   "appPage": {
     "title": "{brand} uygulaması",
-    "lead": "Eserlerini telefonundan ekliyorsun: uygulamayla fotoğrafla, düzelt, bilgilerini gir; eser portfolyonda belirir.",
+    "lead": "Uygulamayla eserlerini fotoğrafla, düzelt, bilgilerini gir; eser portfolyonda belirir. Uygulaman yoksa eserlerini tarayıcıdan da ekleyebilirsin.",
     "home": "Ana sayfaya dön"
   },
   "calibrationCard": {
@@ -992,7 +1095,7 @@
     "about": "Hakkında",
     "contact": "İletişim",
     "empty": "Henüz eser yok.",
-    "emptyOwn": "Henüz eser yok. İlk eserini telefonundan ekle.",
+    "emptyOwn": "Henüz eser yok. İlk eserini ekle.",
     "metaDescription": "{name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
     "metaDescriptionWithTitle": "{title}. {name} portfolyosu: {count, plural, =0 {henüz eser yok} other {# eser}}.",
     "editPage": "Sayfayı düzenle",

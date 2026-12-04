@@ -1,10 +1,16 @@
-import { ARTWORK_VISIBILITIES, MEDIUMS, SURFACES, type ArtworkVisibility } from '@tuval/shared';
+import {
+  ARTWORK_VISIBILITIES,
+  MEDIUMS,
+  SURFACES,
+  type ArtworkVisibility,
+  type DraftField,
+  type DraftValues,
+} from '@tuval/shared';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { Checkbox, TextField } from '@/components/form';
-import type { DraftField, DraftValues } from '@/features/upload/draft-form';
 import { t } from '@/i18n';
 import { makeStyles, radius, spacing, type } from '@/theme';
 

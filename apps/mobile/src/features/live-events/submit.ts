@@ -1,17 +1,17 @@
 // Sending a live event's work from the phone (ROADMAP 11.3, EVENTS.md §3.4): the photo as
 // taken for the server's digitization, and the phone's own correction (v0) shown until
 // that is done. The server counts the moment the photo reached storage.
-import type {
-  DigitizeCorners,
-  LiveEventSubmission,
-  LiveEventSubmissionTicket,
+import {
+  defaultQuad,
+  type DigitizeCorners,
+  type LiveEventSubmission,
+  type LiveEventSubmissionTicket,
 } from '@tuval/shared';
 import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import { File } from 'expo-file-system';
 
 import { api, errorCodeOf } from '@/lib/api';
 
-import { defaultQuad } from '../upload/homography';
 import { renderArtwork, type RenderedImage, type SourceImage } from '../upload/render';
 import { quadOfCorners, SendFailure, sendErrorOf } from './submit-state';
 

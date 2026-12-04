@@ -4,14 +4,14 @@
 
 ## Proje nedir
 
-Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfasına sahip olduğu, eserlerini **mobil uygulamayla fotoğraflayıp dijitalleştirerek** sergilediği bir çatı platform. Web ve mobil aynı backend'i kullanır.
+Sanatçıların (okul kulüplerindeki öğrenciler dahil) kendi portfolyo sayfasına sahip olduğu, eserlerini **mobil uygulamayla ya da tarayıcıdan fotoğraflayıp dijitalleştirerek** sergilediği bir çatı platform. Web ve mobil aynı backend'i kullanır.
 
 Üç ana alan:
 1. **Ana sayfa = Galeri + Magazin.** Herkese açık paylaşıma izin verilmiş eserlerden oluşan genel galeri; kulüp ve platform duyuruları, haberler, yarışmalar.
 2. **Portfolyo (`/@kullaniciadi`).** Kayıt olunca otomatik oluşur: fotoğraf, ad soyad, unvan, eserler. Galeri havasında, düzenlenebilir, blok tabanlı veri modeli (ileride sürükle-bırak editör).
 3. **Kulüpler (`/kulupler`).** Okul kulüpleri sanat topluluğu kurar; üyeler özel davet bağlantısıyla katılır; yöneticiler duyuru, haber ve yarışma yayınlar.
 
-**Eser görseli yalnızca mobil uygulamadan yüklenir.** Web'de "Eser ekle" bir QR kod gösterir → telefon uygulamayı açar → yükleme orada yapılır → web canlı olarak güncellenir. **Tek istisna (kullanıcı kararı, 2026-12-01):** canlı etkinlik gönderisi, uygulaması olmayan katılımcı için telefonun web tarayıcısından da yapılabilir (`docs/EVENTS.md §9`, ROADMAP 11.6). Portfolyoya normal eser ekleme uygulamada kalır.
+**Eser görseli hem uygulamadan hem web'den yüklenir (kullanıcı kararı, 2026-12-04, ROADMAP Faz 12).** Uygulamadaki çekim, dijitalleştirme ve portfolyoya ekleme web'de de vardır: uygulamayı indirmeyen kullanıcı telefonunun tarayıcısından ya da bilgisayardan eser ekler. Web'de "Eser ekle" önce bu cihazdan eklemeyi sunar; ikinci seçenek QR kod → telefon uygulamayı açar → yükleme orada yapılır → web canlı olarak güncellenir. Canlı etkinlik gönderisi de iki yoldan yapılır (`docs/EVENTS.md §9`, ROADMAP 11.6). İki istemci aynı API uçlarını ve `packages/shared`'daki aynı kuralları kullanır.
 
 ## Dokümanlar (görevle ilgili bölümü oku, hepsini her seferinde okuma)
 

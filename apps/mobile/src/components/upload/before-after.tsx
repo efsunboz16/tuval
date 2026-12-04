@@ -1,3 +1,4 @@
+import type { CompareLayout } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
@@ -5,7 +6,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { CompareLayout } from '@/features/digitize/state';
 import { t } from '@/i18n';
 import { pigments, radius, spacing, studio, type } from '@/theme';
 

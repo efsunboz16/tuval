@@ -1,19 +1,20 @@
 // The server digitization calls (ROADMAP 9.4): raw draft, the photo's PUT, runs, accept.
 // Every failure becomes a FallbackError, whose reason the review screen shows.
-import type {
-  ArtworkDraftTicket,
-  DigitizationState,
-  DigitizeCorners,
-  OwnArtwork,
+import {
+  fallbackOfStatus,
+  type ArtworkDraftBody,
+  type ArtworkDraftTicket,
+  type DigitizationState,
+  type DigitizeCorners,
+  type FallbackReason,
+  type OwnArtwork,
 } from '@tuval/shared';
 import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import { File } from 'expo-file-system';
 
 import { api, errorCodeOf } from '@/lib/api';
 
-import type { DraftBody } from '../upload/queue-state';
 import type { SourceImage } from '../upload/render';
-import { fallbackOfStatus, type FallbackReason } from './state';
 
 export class FallbackError extends Error {
   constructor(readonly reason: FallbackReason) {
@@ -62,7 +63,7 @@ async function describe(image: SourceImage) {
  */
 export function sendRawPhoto(
   source: SourceImage,
-  draft: Omit<DraftBody, 'file'>,
+  draft: Omit<ArtworkDraftBody, 'file'>,
   frames: readonly SourceImage[] = [],
 ): Promise<{ artworkId: string }> {
   return call(async () => {

@@ -27,7 +27,7 @@ test('a new portfolio is described for search and sharing, with an empty wall', 
   const { username } = await createAccount(page, request, name, 'portfolio');
 
   // Its owner gets their own empty-state sentence.
-  await expect(page.getByText('Henüz eser yok. İlk eserini telefonundan ekle.')).toBeVisible();
+  await expect(page.getByText('Henüz eser yok. İlk eserini ekle.')).toBeVisible();
 
   const visitor = await browser.newPage();
   await visitor.goto(`/@${username}`);

@@ -1,6 +1,4 @@
-import type { DigitizeCorners } from '@tuval/shared';
-
-import type { Quad } from '../upload/homography';
+import type { DigitizeCorners, Quad } from '@tuval/shared';
 
 /** Why a live event's work did not go (ROADMAP 11.3); the send screen says each. */
 export type SendError = 'late' | 'closed' | 'notJoined' | 'tooMany' | 'offline' | 'failed';

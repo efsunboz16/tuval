@@ -521,6 +521,19 @@ Kurallar:
 - Web mobil tarayıcıda açıldıysa (UA + dokunmatik tespiti) QR yerine "Uygulamada aç" butonu (aynı link).
 - Polling basit ve güvenilir; ileride SSE'ye geçilebilir (Render Free WebSocket/SSE trafiğinde uyumaz ama polling'e gerek kalmaz — şimdilik gerek yok).
 
+### 8.2a Tarayıcıdan eser ekleme (ROADMAP Faz 12)
+Uygulaması olmayan kullanıcı eserini telefonunun tarayıcısından ya da bilgisayardan ekler (kullanıcı kararı, 2026-12-04). "Eser ekle" penceresi önce **Bu cihazdan ekle**'yi (`/panel/eser-ekle`), sonra **Uygulamayla ekle**'yi (§8.2 QR) sunar; QR oturumu yalnızca ikincisi seçilince açılır. Akış uygulamanınkiyle (§9, `DIGITIZATION.md §5`) aynı uçları ve `packages/shared/src/upload` kurallarını kullanır; API'de istemci ayrımı yoktur:
+```
+Fotoğraf (dosya seç / sürükle-bırak / telefonda capture)
+  → tarayıcıda dik çizilip JPEG'e yeniden kodlanır (uzun kenar ≤ 3200, EXIF ve konum düşer)
+  → künye (checkDraft) → POST /artworks/drafts {source: 'raw'} → presigned PUT
+  → POST /artworks/:id/digitize → GET /me/artworks/:id/digitization (1,5 sn'de bir)
+  → sonuç, döndür → POST /artworks/:id/digitization/accept → artwork.process → portfolyo
+```
+- Kabul edilmeden bırakılan ham taslak silinir: adımdan çıkınca ve sayfa kapanırken (`pagehide`, `keepalive` DELETE); kaçan olursa gece temizliği.
+- Dijitalleştirici yoksa (`DIGITIZER_UNAVAILABLE`) ya da başarısızsa "Fotoğrafı olduğu gibi ekle": ham taslak silinir, fotoğraf `source: 'digitized'` taslakla gider (PUT + complete).
+- Canlı rehberli kamera (12.2) ve köşe ayarı (12.3) aynı sayfaya eklenir.
+
 ### 8.3 Görsel işleme hattı (`artwork.process`)
 1. Mobil: dijitalleştirilmiş JPEG (uzun kenar ≤ 4096 px, kalite 0.92, sRGB) + isteğe bağlı orijinal kare. HEIC cihazda JPEG'e çevrilir.
 2. `POST /artworks/drafts`: tip beyaz listesi (`image/jpeg`, `image/png`), boyut ≤ 25 MB, piksel ≤ 40 MP. Presigned PUT: 10 dk geçerli, `Content-Type` imzaya dahil.

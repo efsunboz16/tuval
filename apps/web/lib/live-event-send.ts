@@ -7,6 +7,7 @@ import {
 import { api } from '@/lib/api';
 import { errorCodeOf } from '@/lib/api-error';
 import type { PreparedPhoto } from '@/lib/event-photo';
+import { putToStorage, StoragePutFailed } from '@/lib/storage-put';
 
 /** Why a work did not go; the panel says each. */
 export type SendError = 'late' | 'closed' | 'notJoined' | 'tooMany' | 'offline' | 'failed';
@@ -28,26 +29,19 @@ export function sendErrorOf(status: number, code: string | null): SendError {
   return 'failed';
 }
 
-/** A presigned PUT straight to storage, reporting how far it got. */
-function put(
+/** The two PUTs to storage; a failed one says why the way the panel does. */
+async function put(
   target: { url: string; headers: Record<string, string> },
   body: Blob,
   onProgress: (sent: number) => void,
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open('PUT', target.url);
-    for (const [name, value] of Object.entries(target.headers)) {
-      request.setRequestHeader(name, value);
-    }
-    request.upload.onprogress = (event) => onProgress(event.loaded);
-    request.onload = () =>
-      request.status >= 200 && request.status < 300
-        ? resolve()
-        : reject(new SendFailure(request.status >= 500 ? 'offline' : 'failed'));
-    request.onerror = () => reject(new SendFailure('offline'));
-    request.send(body);
-  });
+  try {
+    await putToStorage(target, body, onProgress);
+  } catch (error) {
+    throw new SendFailure(
+      error instanceof StoragePutFailed && error.offline ? 'offline' : 'failed',
+    );
+  }
 }
 
 /**

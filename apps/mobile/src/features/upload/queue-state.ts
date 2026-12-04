@@ -1,10 +1,9 @@
 // The upload queue's rules, apart from files and the network so they can be tested in Node.
 // One item is one artwork on its way: draft → PUT the image → complete → done.
-import type { ArtworkUpload, artworkDraftSchema } from '@tuval/shared';
-import type { z } from 'zod';
+import type { ArtworkDraftBody, ArtworkUpload } from '@tuval/shared';
 
 /** What POST /artworks/drafts takes, as it is kept on disk until it has been sent. */
-export type DraftBody = z.input<typeof artworkDraftSchema>;
+export type DraftBody = ArtworkDraftBody;
 
 export type UploadStep = 'draft' | 'put' | 'complete' | 'done' | 'failed';
 

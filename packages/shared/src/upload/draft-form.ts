@@ -1,14 +1,17 @@
-// The details form of the upload flow: text fields as typed, turned into the draft body
-// the shared schema checks (the same rules as the web's edit form).
+// The details form of the upload flow, in the app and on the web (ROADMAP 8.4, 12.1): text
+// fields as typed, turned into the draft body the shared schema checks.
+import type { z } from 'zod';
+
 import {
   artworkDraftSchema,
   type ArtworkVisibility,
   type OwnArtwork,
   type Medium,
   type Surface,
-} from '@tuval/shared';
+} from '../schemas';
 
-import type { DraftBody } from './queue-state';
+/** POST /artworks/drafts as a client writes it (defaults not yet applied). */
+export type ArtworkDraftBody = z.input<typeof artworkDraftSchema>;
 
 export interface DraftValues {
   title: string;
@@ -88,7 +91,7 @@ const labelSchema = artworkDraftSchema.omit({
 });
 
 export type DraftCheck =
-  { ok: true; draft: Omit<DraftBody, 'file'> } | { ok: false; fields: DraftField[] };
+  { ok: true; draft: Omit<ArtworkDraftBody, 'file'> } | { ok: false; fields: DraftField[] };
 
 /** The draft without its file, or the fields to fix. */
 export function checkDraft(values: DraftValues): DraftCheck {

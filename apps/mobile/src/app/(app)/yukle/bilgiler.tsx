@@ -1,3 +1,4 @@
+import { checkDraft, EMPTY_DRAFT, type DraftField, type DraftValues } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -7,12 +8,6 @@ import { LabelFields } from '@/components/artwork/label-fields';
 import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
-import {
-  checkDraft,
-  EMPTY_DRAFT,
-  type DraftField,
-  type DraftValues,
-} from '@/features/upload/draft-form';
 import { useUploadFlow } from '@/features/upload/flow';
 import { getWebSession } from '@/features/upload/web-session';
 import { connectedSession } from '@/features/upload/web-session-state';

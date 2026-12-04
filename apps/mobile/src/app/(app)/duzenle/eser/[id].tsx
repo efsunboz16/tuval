@@ -1,4 +1,10 @@
-import type { OwnArtwork } from '@tuval/shared';
+import {
+  checkDraft,
+  draftValuesOf,
+  type DraftField,
+  type DraftValues,
+  type OwnArtwork,
+} from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -9,12 +15,6 @@ import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { EmptyState, LoadError, Skeleton } from '@/components/states';
-import {
-  checkDraft,
-  draftValuesOf,
-  type DraftField,
-  type DraftValues,
-} from '@/features/upload/draft-form';
 import { t, type MessageKey } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
 import { refreshOwnWork, useOwnArtwork } from '@/lib/queries';

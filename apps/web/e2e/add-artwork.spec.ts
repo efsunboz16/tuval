@@ -22,7 +22,7 @@ test('the dialog shows a code, follows the phone and ends with the work ready', 
     'href',
     '/panel/portfolyo',
   );
-  await expect(page.getByText('Henüz eser yok. İlk eserini telefonundan ekle.')).toBeVisible();
+  await expect(page.getByText('Henüz eser yok. İlk eserini ekle.')).toBeVisible();
 
   await page.goto('/panel/eserler');
   const session = await openDialog(

@@ -201,7 +201,7 @@ Kâğıt üzerine suluboya                      ← Schibsted 14/400, grafit
 └──────────────────────────────────────────────────────────────┘
 ```
 Bilgi blokları (Hakkında, Kulüpler, İletişim, Metin) `cetvel` çizgili hücre ızgarasında durur (sunsetlovercs referansı); mobilde tek sütun, hücreler yatay çizgiyle ayrılır. Eserler hücreye girmez, duvarda kalır. Dev bölüm numaraları portfolyoda kullanılmaz.
-Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle" (QR diyaloğunu açar).
+Sahibi kendi sayfasındayken sağ altta sabit "Sayfayı düzenle" ve "Eser ekle" (ekleme diyaloğunu açar).
 
 **Eser detay `/@kullaniciadi/[eser]`** (zemin = eserden türeyen ton)
 ```
@@ -274,10 +274,22 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 
 **Kulüp yönetimi `/kulupler/[slug]/yonetim`**: sol dikey menü (Genel bakış, Paylaşımlar, Yarışmalar, Üyeler, Davetler, Ayarlar), sağda içerik. Panel ekranları sade: tablo + form, dekorasyon yok.
 
-**"Eser ekle" diyaloğu (web)**
+**"Eser ekle" diyaloğu (web)** — önce seçim (ROADMAP 12.1): iki satır kart, ilki **Bu cihazdan ekle** (`/panel/eser-ekle` bağlantısı), ikincisi **Uygulamayla ekle** (aşağıdaki QR görünümü, "Geri" ile seçime döner).
 ```
 ┌──────────── Eser ekle ─────────────┐
-│ Eserleri telefonundan ekliyorsun.  │
+│ Eserini bu cihazdan ekleyebilir ya │
+│ da telefondaki uygulamaya bağlan.  │
+│ ┌ Bu cihazdan ekle ──────────────┐ │
+│ │ Fotoğrafını seç ya da çek…     │ │
+│ └────────────────────────────────┘ │
+│ ┌ Uygulamayla ekle ──────────────┐ │
+│ │ QR kodu okut, eserleri orada…  │ │
+│ └────────────────────────────────┘ │
+│                           [Kapat]  │
+└─────────────────────────────────────┘
+┌──────────── Eser ekle ─────────────┐
+│ Eserleri telefonundaki uygulamayla │
+│ ekliyorsun.                        │
 │        ┌───────────┐                │
 │        │  QR KOD   │                │
 │        └───────────┘                │
@@ -288,9 +300,11 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 │ Kodun süresi 9:42 sonra doluyor     │
 │ ── durum: Telefon bekleniyor ●       │
 │    → Telefon bağlandı → 2 eser hazır │
-│ [Uygulamayı indir]        [Kapat]   │
+│ [Geri] [Uygulamayı indir] [Kapat]   │
 └─────────────────────────────────────┘
 ```
+
+**Tarayıcıdan eser ekle `/panel/eser-ekle`** (ROADMAP 12.1): panel düzeninde, üstte sıralı adımlar (1. Fotoğraf · 2. Bilgiler · 3. Sonuç), her adımın başlığı odağı alır. Fotoğraf: kesikli çizgili bırakma alanı, telefonda önce **Fotoğraf çek**, sonra **Fotoğraf seç**; altında üç çekim ipucu. Bilgiler: geniş ekranda solda fotoğraf (kırpılmaz), sağda uygulamanın künye alanları. Sonuç: sunucunun düzelttiği eser `muted` zeminde sığdığı en büyük boyda (döndürülünce kutu yeniden boyutlanır, eser kırpılmaz), altında sunucunun kalite notları, **Sola / Sağa döndür**, birincil **Bu hâliyle ekle**. Sunucu düzeltemezse hata satırı + **Fotoğrafı olduğu gibi ekle**.
 
 ### 5.4 Mobil
 - 5 sekme: Akış · Keşfet · **Ekle** (ortada, büyük, `payne` dolgu) · Kulüpler · Profil.
@@ -304,7 +318,7 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 ## §6 Bileşen notları
 - **`ArtworkImage`**: `thumbhash` → bulanık yer tutucu → `srcset` (`w320…w2048`, AVIF/WebP) → yüklenince 220 ms opaklık geçişi. `sizes` doğru verilir. Alt metin: `"{başlık}, {sanatçı}, {teknik}"`.
 - **`Lightbox`**: tekerlek/pinch yakınlaştırma, sürükleme, çift dokunma, `Esc` kapatır, odak tuzağı.
-- **Boş durumlar**: bir cümle + tek eylem. "Henüz eser yok. İlk eserini telefonundan ekle." [Eser ekle]
+- **Boş durumlar**: bir cümle + tek eylem. "Henüz eser yok. İlk eserini ekle." [Eser ekle]
 - **İskelet yükleme**: eser oranında gesso blokları (thumbhash varsa thumbhash). Dönen spinner yok.
 - **Toast**: eylemin adıyla: "Yayınla" → "Yayınlandı". `payne` zemin, alt ortada, gölgesiz, dönen yükleme simgesi yok (sonner).
 - **Temel bileşenler (3.3, `components/ui/`)**: kontroller 40 px yükseklik (`sm` 32, `lg` 48), 6 px köşe, gölge yok. Açılır yüzeyler (menü, Select, Dialog, Sheet) gölge yerine 1 px `cetvel` kenarla ayrılır; perde `payne` %40, bulanıklık yok. Hata durumu yalnızca `alizarin` kenar, parlama yok.
