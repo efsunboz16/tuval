@@ -80,7 +80,7 @@ taslak ─► yayında (duyuru, kayıt) ─► lobi ─► çizim ─► gönder
 | Etkinlik sayfası | Web `/etkinlikler/[slug]`, mobil | Açıklama, tarih, kapsam, kontenjan (dolu/boş), "Katıl", sonuçlar (bittiğinde) |
 | Sihirbaz ve yönetim | Web, kulüp yönetimi | Kurulum adımları; canlıyken kontroller ve gönderilerin canlı listesi |
 | Sahne | Web `/etkinlikler/[slug]/sahne`, tam ekran, yalnızca yönetenler | Lobi (QR + kod + katılımcılar), dev sayaç ve "X / Y kişi yükledi", "Oylama başlıyor" girişi, oylama slaytları ("X / Y oy", süre çubuğu), sonuç gösterisi ve podyum |
-| Oda (katılımcı) | Web `/etkinlikler/[slug]/oda` (telefonun tarayıcısı, §9); uygulamada aynısı (ROADMAP 11.9) | Bekleme → sayaç + "Fotoğraf yükle" → "Oylama başlıyor" → 5 puan şeridi → sırası açılanlar → kendi sırası ve ilk 5 |
+| Oda (katılımcı) | Web `/etkinlikler/[slug]/oda` (telefonun tarayıcısı, §9); uygulamada aynı adres ve aynı ekranlar (ROADMAP 11.9; açıkken ekran uyanık kalır) | Bekleme → sayaç + "Fotoğraf yükle" → "Oylama başlıyor" → 5 puan şeridi → sırası açılanlar → kendi sırası ve ilk 5 |
 
 Oylamada isimler gizlidir, yalnızca görsel gösterilir; isimler sonuçta açılır. Bu sürü etkisini ve arkadaşa oy vermeyi azaltır (öneri, §11).
 
@@ -114,7 +114,8 @@ Puanlama: gönderinin aldığı oyların **ortalaması** (oy vermeyen kişi gön
   - Kanal açılamazsa 2 sn'lik yoklama (polling) yedeğe geçilir.
 - **Çok sunucu:** API birden fazla örnek olursa yayın Postgres `LISTEN/NOTIFY` üzerinden yapılır. Tek örnekte de aynı yol kullanılır, taşımada değişiklik gerekmez.
 - **Saat:** istemci her mesajdaki sunucu saatiyle kendi saat farkını hesaplar, sayaçlar bu farkla gösterilir. Telefon saati yanlış olsa da sayaç doğru kalır.
-- **Arka plan:** uygulama arka plandaysa oylama ve sonuç için push bildirimi gider. Ekran açılınca durum anında yenilenir.
+- **Arka plan:** uygulama arka plandaysa oylama ve sonuç için push bildirimi gider; oylamanınki odayı açar. Ekran açılınca durum anında yenilenir.
+- **Telefon başına tek akış (11.9):** uygulamada kanal yalnızca önde olan ekranda açıktır (oda; etkinlik sayfası arkada kalınca kendi akışını kapatır), gönderim ekranının akışı yoktur.
 
 ---
 

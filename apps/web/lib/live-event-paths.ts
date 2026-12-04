@@ -1,6 +1,6 @@
 /** Live event addresses (ROADMAP 11.1). Free of server-only imports, so client components use them too. */
 
-import { liveEventJoinPath } from '@tuval/shared';
+import { liveEventJoinPath, liveEventRoomPath as roomPathOf } from '@tuval/shared';
 
 import { clubPath } from '@/lib/club-paths';
 
@@ -18,7 +18,7 @@ export function liveEventStagePath(slug: string): string {
 
 /** A participant's room on their phone (ROADMAP 11.8): the countdown, the photo, the vote. */
 export function liveEventRoomPath(slug: string): string {
-  return `${liveEventPath(slug)}/oda`;
+  return roomPathOf(slug);
 }
 
 /** Typing the six-digit code from the stage. */

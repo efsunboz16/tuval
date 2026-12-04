@@ -364,6 +364,9 @@ importers:
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(78f23d0afec306ef33a2bc45c88fa9d3)
+      expo-keep-awake:
+        specifier: ~58.0.4
+        version: 58.0.4(78f23d0afec306ef33a2bc45c88fa9d3)
       expo-linking:
         specifier: ~58.0.17
         version: 58.0.17(5192ca205ad7515b94ed8c0a0b7b86eb)

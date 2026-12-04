@@ -1,10 +1,4 @@
-import {
-  formatCountdown,
-  liveStateDeadline,
-  liveStateStatusAt,
-  remainingMs,
-  type LiveEventSubmission,
-} from '@tuval/shared';
+import type { LiveEventSubmission } from '@tuval/shared';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,7 +13,7 @@ import { useUploadFlow } from '@/features/upload/flow';
 import type { RenderedImage } from '@/features/upload/render';
 import { t } from '@/i18n';
 import { formatTime } from '@/lib/dates';
-import { useLiveEventChannel, useServerNow } from '@/lib/live-event-channel';
+import { successBuzz } from '@/lib/haptics';
 import { refreshLiveEvents, useLiveEvent } from '@/lib/queries';
 import { makeStyles, spacing, type } from '@/theme';
 
@@ -29,11 +23,14 @@ type Step =
   | { kind: 'sent'; sent: LiveEventSubmission }
   | { kind: 'error'; reason: SendError };
 
+/** How long "sent" stays on screen before the room comes back. */
+const BACK_AFTER_MS = 1_500;
+
 /**
- * A live event's work on its way (ROADMAP 11.3, EVENTS.md §3.4): no label to fill in;
- * the phone's own correction is shown and sent with the photo, and the time left in the
- * grace counts down beside it. Until the grace is over the work can be taken again; the
- * new one takes the place of the last.
+ * A live event's work on its way (ROADMAP 11.3, 11.9; EVENTS.md §3.4): no label to fill
+ * in; the phone's own correction is shown and sent with the photo. Once sent, a moment to
+ * see it, then back to the room, which counts down and offers taking it again (the new
+ * one takes the place of the last). No live stream of its own: the room has it.
  */
 export default function SendEventWorkScreen() {
   const styles = useStyles();
@@ -45,12 +42,6 @@ export default function SendEventWorkScreen() {
   const started = useRef(false);
 
   const eventId = event.data?.id ?? null;
-  const channel = useLiveEventChannel(eventId);
-  const live = channel.state;
-  const ticking = live?.status === 'drawing' || live?.status === 'submitting';
-  const serverNow = useServerNow(channel.offsetMs, ticking);
-  const status = live ? liveStateStatusAt(live, serverNow) : null;
-  const deadline = live && status ? liveStateDeadline(live, status) : null;
 
   const send = useCallback(
     async (image: RenderedImage) => {
@@ -59,6 +50,7 @@ export default function SendEventWorkScreen() {
       try {
         const sent = await sendEventWork(eventId, flow.source, image, flow.suggested);
         setStep({ kind: 'sent', sent });
+        successBuzz();
         void refreshLiveEvents();
       } catch (error) {
         setStep({ kind: 'error', reason: error instanceof SendFailure ? error.reason : 'failed' });
@@ -80,10 +72,20 @@ export default function SendEventWorkScreen() {
   }, [eventId, flow.source, flow.suggested, send]);
 
   const retake = () => router.replace({ pathname: '/yukle/kamera', params: { etkinlik: slug } });
-  const back = () => router.dismissTo({ pathname: '/etkinlikler/[slug]', params: { slug } });
+  const back = useCallback(
+    () => router.dismissTo({ pathname: '/etkinlikler/[slug]/oda', params: { slug } }),
+    [slug],
+  );
+  const sent = step.kind === 'sent';
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(back, BACK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [sent, back]);
   const canRetry =
     step.kind === 'error' && (step.reason === 'offline' || step.reason === 'failed') && preview;
-  const open = status === 'drawing' || status === 'submitting';
+  // Late or closed: no point taking it again.
+  const open = step.kind === 'error' && step.reason !== 'late' && step.reason !== 'closed';
 
   return (
     <SafeAreaView style={styles.page} edges={['bottom']}>
@@ -118,24 +120,11 @@ export default function SendEventWorkScreen() {
           <FormMessage tone="error">{t(`liveEvents.send.errors.${step.reason}`)}</FormMessage>
         )}
 
-        {deadline ? (
-          <View style={styles.block}>
-            <Text style={styles.meta}>
-              {status === 'drawing'
-                ? t('liveEvents.live.drawingLeft')
-                : t('liveEvents.live.submitLeft')}
-            </Text>
-            <Text style={styles.timer} accessibilityRole="timer">
-              {formatCountdown(remainingMs(deadline, 0, serverNow))}
-            </Text>
-          </View>
-        ) : null}
-
         <View style={styles.actions}>
           {canRetry ? (
             <Button onPress={() => void send(preview)}>{t('liveEvents.send.retry')}</Button>
           ) : null}
-          {open && step.kind !== 'sending' && step.kind !== 'preparing' ? (
+          {open || !flow.source ? (
             <Button variant="outline" onPress={retake}>
               {t('liveEvents.send.retake')}
             </Button>
@@ -157,7 +146,5 @@ const useStyles = makeStyles((c) => ({
   heading: { ...type('h3'), color: c.text },
   body: { ...type('body'), color: c.text },
   note: { ...type('body'), color: c.muted },
-  meta: { ...type('meta'), color: c.muted },
-  timer: { ...type('display'), color: c.text, fontVariant: ['tabular-nums'] },
   actions: { gap: spacing[2], alignItems: 'stretch' },
 }));

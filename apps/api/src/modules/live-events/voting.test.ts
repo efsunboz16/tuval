@@ -674,7 +674,7 @@ describe('the stage and the vote', () => {
     expect(new Set(sent.map((m) => m.to))).toEqual(new Set(tokens.slice(0, 2)));
     expect(sent[0]?.data).toEqual({
       notificationId: null,
-      path: `etkinlikler/${event.slug}`,
+      path: `etkinlikler/${event.slug}/oda`,
       liveEventId: event.id,
     });
   });

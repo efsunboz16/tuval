@@ -10,6 +10,11 @@
  * come up by the clock. Works are all sent the moment photos open; votes come over the
  * first seconds of a slide (VOTE_WITHIN), or all at once with BURST=1.
  *
+ * Phones come as the web's room and as the app's (ROADMAP 11.9). Every room reads the
+ * event's page as it opens; APP_SHARE of the phones (half by default) read it as the app
+ * does besides: once more after joining, when the camera's sending screen opens, after
+ * sending, and once the evening is over. Both keep one stream each and send the same way.
+ *
  * Metrics, beyond k6's own:
  *   api_duration          the API's answers (not the storage PUTs)
  *   storage_put_duration  the photo and preview PUTs to storage
@@ -50,6 +55,8 @@ const JOIN_WITHIN = __ENV.BURST === '1' ? 0 : Number(__ENV.JOIN_WITHIN || 30);
  * everyone has scored (11.8).
  */
 const TIMED_EVERY = Number(__ENV.TIMED_EVERY || 10);
+/** The share of phones on the app rather than the browser (0 to 1). */
+const APP_SHARE = Math.min(1, Math.max(0, Number(__ENV.APP_SHARE ?? 0.5)));
 
 const run = JSON.parse(open(`${RUN_DIR}/run.json`));
 const photos = run.photos.map((photo) => ({
@@ -59,6 +66,10 @@ const photos = run.photos.map((photo) => ({
 }));
 const people = run.members.length;
 const eventUrl = `${API}/live-events/${run.eventId}`;
+const pageUrl = `${API}/live-events/${run.eventSlug}`;
+
+/** Whether participant `index` is on the app: spread evenly, APP_SHARE of them. */
+const onApp = (index) => Math.floor((index + 1) * APP_SHARE) > Math.floor(index * APP_SHARE);
 
 const apiDuration = new Trend('api_duration', true);
 const putDuration = new Trend('storage_put_duration', true);
@@ -69,6 +80,7 @@ const votesWithheld = new Counter('votes_withheld');
 const submissionsDone = new Counter('submissions_done');
 const requestFailures = new Counter('request_failures');
 const streamErrors = new Counter('stream_errors');
+const appPages = new Counter('app_page_reads');
 
 /**
  * Bots in a real event (`load:event prepare --event <slug>`): a person runs the evening
@@ -128,6 +140,11 @@ function call(method, url, cookie, body, expected, name) {
     return null;
   }
   return res.body ? res.json() : null;
+}
+
+/** The event's page, as a room reads it (the app's query refetches it at set moments). */
+function readPage(cookie) {
+  if (call('GET', pageUrl, cookie, undefined, 200, 'event page')) appPages.add(1);
 }
 
 /** A presigned PUT, sent to where storage is reachable from here, signed for its own host. */
@@ -202,6 +219,11 @@ export function participate() {
     if (JOIN_WITHIN > 0) sleep(Math.random() * JOIN_WITHIN);
     if (!call('POST', `${eventUrl}/join`, cookie, undefined, 200, 'join')) return;
   }
+  const app = onApp(index);
+  // The room reads the event as it opens (the web's on its server); the app's event screen
+  // reads it once more after joining.
+  readPage(cookie);
+  if (app) readPage(cookie);
   const offset = clockOffset(cookie);
 
   let sent = false;
@@ -236,8 +258,11 @@ export function participate() {
         }
 
         if (!sent && state.status === 'submitting') {
-          // Every phone at once, the moment the grace opens: the hardest case (§8).
+          // Every phone at once, the moment the grace opens: the hardest case (§8). The
+          // app's sending screen reads the event as it opens, and again once sent.
+          if (app) readPage(cookie);
           sent = send(cookie, index);
+          if (app && sent) readPage(cookie);
           idleSince = Date.now();
         }
 
@@ -277,6 +302,8 @@ export function participate() {
 
         if (state.status === 'finished') {
           finished = state;
+          // The app reads the event once more for its archive and lists.
+          if (app) readPage(cookie);
           client.close();
         }
       });

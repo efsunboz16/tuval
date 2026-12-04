@@ -52,6 +52,9 @@ import { createRuntime } from '../runtime';
 import { createPerson, createTestClub, randomWord } from '../test/clubs';
 
 const { positionals, values } = parseArgs({
+  // `pnpm … load:event prepare -- --count 3` passes the `--` on; parseArgs would take
+  // everything after it as positionals and quietly use the defaults.
+  args: process.argv.slice(2).filter((arg) => arg !== '--'),
   allowPositionals: true,
   options: {
     count: { type: 'string', default: '100' },
@@ -73,6 +76,8 @@ const runFile = join(out, 'run.json');
 /** What prepare leaves for k6 and for verify and clean. */
 interface Run {
   eventId: string;
+  /** For the event's page, as the app reads it (`GET /live-events/:slug`). */
+  eventSlug: string;
   /** The club prepare made; null when it joined a real event (`--event`). */
   clubId: string | null;
   userIds: string[];
@@ -219,6 +224,7 @@ async function prepare() {
 
   const run: Run = {
     eventId: event.id,
+    eventSlug: event.slug,
     clubId: club?.id ?? null,
     userIds: ids,
     organiser: owner ? (cookies[0] ?? '') : '',

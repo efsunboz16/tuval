@@ -38,7 +38,7 @@ pnpm --filter @tuval/api load:event verify
 pnpm --filter @tuval/api load:event clean
 ```
 
-Ayarlar (`docker run -e …`): `API_URL` (varsayılan `http://host.docker.internal:4000`), `STORAGE_FROM` / `STORAGE_TO` (presigned URL'deki depo host'u / konteynerden erişilen; `Host` başlığı imzalı olan kalır), `SKIP_AFTER` (4 sn), `TIMED_EVERY` (10; 1 = gerçek akşam gibi her slayt kendi süresini doldurur, 100 slayt ≈ 17 dk), `VOTE_WITHIN` (2,5 sn), `BURST=1`.
+Ayarlar (`docker run -e …`): `API_URL` (varsayılan `http://host.docker.internal:4000`), `STORAGE_FROM` / `STORAGE_TO` (presigned URL'deki depo host'u / konteynerden erişilen; `Host` başlığı imzalı olan kalır), `SKIP_AFTER` (4 sn), `TIMED_EVERY` (10; 1 = gerçek akşam gibi her slayt kendi süresini doldurur, 100 slayt ≈ 17 dk), `VOTE_WITHIN` (2,5 sn), `APP_SHARE` (0,5; uygulama gibi davranan telefonların payı), `BURST=1`.
 
 **k6 sürümü:** 2.3.0. `xk6-sse` 0.2.0 k6 2.4'te çalışmıyor (istemci betiğe boş nesne olarak geçiyor, phymbert/xk6-sse#90); düzeltme yayımlanınca `Dockerfile` yükseltilir.
 
@@ -99,6 +99,34 @@ Bu turda bulunan ve düzeltilenler:
 1. **Oy sayacı kanalı boğuyordu.** Sahnedeki "X / Y oy" için her oy kanala bildiriliyor; her bildirim tüm durumu okuyup 100 bağlantıya gönderiyordu (slayt başına ~100 okuma, ~10.000 mesaj): API ortancası 18 ms'den 103 ms'ye, p95'i 682 ms'ye çıktı. Oy bildirimi artık `id:votes` yükü taşır ve kanal bunları etkinlik başına 250 ms'de bir okumada birleştirir (`LIVE_VOTES_READ_MS`); revizyonlu durum değişiklikleri yine anında okunur. Sonrasında oy p95 35–88 ms.
 2. **Son gönderiyi bekleyen kilit kuyruğu.** "Herkes gönderdi mi" her gönderimde etkinlik satırının kilidi altında sayılıyordu; 100 eşzamanlı gönderim kilitte sıraya giriyordu (`complete` ortanca 1,3 sn). Önce kilitsiz sayılır (aynı anda gelenlerden en son commit eden hepsini görür), yalnızca hepsi gelmişse kilit altında yeniden: ortanca 0,7 sn.
 3. **Lobide aynı saniye.** 100 katılım ve her botun saat ölçümü için 5 durum okuması aynı saniyede: API p95'i 690 ms'ye çekiyordu (katılım ortanca 1,7 sn). Gerçek lobi gibi 30 sn'ye yayıldı (`JOIN_WITHIN`, yukarıda); `BURST=1` aynı saniyeyi yine sınar.
+
+## Sonuç: uygulamanın istek düzeniyle (ROADMAP 11.9), lokal, 2026-12-04
+
+11.8'in senaryosu, telefonların yarısı uygulama gibi (`APP_SHARE`, varsayılan 0,5): her oda açılışta etkinlik sayfasını okur (web'inki kendi sunucusunda); uygulamadakiler ayrıca katılınca, gönderim ekranı açılınca, gönderince ve bitişte bir kez daha okur (`GET /live-events/:slug`; toplam 300 okuma = 100 + 50 × 4). Uygulamanın akışı web'inkiyle aynı uç; telefon başına tek akış (11.9: etkinlik ekranı arkadayken kendi akışını kapatır, gönderim ekranının akışı yok). Bu koşuda API `pnpm dev` ile (tsx, derlenmemiş; önceki koşular `start`), digitizer aynı makinede.
+
+| Ölçüt | Hedef | Sonuç |
+|---|---|---|
+| Hata | yok | ✅ tüm kontroller geçti; başarısız istek 0, akış hatası 0 |
+| API yanıtı p95 | ≤ 500 ms | ✅ 139 ms (ortanca 36 ms, p99 1,03 sn) |
+| Durum gecikmesi p95 | ≤ 1 sn | ✅ 14 ms |
+| Slayt gecikmesi p95 | ≤ 1 sn | ✅ 309 ms (en kötü 554 ms) |
+| Oy sayısı | birebir | ✅ 9.890 kabul = 9.890 kayıtlı = 100 × 99 − 10 bilerek verilmeyen; sıralama yeniden hesaplananla aynı |
+| Gönderim | kayıpsız | ✅ 100/100 |
+| Dijitalleştirme kuyruğu | ölçülür | Son gönderiden 1.088 sn sonra boş (100/100 sunucunun sonucu); portfolyo varyantları etkinlik bittikten 716 sn sonra 100/100. Digitizer'ın hızı makineye bağlı (11.8'de 738 sn); akış kuyruğu beklemez. |
+
+Sunucu tarafı süreler (API'nin istek logu):
+
+| Uç | Adet | Ortanca | p95 | En kötü |
+|---|---:|---:|---:|---:|
+| `POST /votes` | 9.890 | 33 ms | 90 ms | 278 ms |
+| `GET /state` | 795 | 23 ms | 96 ms | 486 ms |
+| `GET /live-events/:slug` (etkinlik sayfası) | 300 | 130 ms | 663 ms | 1.203 ms |
+| `POST /join` | 100 | 45 ms | 164 ms | 278 ms |
+| `GET /stream` (açılış) | 100 | 16 ms | 49 ms | 133 ms |
+| `POST /submissions` | 100 | 970 ms | 1.066 ms | 1.089 ms |
+| `POST /submissions/complete` | 100 | 1.243 ms | 1.819 ms | 1.959 ms |
+
+En yavaşı etkinlik sayfası: okumaların çoğu 100 gönderimin aynı saniyesine düşüyor (uygulamanın gönderim ekranı açılırken ve gönderince okuması); `complete` da bu yüzden 11.8'den ~0,5 sn uzun. Gerçek akşamda gönderimler süreye yayılır; burada hepsi aynı anda (en sert durum). Uygulama durum her değiştiğinde sayfayı yeniden okusaydı (11.9 öncesi), her geçişte 100 okuma daha aynı ana düşerdi.
 
 ## Bulunan ve düzeltilenler (11.7)
 

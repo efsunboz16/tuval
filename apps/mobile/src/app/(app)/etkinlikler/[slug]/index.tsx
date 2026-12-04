@@ -2,7 +2,6 @@ import {
   formatCountdown,
   LIVE_EVENT_ACTIVE,
   LIVE_EVENT_JOINABLE,
-  LIVE_EVENT_SUBMITTING,
   liveStateDeadline,
   liveStateStatusAt,
   POST_COVER_SIZE,
@@ -19,11 +18,10 @@ import { Button } from '@/components/button';
 import { FormMessage } from '@/components/form';
 import { setActiveLiveEvent } from '@/features/live-events/active-event';
 import { ResultsCard } from '@/features/live-events/results-card';
-import { VoteSheet } from '@/features/live-events/vote-sheet';
 import { EmptyState, LoadError, OfflineNote, Skeleton } from '@/components/states';
 import { t } from '@/i18n';
 import { api, errorCodeOf } from '@/lib/api';
-import { formatDateTime, formatTime } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { useLiveEventChannel, useServerNow } from '@/lib/live-event-channel';
 import { refreshLiveEvents, useLiveEvent } from '@/lib/queries';
 import { makeStyles, spacing, type } from '@/theme';
@@ -43,17 +41,22 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * A live event (ROADMAP 11.1, 11.2, EVENTS.md §4): what, when, where, for whom, the places
- * left, and joining or leaving. The stage's QR code and the six-digit code lead here.
- * While it is out and not over, the status, the places and the countdown come live; a new
- * status reads the event again, so joining follows.
+ * A live event (ROADMAP 11.1, 11.2, 11.9; EVENTS.md §4): what, when, where, for whom, the
+ * places left, and joining or leaving. The stage's QR code and the six-digit code lead
+ * here. While it is out and not over, the status, the places and the countdown come live
+ * (only while this screen is on top: the room has the phone's one stream); a new status
+ * reads the event again, so joining follows. The evening itself (the photo, the vote, the
+ * places) happens in the room; joining goes there.
  */
 function LiveEventView({ event }: { event: LiveEventDetail }) {
   const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<JoinError | null>(null);
   const { viewer } = event;
-  const channel = useLiveEventChannel(LIVE_EVENT_ACTIVE.includes(event.status) ? event.id : null);
+  const [focused, setFocused] = useState(true);
+  const channel = useLiveEventChannel(
+    focused && LIVE_EVENT_ACTIVE.includes(event.status) ? event.id : null,
+  );
   const live = channel.state;
   const ticking = live?.status === 'drawing' || live?.status === 'submitting';
   const serverNow = useServerNow(channel.offsetMs, ticking);
@@ -61,13 +64,19 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
   const deadline = live ? liveStateDeadline(live, status) : null;
   const participantCount = live?.participantCount ?? event.participantCount;
 
-  // While this screen is open, the vote's push needs no banner.
+  // While this screen is open, the vote's push needs no banner; under the room it rests.
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       setActiveLiveEvent(event.id);
-      return () => setActiveLiveEvent(null);
+      return () => {
+        setFocused(false);
+        setActiveLiveEvent(null);
+      };
     }, [event.id]),
   );
+  const toRoom = () =>
+    router.push({ pathname: '/etkinlikler/[slug]/oda', params: { slug: event.slug } });
 
   const stored = live?.status ?? event.status;
   const shown = useRef(event.status);
@@ -91,6 +100,7 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
         );
       }
       await refreshLiveEvents();
+      if (action === 'join') toRoom();
     } catch {
       setError('generic');
     } finally {
@@ -193,32 +203,8 @@ function LiveEventView({ event }: { event: LiveEventDetail }) {
                   ? t('liveEvents.page.joinedOver')
                   : t('liveEvents.page.joinedRunning')}
             </Text>
-            {live && LIVE_EVENT_SUBMITTING.includes(status) ? (
-              <>
-                {live.viewer.submittedAt ? (
-                  <Text style={styles.body}>
-                    {t('liveEvents.page.sentAt', { time: formatTime(live.viewer.submittedAt) })}
-                  </Text>
-                ) : null}
-                <Button
-                  variant={live.viewer.submittedAt ? 'outline' : 'primary'}
-                  onPress={() =>
-                    router.push({ pathname: '/yukle/kamera', params: { etkinlik: event.slug } })
-                  }
-                >
-                  {live.viewer.submittedAt
-                    ? t('liveEvents.page.retake')
-                    : t('liveEvents.page.take')}
-                </Button>
-              </>
-            ) : null}
-            {live?.viewer.canVote ? (
-              <VoteSheet
-                eventId={event.id}
-                state={live}
-                offsetMs={channel.offsetMs}
-                slideSeconds={event.settings.slideSeconds}
-              />
+            {LIVE_EVENT_ACTIVE.includes(status) ? (
+              <Button onPress={toRoom}>{t('liveEvents.page.toRoom')}</Button>
             ) : null}
             {LIVE_EVENT_JOINABLE.includes(event.status) ? (
               <Button variant="outline" disabled={busy} onPress={() => void act('leave')}>

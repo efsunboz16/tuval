@@ -33,7 +33,16 @@ describe('parseAppLink', () => {
   });
 
   it.each([
+    ['https://tuval.app/etkinlikler/canli-cizim-k3f9/oda'],
+    ['tuval://etkinlikler/canli-cizim-k3f9/oda/'],
+  ])('reads a live event room %s', (text) => {
+    expect(parseAppLink(text)).toEqual({ kind: 'live_room', slug: 'canli-cizim-k3f9' });
+  });
+
+  it.each([
     ['https://tuval.app/etkinlikler/katil'],
+    ['https://tuval.app/etkinlikler/katil/oda'],
+    ['https://tuval.app/etkinlikler/a/oda/x'],
     ['https://tuval.app/etkinlikler/Canli_Cizim'],
     ['https://tuval.app/etkinlikler/a/sahne'],
     ['hello'],

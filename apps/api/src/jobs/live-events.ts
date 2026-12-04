@@ -1,4 +1,4 @@
-import { liveEventJoinPath } from '@tuval/shared';
+import { liveEventRoomPath } from '@tuval/shared';
 
 import { findLiveEventById, listSubmitterTokens } from '../modules/live-events/repository';
 import { announceFinished } from '../modules/live-events/results';
@@ -40,7 +40,7 @@ export const pushLiveVote: JobHandler<'live-event.vote-push'> = async (deps, dat
     body: 'Oylama başladı. Eserlere telefonundan puan ver.',
     data: {
       notificationId: null,
-      path: liveEventJoinPath(event.slug).slice(1),
+      path: liveEventRoomPath(event.slug).slice(1),
       liveEventId: event.id,
     },
   }));

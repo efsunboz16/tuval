@@ -20,8 +20,8 @@ const KNOWN = [
 type CodeError = (typeof KNOWN)[number] | 'shape' | 'tooMany' | 'generic';
 
 /**
- * Joining with the code on the stage (ROADMAP 11.1, EVENTS.md §3): six digits, then the
- * event's screen. The QR code on the stage does the same through the scanner.
+ * Joining with the code on the stage (ROADMAP 11.1, 11.9, EVENTS.md §3): six digits, then
+ * the room. The stage's QR code opens the event's page, where joining leads there too.
  */
 export default function LiveEventCodeScreen() {
   const styles = useStyles();
@@ -40,7 +40,7 @@ export default function LiveEventCodeScreen() {
       if (res.status === 200) {
         const joined = await res.json();
         await refreshLiveEvents();
-        router.replace({ pathname: '/etkinlikler/[slug]', params: { slug: joined.slug } });
+        router.replace({ pathname: '/etkinlikler/[slug]/oda', params: { slug: joined.slug } });
         return;
       }
       if (status === 429) return setError('tooMany');

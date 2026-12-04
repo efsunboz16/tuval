@@ -1444,8 +1444,8 @@
       "announcement": "Duyuruyu oku",
       "join": "Katıl",
       "leave": "Ayrıl",
-      "joined": "Katıldın. Etkinlik başlayınca buradan devam edeceksin.",
-      "joinedRunning": "Katıldın. Etkinlik sürüyor; süre yukarıda.",
+      "joined": "Katıldın. Etkinlik başlayınca odada devam edeceksin.",
+      "joinedRunning": "Katıldın. Etkinlik sürüyor; sayaç, fotoğraf ve oylama odada.",
       "blocked": {
         "sign_in": "Katılmak için giriş yap.",
         "not_eligible": "Bu etkinliğe yalnızca kulüp üyeleri katılabilir.",
@@ -1459,10 +1459,8 @@
         "generic": "Olmadı. Tekrar dene."
       },
       "cancelledNote": "Bu etkinlik iptal edildi.",
-      "take": "Fotoğrafını çek",
-      "retake": "Yeniden çek",
-      "sentAt": "Eserin saat {time}’de gönderildi.",
-      "joinedOver": "Bu etkinliğe katıldın."
+      "joinedOver": "Bu etkinliğe katıldın.",
+      "toRoom": "Odaya git"
     },
     "code": {
       "title": "Kodla katıl",
@@ -1496,7 +1494,7 @@
       "replaced": "Önceki gönderinin yerini aldı. Süre bitene kadar yine değiştirebilirsin.",
       "retry": "Tekrar dene",
       "retake": "Yeniden çek",
-      "back": "Etkinliğe dön",
+      "back": "Odaya dön",
       "errors": {
         "late": "Süre doldu; bu fotoğraf sayılmadı.",
         "closed": "Gönderim kapandı.",
@@ -1506,30 +1504,51 @@
         "failed": "Gönderilemedi. Tekrar dene."
       }
     },
-    "vote": {
-      "title": "Oylama",
-      "slide": "Eser {index} / {count}",
-      "close": "Kapat",
-      "reopen": "Oy ekranını aç",
-      "timeLeft": "Bu eser için kalan süre",
-      "workAlt": "Sahnede oylanan eser",
-      "prompt": "Bu esere kaç puan verirsin?",
-      "score": "{score} puan",
-      "scale": "1 en az, 5 en çok",
-      "voted": "Oyun alındı: {score}",
-      "waitNext": "Sıradaki eser birazdan.",
-      "own": "Bu senin eserin",
-      "paused": "Duraklatıldı",
-      "between": "Sıradaki eser geliyor…",
-      "intro": "Oylama başlıyor…",
-      "done": "Oylama bitti. Sonuçlar birazdan.",
-      "errors": {
-        "closed": "Bu eserin oylaması bitti.",
-        "own": "Kendi eserine oy veremezsin.",
-        "notSubmitted": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
-        "tooMany": "Çok hızlı denedin. Biraz bekle.",
-        "offline": "Oy gönderilemedi. Bağlantını kontrol et.",
-        "failed": "Oy gönderilemedi. Tekrar dene."
+    "room": {
+      "title": "Oda",
+      "connecting": "Bağlanıyor…",
+      "reconnecting": "Bağlantı yeniden kuruluyor…",
+      "waiting": "Katıldın",
+      "waitingHint": "Kurucu başlatınca burada sayaç ve fotoğraf çekme düğmesi çıkacak. Bu ekran açık kalsın.",
+      "people": "{count} kişi katıldı",
+      "drawingLeft": "Çizim için kalan süre",
+      "submitLeft": "Fotoğrafını göndermek için kalan süre",
+      "take": "Fotoğrafını çek",
+      "takeHint": "Çizimin bitince kâğıdı düz bir yere koy; tamamı kadraja girsin.",
+      "retake": "Yeniden çek",
+      "sentAt": "Eserin saat {time}’de gönderildi. Süre bitene kadar yenisiyle değiştirebilirsin.",
+      "intro": "Oylama başlıyor",
+      "introHint": "Eserler sahnede sırayla gelecek; her biri için buradan puan ver.",
+      "vote": {
+        "slide": "Eser {index} / {count}",
+        "timeLeft": "Bu eser için kalan süre",
+        "paused": "Duraklatıldı",
+        "prompt": "Sahnedeki esere puan ver",
+        "score": "{score} puan",
+        "voted": "Puanın alındı",
+        "waitNext": "Sıradaki eser birazdan.",
+        "own": "Bu senin eserin",
+        "ownHint": "Kendi eserine puan veremezsin; sıradakini bekle.",
+        "between": "Sıradaki eser geliyor…",
+        "intro": "Oylama başlıyor",
+        "done": "Oylama bitti. Sonuçlar birazdan sahnede.",
+        "watch": "Sahneyi izle",
+        "watchHint": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
+        "errors": {
+          "closed": "Bu eserin oylaması bitti.",
+          "own": "Kendi eserine oy veremezsin.",
+          "notSubmitted": "Oy vermek için bu etkinliğe eser göndermiş olmalısın.",
+          "tooMany": "Çok hızlı denedin. Biraz bekle.",
+          "offline": "Oy gönderilemedi. Bağlantını kontrol et.",
+          "failed": "Oy gönderilemedi. Tekrar dene."
+        }
+      },
+      "final": {
+        "rank": "{rank}.",
+        "of": "{count} eser arasında",
+        "notPlaced": "Eserin sıralamaya girmedi.",
+        "top": "İlk beş",
+        "toEvent": "Etkinlik sayfasına dön"
       }
     },
     "results": {

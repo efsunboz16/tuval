@@ -15,6 +15,17 @@ pnpm --filter @tuval/digitizer dev
 
 Telefonun Chrome'unda `http://localhost:3000`. `localhost` güvenli bağlam sayılır (kamera, `crypto.subtle`); QR'daki adres de `localhost:3000` olduğundan telefonda açılır. Doğrulama e-postası için telefonda `localhost:8025` (Mailpit). Sonra doğrudan **5. Prova akışı**. Wi-Fi tarifi (1–4) iOS ve birden çok telefon için.
 
+### Uygulamayla (ROADMAP 11.9)
+
+Telefonda geliştirme sürümü (`app.tuval.dev`, `pnpm --filter mobile android` ile bir kez kurulur) varsa aynı USB yolu uygulamaya da yeter; Metro için 8081 de yönlendirilir:
+
+```bash
+adb reverse tcp:8081 tcp:8081
+pnpm --filter mobile start                    # uygulamayı aç, Metro'ya bağlanır
+```
+
+Uygulamada **Kulüpler** sekmesinde **Kodla katıl** → sahnedeki kodu yaz → oda açılır (QR okutulursa etkinlik ekranı açılır, **Katıl** → oda). Akış web odasıyla aynıdır (5. Prova akışı); farklar: çekim uygulamanın rehberli kamerasıyla, gönderince 1,5 sn sonra odaya dönülür; oda açıkken ekran kararmaz; uygulama arkadayken oylama başlarsa gelen bildirim odayı açar.
+
 ### Odayı botlarla doldurmak
 
 Tek telefonla oy verilecek başka eser olmaz (kendi eserine oy yok). Kurucunun açtığı etkinliğe prova botları katılıp eser gönderir ve her slaytta oy verir; kurucu yine sensin:

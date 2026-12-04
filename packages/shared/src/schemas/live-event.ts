@@ -763,3 +763,11 @@ export function formatCountdown(ms: number): string {
 export function liveEventJoinPath(slug: string): string {
   return `/etkinlikler/${slug}`;
 }
+
+/**
+ * A participant's room (ROADMAP 11.8, 11.9): the countdown, the photo, the vote. The same
+ * address on the web and in the app, so the vote's push opens it on either.
+ */
+export function liveEventRoomPath(slug: string): string {
+  return `${liveEventJoinPath(slug)}/oda`;
+}

@@ -2,12 +2,13 @@
 
 import {
   LIVE_EVENT_SCORES,
+  ROOM_TICKING,
   formatCountdown,
   liveStateDeadline,
-  liveStateStatusAt,
   ownPlaceOf,
   placeLinesOf,
   remainingMs,
+  roomPhaseOf,
   voteAnswerOf,
   voteScreenOf,
   type LiveEventState,
@@ -26,15 +27,6 @@ import { cn } from '@/lib/utils';
 
 import { RoomResults, SendWork } from './participant-panel';
 
-/** The phases a phone's room ticks through (the clock moves them on the screen too). */
-const TICKING: readonly LiveEventStatus[] = [
-  'drawing',
-  'submitting',
-  'closed',
-  'voting',
-  'results',
-];
-
 /**
  * A participant's room on their phone (ROADMAP 11.8, EVENTS.md §4): one screen for the
  * whole evening, following the live channel on the server's clock. In the lobby it waits;
@@ -48,16 +40,10 @@ export function Room({ eventId, slug, title }: { eventId: string; slug: string; 
   const t = useTranslations('liveEvents.room');
   const live = useLiveEventChannel(eventId);
   const state = live.state;
-  const ticking = state !== null && TICKING.includes(state.status);
+  const ticking = state !== null && ROOM_TICKING.includes(state.status);
   const serverNow = useServerNow(live.offsetMs, ticking, 250);
-  const status = state ? liveStateStatusAt(state, serverNow) : null;
-  const voting = state?.voting ?? null;
-  const intro =
-    status === 'closed' ||
-    (status === 'voting' &&
-      voting !== null &&
-      !voting.done &&
-      Date.parse(voting.slideStartedAt) > serverNow);
+  const room = state ? roomPhaseOf(state, serverNow) : null;
+  const status = room?.status ?? null;
 
   return (
     <div
@@ -79,11 +65,11 @@ export function Room({ eventId, slug, title }: { eventId: string; slug: string; 
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {!state || !status ? (
+        {!state || !room ? (
           <Middle>
             <p className="type-body text-muted-foreground">{t('connecting')}</p>
           </Middle>
-        ) : status === 'published' || status === 'lobby' ? (
+        ) : room.phase === 'waiting' ? (
           <Middle>
             <p className="type-h2">{t('waiting')}</p>
             <p className="max-w-[32ch] type-body text-muted-foreground">{t('waitingHint')}</p>
@@ -91,26 +77,26 @@ export function Room({ eventId, slug, title }: { eventId: string; slug: string; 
               {t('people', { count: state.participantCount })}
             </p>
           </Middle>
-        ) : status === 'drawing' || status === 'submitting' ? (
-          <Drawing state={state} status={status} serverNow={serverNow} />
-        ) : intro ? (
+        ) : room.phase === 'drawing' ? (
+          <Drawing state={state} status={room.status} serverNow={serverNow} />
+        ) : room.phase === 'intro' ? (
           <Middle>
             <p data-intro="title" className="type-display">
               {t('intro')}
             </p>
             <p className="type-body text-muted-foreground">{t('introHint')}</p>
           </Middle>
-        ) : status === 'voting' ? (
+        ) : room.phase === 'voting' ? (
           <Vote state={state} serverNow={serverNow} />
-        ) : status === 'results' ? (
+        ) : room.phase === 'results' ? (
           <div className="grid content-start gap-6 p-4">
             <RoomResults state={state} />
           </div>
-        ) : status === 'finished' ? (
+        ) : room.phase === 'finished' ? (
           <Final state={state} slug={slug} />
         ) : (
           <Middle>
-            <p className="type-h2">{t(`status.${status}`)}</p>
+            <p className="type-h2">{t(`status.${room.status}`)}</p>
           </Middle>
         )}
       </main>
