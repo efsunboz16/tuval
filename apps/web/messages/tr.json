@@ -1019,6 +1019,8 @@
     "title": "Kulüpler",
     "metaDescription": "Okul kulüpleri ve sanat toplulukları: duyuruları, yarışmaları ve üyeleri.",
     "intro": "Okul kulüpleri ve sanat toplulukları. Bir kulübe davet bağlantısıyla ya da kulübün izin verdiği yolla katılırsın.",
+    "mine": "Kulüplerim",
+    "mineNone": "Henüz bir kulübe üye değilsin. Kulüplere davet bağlantısıyla ya da kulübün sayfasından katılırsın.",
     "create": "Kulüp kur",
     "schoolType": {
       "universite": "Üniversite",

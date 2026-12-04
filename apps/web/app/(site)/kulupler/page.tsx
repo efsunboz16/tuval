@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { fieldClassName, Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CLUBS_PATH, NEW_CLUB_PATH } from '@/lib/club-paths';
+import { clubPath, CLUBS_PATH, NEW_CLUB_PATH } from '@/lib/club-paths';
 import { directoryQuery, loadDirectory, parseDirectoryParams } from '@/lib/clubs';
 import { CONTINUE_PARAM } from '@/lib/paths';
 import { getSession } from '@/lib/session';
@@ -36,9 +36,10 @@ export async function generateMetadata({
 }
 
 /**
- * The club directory (ROADMAP 6.2) on paper: the poster title, the filters as a plain GET
- * form (so they work before and without the script), then the clubs in a ruled grid,
- * more loading as the end comes near. Active, public clubs only (the API decides).
+ * The club directory (ROADMAP 6.2) on paper: the poster title, signed in one's own clubs
+ * first (as in the app), the filters as a plain GET form (so they work before and without
+ * the script), then the clubs in a ruled grid, more loading as the end comes near. Active,
+ * public clubs only (the API decides).
  */
 export default async function ClubsPage({ searchParams }: PageProps<'/kulupler'>) {
   const params = await searchParams;
@@ -65,6 +66,37 @@ export default async function ClubsPage({ searchParams }: PageProps<'/kulupler'>
         </div>
         <p className="type-body max-w-[60ch] text-muted-foreground">{t('intro')}</p>
       </header>
+
+      {session ? (
+        <section aria-labelledby="clubs-mine" className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <SectionRule />
+          <h2 id="clubs-mine" className="type-h3">
+            {t('mine')}
+          </h2>
+          {session.clubs.length > 0 ? (
+            <ul data-slot="my-clubs" className="grid pt-px pl-px sm:grid-cols-2 lg:grid-cols-3">
+              {session.clubs.map((club) => (
+                <li
+                  key={club.slug}
+                  className="relative -mt-px -ml-px flex items-baseline justify-between gap-4 border border-cetvel p-4 has-[a:focus-visible]:focus-ring"
+                >
+                  <Link
+                    href={clubPath(club.slug)}
+                    className="type-title min-w-0 text-balance after:absolute after:inset-0 hover:underline hover:underline-offset-4 focus-visible:shadow-none"
+                  >
+                    {club.name}
+                  </Link>
+                  <span className="shrink-0 type-label-info text-muted-foreground">
+                    {t(`role.${club.role}`)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="type-body max-w-[60ch] text-muted-foreground">{t('mineNone')}</p>
+          )}
+        </section>
+      ) : null}
 
       <section aria-labelledby="clubs-list" className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <SectionRule />

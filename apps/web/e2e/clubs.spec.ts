@@ -67,6 +67,13 @@ test('a verified user makes a club, gives it a logo and finds it', async ({ page
   await expect(page.getByText('Herkes katılabilir')).toBeVisible();
   const pending = await page.getByText('Onay bekliyor').isVisible();
 
+  // The directory shows it first, among one's own clubs, with one's role.
+  await page.goto('/kulupler');
+  const mine = page.locator('[data-slot=my-clubs]');
+  await expect(mine.getByRole('link', { name })).toBeVisible();
+  await expect(mine.getByText('Sahibi')).toBeVisible();
+  await page.goto(clubUrl);
+
   // Its members tab lists the owner.
   await page.getByRole('link', { name: 'Üyeler' }).click();
   await expect(page).toHaveURL(`${clubUrl}?sekme=uyeler`);
