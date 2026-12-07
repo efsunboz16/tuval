@@ -72,3 +72,16 @@ def test_many_issues_mean_retake(sharp):
     result = assess(bad, bad, 0.1, S8)
     assert result["score"] < S8["retakeBelow"]
     assert result["verdict"] == "retake"
+
+
+def test_uncertain_corners_are_never_good_from_1_6_0(sharp):
+    # Before 1.6.0 doubtful corners only cost points; from 1.6.0 they mean "retake"
+    # (ROADMAP 12.3a): a work cut in half must not read "looks good".
+    before = assess(sharp, sharp, 0.45, S8)
+    assert codes(before) == ["CORNERS_UNCERTAIN"]
+    assert before["verdict"] == "good"
+    now = assess(sharp, sharp, 0.45, load_params("1.6.0")["S8"])
+    assert codes(now) == ["CORNERS_UNCERTAIN"]
+    assert now["score"] >= S8["retakeBelow"]
+    assert now["verdict"] == "retake"
+    assert assess(sharp, sharp, 0.9, load_params("1.6.0")["S8"])["verdict"] == "good"

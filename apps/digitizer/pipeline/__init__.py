@@ -5,7 +5,8 @@
 
 S1 also asks a segmentation model (1.5.0, ROADMAP 9.7, pipeline/segment.py) where the
 work is; its quad is a candidate the classic detector weighs, and without the model file
-S1 is the classic one.
+S1 is the classic one. A result far from the camera's suggestion is marked uncertain
+(1.6.0, ROADMAP 12.3a).
 A calibration card beside the work (1.4.0, ROADMAP 9.6c) is looked for first: S1 does not
 take it for the work, S3 and S4 leave it out of the surround, and S4 corrects the colour
 by it. Without a card everything runs as in 1.3.0.
@@ -47,7 +48,7 @@ from pipeline.quality import assess
 from pipeline.segment import segment
 from pipeline.srgb import to_linear, to_srgb
 
-PIPELINE_VERSION = "1.5.0"
+PIPELINE_VERSION = "1.6.0"
 
 
 @dataclass(frozen=True)
@@ -153,6 +154,8 @@ def process(
                 "confidence": confidence,
                 "suggested": suggestion is not None,
             }
+            if found.suggestion_overlap is not None:
+                record["S1"]["suggestionOverlap"] = found.suggestion_overlap
             if learned is not None:
                 record["S1"]["learned"] = learned.notes
 

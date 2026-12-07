@@ -84,6 +84,21 @@ def test_uses_the_phones_suggestion_and_says_so(photo):
     assert result.params["S1"]["suggested"] is True
 
 
+def test_a_suggestion_elsewhere_asks_to_check_the_corners(photo):
+    # The camera saw a quad in the photo's corner, away from the work (ROADMAP 12.3a).
+    elsewhere = np.array([[10, 10], [150, 12], [148, 120], [12, 118]], dtype=np.float64)
+    result = process(photo, Hints(suggested_corners=elsewhere), 4096)
+    assert np.linalg.norm(result.corners - QUAD, axis=1).max() < 4
+    assert result.params["S1"]["suggestionOverlap"] < 0.5
+    assert "CORNERS_UNCERTAIN" in [issue["code"] for issue in result.quality["issues"]]
+    # Corners in doubt are never "looks good".
+    assert result.quality["verdict"] == "retake"
+    agreeing = process(photo, Hints(suggested_corners=QUAD + 5.0), 4096)
+    assert agreeing.params["S1"]["suggestionOverlap"] > 0.9
+    assert "CORNERS_UNCERTAIN" not in [issue["code"] for issue in agreeing.quality["issues"]]
+    assert agreeing.quality["verdict"] == "good"
+
+
 def test_ignores_a_broken_suggestion(photo):
     # Corners outside the photo (a stale detection): not an error, just not used.
     broken = np.array([[-500, -500], [5000, -500], [5000, 5000], [-500, 5000]], dtype=np.float64)

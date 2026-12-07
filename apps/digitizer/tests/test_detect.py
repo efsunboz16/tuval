@@ -143,6 +143,47 @@ def test_the_phones_suggestion_picks_which_work(pattern):
     assert corner_error(kept.corners, chosen) < 4
 
 
+S1_16 = load_params("1.6.0")["S1"]
+
+
+def two_works(pattern: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    photo = np.full((600, 800, 3), (228, 226, 220), np.uint8)
+    photo[100:500, 40:380] = cv2.resize(pattern, (340, 400))
+    photo[140:460, 430:760] = cv2.resize(pattern[::-1], (330, 320))
+    left = np.array([[40, 100], [380, 100], [380, 500], [40, 500]], dtype=np.float64)
+    right = np.array([[430, 140], [760, 140], [760, 460], [430, 460]], dtype=np.float64)
+    return photo, left, right
+
+
+def test_a_result_far_from_the_suggestion_is_not_certain(pattern):
+    # The camera framed the other work and the pipeline kept its own (ROADMAP 12.3a): one
+    # of the two is wrong, so the corners are not reported as certain.
+    photo, left, right = two_works(pattern)
+    params = {**S1_16, "suggestKeepOutline": 1.01}  # the suggestion cannot win here
+    alone = detect(photo, params)
+    chosen, other = (left, right) if corner_error(alone.corners, left) < 4 else (right, left)
+    assert alone.suggestion_overlap is None
+    assert alone.confidence > 0.7
+    found = detect(photo, params, suggestion=other + np.array([6.0, -5.0]))
+    assert corner_error(found.corners, chosen) < 4  # the result itself stands
+    assert found.suggestion_overlap is not None and found.suggestion_overlap < 0.1
+    assert found.confidence == S1_16["suggestDisagreeConfidence"]
+    # 1.5.0 said nothing of it.
+    before = detect(
+        photo,
+        {**load_params("1.5.0")["S1"], "suggestKeepOutline": 1.01},
+        suggestion=other + np.array([6.0, -5.0]),
+    )
+    assert before.confidence > 0.7 and before.suggestion_overlap is None
+
+
+def test_a_result_that_agrees_with_the_suggestion_keeps_its_confidence(pattern):
+    found = detect(scene(pattern, noise=2), S1_16, suggestion=QUAD + 6.0)
+    assert corner_error(found.corners, QUAD) < 3
+    assert found.suggestion_overlap is not None and found.suggestion_overlap > 0.9
+    assert found.confidence > 0.7
+
+
 def test_a_good_suggestion_keeps_the_work(pattern):
     found = detect(scene(pattern, noise=2), S1_12, suggestion=QUAD + 6.0)
     assert corner_error(found.corners, QUAD) < 3

@@ -82,9 +82,15 @@ def assess(
         issue("LOW_RESOLUTION", params["lowResolutionPenalty"])
 
     score = round(max(0.0, 100.0 - penalty))
+    good = score >= params["retakeBelow"]
+    # Corners in doubt (1.6.0, ROADMAP 12.3a): the work may be cut, or not the work at all;
+    # that is never "looks good", whatever the rest scores.
+    uncertain = any(i["code"] == "CORNERS_UNCERTAIN" for i in issues)
+    if uncertain and params.get("uncertainCornersRetake", False):
+        good = False
     return {
         "score": score,
-        "verdict": "good" if score >= params["retakeBelow"] else "retake",
+        "verdict": "good" if good else "retake",
         "issues": issues,
         "measures": {
             "glarePct": round(glare, 3),

@@ -24,6 +24,16 @@ itself never becomes a candidate: fitted to the edges from a few percent away, a
 latches onto a painting's own strokes, and measured on the evaluation sets that made
 results worse. The steps after (a plain backdrop round the work, refinement) apply to the
 winner either way.
+
+When the result and the suggestion hardly cover the same area (1.6.0, ROADMAP 12.3a), one
+of them is wrong: in the phone rehearsal a notebook or a laptop beside a dim book won, and
+the camera had the book. Taking a candidate near the suggestion instead did not help: the
+rehearsal's suggestions were loose and the candidates near them were not the book either,
+and on the evaluation sets the disagreements came after the winner (one agreeing with the
+suggestion) stepped onto a plain backdrop. So the result is kept but its confidence drops
+below S8's threshold: the person is told to check the corners instead of "looks good" on
+a work cut in half. A wrong suggestion with a right result gets the same warning; the
+evaluation sets count how often (DIGITIZATION.md §4, S1 note).
 """
 
 from __future__ import annotations
@@ -46,6 +56,9 @@ class Detection:
     # With "+plain": the backdrop's quad. On paper that may be the sheet, whose blank
     # margin belongs to the work; the person chooses ("Kenar boşluğunu dahil et").
     outer: np.ndarray | None = None
+    # With a suggestion (1.6.0): how much the result covers the same area as the camera's
+    # quad (intersection over union); None without one.
+    suggestion_overlap: float | None = None
 
 
 def detect(
@@ -183,7 +196,16 @@ def detect(
         if outer is not None:
             outer = refine(photo, outer, params)
     confidence = outline_support(corners * scale, support)
-    return Detection(corners, round(float(confidence), 3), best_method, outer)
+    agreement = None
+    if suggestion is not None and "suggestDisagree" in params:  # 1.6.0 on
+        hint = order_corners(np.asarray(suggestion, dtype=np.float64) * scale)
+        agreement = round(overlap(corners * scale, hint, (sw, sh)), 3)
+        # The camera saw the work somewhere else: one of the two is wrong, and a crisp
+        # neighbour (a notebook, a laptop, a table edge) often beats a dim work's own
+        # outline here. The result stands, but not as certain: S8 says to check the corners.
+        if agreement < params["suggestDisagree"]:
+            confidence = min(confidence, params["suggestDisagreeConfidence"])
+    return Detection(corners, round(float(confidence), 3), best_method, outer, agreement)
 
 
 def _lab(small: np.ndarray) -> np.ndarray:
