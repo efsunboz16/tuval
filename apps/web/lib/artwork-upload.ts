@@ -88,12 +88,17 @@ export async function sendRawPhoto(
 
 export async function startRun(
   artworkId: string,
-  input: { corners: DigitizeCorners | null; enhance: boolean },
+  input: {
+    corners: DigitizeCorners | null;
+    enhance: boolean;
+    /** The live camera's corners at the shot (ROADMAP 12.2); the server weighs them. */
+    suggestedCorners: DigitizeCorners | null;
+  },
 ): Promise<DigitizationState> {
   const res = await call(() =>
     api.artworks[':id'].digitize.$post({
       param: { id: artworkId },
-      json: { ...input, suggestedCorners: null },
+      json: input,
     }),
   );
   if (res.status !== 202) throw await refused(res);

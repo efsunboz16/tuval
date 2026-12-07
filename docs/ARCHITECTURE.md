@@ -532,7 +532,23 @@ Fotoğraf (dosya seç / sürükle-bırak / telefonda capture)
 ```
 - Kabul edilmeden bırakılan ham taslak silinir: adımdan çıkınca ve sayfa kapanırken (`pagehide`, `keepalive` DELETE); kaçan olursa gece temizliği.
 - Dijitalleştirici yoksa (`DIGITIZER_UNAVAILABLE`) ya da başarısızsa "Fotoğrafı olduğu gibi ekle": ham taslak silinir, fotoğraf `source: 'digitized'` taslakla gider (PUT + complete).
-- Canlı rehberli kamera (12.2) ve köşe ayarı (12.3) aynı sayfaya eklenir.
+- Köşe ayarı (12.3) aynı sayfaya eklenir.
+
+**Canlı rehberli kamera (12.2).** Telefonda **Fotoğraf çek**, tarayıcıda kamera varsa tam ekran canlı kamerayı açar (`components/upload/live-camera.tsx`, `lib/camera/`); yoksa, izin verilmezse ya da açılamazsa `capture` girişi (telefonun kamera uygulaması). Aynı kamera canlı etkinlik gönderisinde de kullanılır (`EVENTS.md §9`).
+```
+getUserMedia (arka kamera, ideal 4096×3072)
+  → 250 ms'de bir: createImageBitmap ile uzun kenarı 640 px kopya (yoksa sayfada tuvale çizilir)
+  → Web Worker (frame-check.worker.ts; açılamazsa aynı iş sayfada): OffscreenCanvas'a çiz → analyzeFrame + detectQuad
+  → frameIssues / settledIssues, smoothQuad, trackSteadiness, framingIssues   (packages/shared/src/camera)
+  → çerçeve SVG'de kadmiyum çizgiyle; köşeler 600 ms sabit kalınca otomatik çekim
+  → ImageCapture.takePhoto (yönü videoyla aynıysa) ya da tam boy video karesi (JPEG 0,95)
+  → prepareFrame → toMatchingPhoto (oran %3 içinde değilse öneri yok) → suggestedCorners
+```
+- Uygulamayla aynı modüller ve eşikler (`DIGITIZATION.md §3`); uygulama bunları VisionCamera worklet'lerinde, web Worker'da çalıştırır. Burst web'de yok: tek kare.
+- 12 MP videoyu sayfada tuvale çizmek telefonda bakış başına 80–450 ms sürüp bakışları saniyede 2'ye düşürüyordu (Xiaomi 2311DRK48G, Chrome 158); bitmap + Worker ile 4 bakış/sn, Worker'da 30–60 ms. Otomatik çekim kararı verdiği köşeleri doğrudan deklanşöre geçirir (son render'ınkini değil).
+- Düzlük `devicemotion` yerçekimiyle (≤ 5 Hz); iOS izni dokunuşta istenir. Sensör yoksa gösterge görünmez.
+- Otomatik çekim aç/kapa (varsayılan açık) `localStorage`'da (`tuval_camera_auto`). Rehberlik isteğe bağlıdır: deklanşör her zaman çalışır, uyarılar çekimi engellemez; yalnızca parlama/bulanıklık ve kenara değen eser otomatik çekimi bekletir.
+- `Permissions-Policy: camera=(self)`: kamera yalnızca sitenin kendi sayfalarında açılır; çerçeveler ve başka origin'ler alamaz.
 
 ### 8.3 Görsel işleme hattı (`artwork.process`)
 1. Mobil: dijitalleştirilmiş JPEG (uzun kenar ≤ 4096 px, kalite 0.92, sRGB) + isteğe bağlı orijinal kare. HEIC cihazda JPEG'e çevrilir.

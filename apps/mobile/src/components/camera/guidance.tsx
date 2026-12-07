@@ -1,11 +1,16 @@
 import Feather from '@expo/vector-icons/Feather';
-import type { DigitizeIssueCode } from '@tuval/shared';
+import {
+  BURST_FRAMES,
+  LEVEL_TOLERANCE_DEGREES,
+  type BurstStep,
+  type DigitizeIssueCode,
+  type FrameMetrics,
+  type FramingCode,
+  type Level,
+  type LiveIssueCode,
+} from '@tuval/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BURST_FRAMES, type BurstStep } from '@/features/camera/burst';
-import type { FrameMetrics, LiveIssueCode } from '@/features/camera/frame-quality';
-import type { FramingCode } from '@/features/camera/framing';
-import { LEVEL_TOLERANCE_DEGREES, type Level } from '@/features/camera/level';
 import { t } from '@/i18n';
 import { selectionTick } from '@/lib/haptics';
 import { pigments, radius, spacing, studio, type } from '@/theme';

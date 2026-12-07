@@ -1,24 +1,34 @@
 'use client';
 
+import { toMatchingPhoto, type DigitizeCorners } from '@tuval/shared';
 import { CameraIcon, ImageIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 
 import { FormMessage } from '@/components/auth/fields';
+import { LiveCamera, type CameraShot } from '@/components/upload/live-camera';
 import { Button } from '@/components/ui/button';
+import { askForMotion } from '@/lib/camera/use-level';
+import { canUseLiveCamera } from '@/lib/camera/use-live-camera';
 import { isMobileBrowser } from '@/lib/device';
 import { prepareFrame, type PreparedImage } from '@/lib/event-photo';
 import { cn } from '@/lib/utils';
 
-/**
- * The photo of the work (ROADMAP 12.1): chosen from the device, dropped on the page, or,
- * on a phone, taken with its camera through the browser. It is drawn upright and encoded
- * again as JPEG before anything is sent (`prepareFrame`: no EXIF, no location).
- */
 /** The device does not turn into another one while the page is open. */
 const unchanging = () => () => undefined;
 
-export function PhotoStep({ onReady }: { onReady: (frame: PreparedImage) => void }) {
+/**
+ * The photo of the work (ROADMAP 12.1–12.2): chosen from the device, dropped on the page,
+ * or, on a phone, taken with the guided camera (`LiveCamera`; without one, the phone's own
+ * camera app). It is drawn upright and encoded again as JPEG before anything is sent
+ * (`prepareFrame`: no EXIF, no location). The camera's corners go along as a suggestion,
+ * in the prepared frame's pixels.
+ */
+export function PhotoStep({
+  onReady,
+}: {
+  onReady: (frame: PreparedImage, suggested: DigitizeCorners | null) => void;
+}) {
   const t = useTranslations('webUpload.photo');
   const files = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -27,8 +37,9 @@ export function PhotoStep({ onReady }: { onReady: (frame: PreparedImage) => void
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'unreadable' | 'notImage' | null>(null);
+  const [live, setLive] = useState(false);
 
-  async function choose(file: File | undefined) {
+  async function choose(file: File | undefined, shot?: CameraShot) {
     if (!file) return;
     setError(null);
     // HEIC often comes without a type; the browser decides whether it can draw it.
@@ -38,12 +49,25 @@ export function PhotoStep({ onReady }: { onReady: (frame: PreparedImage) => void
     }
     setBusy(true);
     try {
-      onReady(await prepareFrame(file));
+      const frame = await prepareFrame(file);
+      const upright = shot?.upright;
+      onReady(
+        frame,
+        upright ? toMatchingPhoto(upright, frame.file.width, frame.file.height) : null,
+      );
     } catch {
       // Not an image the browser can draw (PhotoUnreadable), or out of memory doing so.
       setError('unreadable');
       setBusy(false);
     }
+  }
+
+  /** The guided camera where the browser has one, the phone's camera app otherwise. */
+  async function takePhoto() {
+    if (!canUseLiveCamera()) return open(camera.current);
+    // iOS lets a page read the motion sensor only when asked from a tap.
+    await askForMotion();
+    setLive(true);
   }
 
   const open = (input: HTMLInputElement | null) => {
@@ -78,7 +102,7 @@ export function PhotoStep({ onReady }: { onReady: (frame: PreparedImage) => void
         <p className="max-w-prose type-body">{phone ? t('leadPhone') : t('lead')}</p>
         <div className="flex flex-wrap justify-center gap-3">
           {phone ? (
-            <Button type="button" size="lg" disabled={busy} onClick={() => open(camera.current)}>
+            <Button type="button" size="lg" disabled={busy} onClick={() => void takePhoto()}>
               <CameraIcon aria-hidden />
               {t('take')}
             </Button>
@@ -121,6 +145,19 @@ export function PhotoStep({ onReady }: { onReady: (frame: PreparedImage) => void
         tabIndex={-1}
         aria-hidden
         onChange={(event) => void choose(event.target.files?.[0])}
+      />
+
+      <LiveCamera
+        open={live}
+        onOpenChange={setLive}
+        onShot={(shot) => {
+          setLive(false);
+          void choose(shot.file, shot);
+        }}
+        onFallback={() => {
+          setLive(false);
+          open(camera.current);
+        }}
       />
 
       {error ? <FormMessage tone="error">{t(`errors.${error}`)}</FormMessage> : null}

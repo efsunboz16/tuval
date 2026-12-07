@@ -306,6 +306,21 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 
 **Tarayıcıdan eser ekle `/panel/eser-ekle`** (ROADMAP 12.1): panel düzeninde, üstte sıralı adımlar (1. Fotoğraf · 2. Bilgiler · 3. Sonuç), her adımın başlığı odağı alır. Fotoğraf: kesikli çizgili bırakma alanı, telefonda önce **Fotoğraf çek**, sonra **Fotoğraf seç**; altında üç çekim ipucu. Bilgiler: geniş ekranda solda fotoğraf (kırpılmaz), sağda uygulamanın künye alanları. Sonuç: sunucunun düzelttiği eser `muted` zeminde sığdığı en büyük boyda (döndürülünce kutu yeniden boyutlanır, eser kırpılmaz), altında sunucunun kalite notları, **Sola / Sağa döndür**, birincil **Bu hâliyle ekle**. Sunucu düzeltemezse hata satırı + **Fotoğrafı olduğu gibi ekle**.
 
+**Tarayıcı kamerası** (ROADMAP 12.2; eser ekleme ve canlı etkinlik gönderisi): tam ekran, koyu (`gece`), uygulamanın kamera ekranıyla aynı dil. Video kırpılmadan (`contain`); eserin köşeleri `kadmiyum` çizgi ve noktalarla, otomatik çekim yaklaştıkça çizgi kalınlaşır. Üstte solda düzlük göstergesi (sensör yoksa yok), sağda kapat. Altta uyarı çipleri (`gece` %70), durum satırı ("Sabit tut, otomatik çekiliyor…"), ortada 76 px deklanşör, sağında **Otomatik çekim** anahtarı. Kamera açılamazsa sebep + **Telefonun kamerasıyla çek**.
+```
+┌──────────────────────────┐
+│ Telefon masaya paralel  ✕│
+│ ┌──────────────────────┐ │
+│ │   ●────────────●     │ │  ← kadmiyum köşe çizgisi
+│ │   │   eser     │     │ │
+│ │   ●────────────●     │ │
+│ └──────────────────────┘ │
+│   [ Biraz yaklaş… ]      │
+│ Sabit tut, otomatik…     │
+│        (◯)   [⏻] Otomatik│
+└──────────────────────────┘
+```
+
 ### 5.4 Mobil
 - 5 sekme: Akış · Keşfet · **Ekle** (ortada, büyük, `payne` dolgu) · Kulüpler · Profil.
 - Kamera ekranları koyu (`#0F2233`): stüdyo hissi, eserin renkleri ekran parlaklığından etkilenmez.

@@ -1,6 +1,11 @@
 'use client';
 
-import { EMPTY_DRAFT, type DraftValues, type OwnArtwork } from '@tuval/shared';
+import {
+  EMPTY_DRAFT,
+  type DigitizeCorners,
+  type DraftValues,
+  type OwnArtwork,
+} from '@tuval/shared';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
@@ -21,9 +26,12 @@ import { releaseFrame, type PreparedImage } from '@/lib/event-photo';
 
 type Step =
   | { kind: 'photo' }
-  | { kind: 'label'; frame: PreparedImage }
-  | { kind: 'digitize'; frame: PreparedImage; label: LabelDraft }
+  | { kind: 'label'; frame: PreparedImage; suggested: Suggested }
+  | { kind: 'digitize'; frame: PreparedImage; suggested: Suggested; label: LabelDraft }
   | { kind: 'done'; artwork: OwnArtwork };
+
+/** The live camera's corners at the shot (ROADMAP 12.2), in the frame's pixels. */
+type Suggested = DigitizeCorners | null;
 
 const STEPS = ['photo', 'label', 'digitize'] as const;
 
@@ -75,20 +83,25 @@ export function WebUpload({ username }: { username: string }) {
       </h2>
 
       {step.kind === 'photo' ? (
-        <PhotoStep onReady={(ready) => setStep({ kind: 'label', frame: ready })} />
+        <PhotoStep
+          onReady={(ready, suggested) => setStep({ kind: 'label', frame: ready, suggested })}
+        />
       ) : step.kind === 'label' ? (
         <LabelStep
           frame={step.frame}
           values={values}
           onChange={setValues}
           onBack={restart}
-          onReady={(label) => setStep({ kind: 'digitize', frame: step.frame, label })}
+          onReady={(label) =>
+            setStep({ kind: 'digitize', frame: step.frame, suggested: step.suggested, label })
+          }
         />
       ) : step.kind === 'digitize' ? (
         <DigitizeStep
           frame={step.frame}
+          suggested={step.suggested}
           label={step.label}
-          onBack={() => setStep({ kind: 'label', frame: step.frame })}
+          onBack={() => setStep({ kind: 'label', frame: step.frame, suggested: step.suggested })}
           onRestart={restart}
           onAdded={(artwork) => setStep({ kind: 'done', artwork })}
         />

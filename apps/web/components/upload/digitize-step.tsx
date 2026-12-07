@@ -6,6 +6,7 @@ import {
   issueCodes,
   verdictOf,
   type DigitizationState,
+  type DigitizeCorners,
   type OwnArtwork,
 } from '@tuval/shared';
 import { RotateCcwIcon, RotateCwIcon } from 'lucide-react';
@@ -50,12 +51,15 @@ const RECOVERABLE = new Set<UploadProblem>(['unavailable', 'offline', 'failed', 
 
 export function DigitizeStep({
   frame,
+  suggested,
   label,
   onBack,
   onRestart,
   onAdded,
 }: {
   frame: PreparedImage;
+  /** The live camera's corners at the shot, in the frame's pixels (ROADMAP 12.2). */
+  suggested: DigitizeCorners | null;
   label: LabelDraft;
   onBack: () => void;
   onRestart: () => void;
@@ -97,7 +101,11 @@ export function DigitizeStep({
         }
         setPhase({ name: 'working' });
         const startedAt = Date.now();
-        let state = await startRun(artworkId.current, { corners: null, enhance: true });
+        let state = await startRun(artworkId.current, {
+          corners: null,
+          enhance: true,
+          suggestedCorners: suggested,
+        });
         for (;;) {
           if (!live) return;
           const verdict = verdictOf(state, startedAt, Date.now());
@@ -117,7 +125,7 @@ export function DigitizeStep({
     return () => {
       live = false;
     };
-  }, [attempt, frame, label]);
+  }, [attempt, frame, suggested, label]);
 
   async function accept(state: DigitizationState) {
     if (!artworkId.current) return;

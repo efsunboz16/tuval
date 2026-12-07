@@ -1,7 +1,6 @@
+import { levelOf, smoothGravity, type Gravity, type Level } from '@tuval/shared';
 import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-
-import { levelOf, smoothGravity, type Gravity, type Level } from './level';
 
 /**
  * Five readings a second, smoothed: the indicator follows the hand without trembling.

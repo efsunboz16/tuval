@@ -1,5 +1,6 @@
 import {
   liveEventSubmissionSchema,
+  type DigitizeCorners,
   liveEventSubmissionTicketSchema,
   type LiveEventSubmission,
 } from '@tuval/shared';
@@ -46,12 +47,14 @@ async function put(
 
 /**
  * Sends a live event's work from the browser (ROADMAP 11.6), the way the app does
- * (11.3): the draft with both files declared, the two PUTs to storage, then complete. No
- * corners: the server finds them when it digitizes. `onProgress` gets 0–1.
+ * (11.3): the draft with both files declared, the two PUTs to storage, then complete. The
+ * live camera's corners go as a suggestion (12.2); the server finds its own when it
+ * digitizes. `onProgress` gets 0–1.
  */
 export async function sendEventWork(
   eventId: string,
   photo: PreparedPhoto,
+  suggested: DigitizeCorners | null,
   onProgress: (share: number) => void,
 ): Promise<LiveEventSubmission> {
   const routes = api['live-events'][':id'];
@@ -59,7 +62,7 @@ export async function sendEventWork(
   try {
     begun = await routes.submissions.$post({
       param: { id: eventId },
-      json: { file: photo.raw.file, preview: photo.preview.file, suggestedCorners: null },
+      json: { file: photo.raw.file, preview: photo.preview.file, suggestedCorners: suggested },
     });
   } catch {
     throw new SendFailure('offline');

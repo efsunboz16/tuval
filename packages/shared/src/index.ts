@@ -1,6 +1,7 @@
 // Zod schemas, types, error codes and text helpers shared by web, mobile and API.
 export * from './app-links';
 export * from './brand';
+export * from './camera';
 export * from './cache-tags';
 export * from './color';
 export * from './errors';

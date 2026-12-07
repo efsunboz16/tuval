@@ -1,6 +1,22 @@
 import Feather from '@expo/vector-icons/Feather';
-import type { DigitizeCorners } from '@tuval/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  blocksAutoShot,
+  blocksBurstFrame,
+  BURST_STEPS,
+  burstProgress,
+  framingIssues,
+  nextBurst,
+  startBurst,
+  steadyProgress,
+  toPhoto,
+  toView,
+  trackSteadiness,
+  wantsBurst,
+  type Burst,
+  type DigitizeCorners,
+  type Steadiness,
+} from '@tuval/shared';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -33,23 +49,6 @@ import {
   RetakeBanner,
 } from '@/components/camera/guidance';
 import { QuadOverlay } from '@/components/camera/quad-overlay';
-import {
-  BURST_STEPS,
-  blocksBurstFrame,
-  burstProgress,
-  nextBurst,
-  startBurst,
-  wantsBurst,
-  type Burst,
-} from '@/features/camera/burst';
-import { toPhoto, toView } from '@/features/camera/frame-space';
-import {
-  blocksAutoShot,
-  framingIssues,
-  steadyProgress,
-  trackSteadiness,
-  type Steadiness,
-} from '@/features/camera/framing';
 import { AUTO_CAPTURE_KEY, TIPS_SEEN_KEY } from '@/features/camera/tips';
 import { useFrameChecks } from '@/features/camera/use-frame-checks';
 import { useLevel } from '@/features/camera/use-level';

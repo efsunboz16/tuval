@@ -59,7 +59,9 @@ const securityHeaders = (framing: 'none' | 'self') => [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: framing === 'self' ? 'SAMEORIGIN' : 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  // The guided camera (ROADMAP 12.2) films the work on this site's own pages; no frame or
+  // other origin gets the camera, and nothing here needs the microphone or the location.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
   ...(servedOverHttps
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
     : []),

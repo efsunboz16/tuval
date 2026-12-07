@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toPhoto, toUpright, toView } from './frame-space';
+import { toMatchingPhoto, toPhoto, toUpright, toView } from './frame-space';
 
 /** A quad near the top-left of an upright 3:4 (portrait) picture, as normalized points. */
 const UPRIGHT = [0.1, 0.2, 0.5, 0.2, 0.5, 0.6, 0.1, 0.6];
@@ -68,5 +68,24 @@ describe('toPhoto', () => {
 
   it('gives no suggestion when the photo is the other way round', () => {
     expect(toPhoto({ points: UPRIGHT, aspect: 0.75 }, 4000, 3000)).toBeNull();
+  });
+});
+
+describe('toMatchingPhoto', () => {
+  const upright = { points: [0.1, 0.2, 0.9, 0.2, 0.9, 0.8, 0.1, 0.8], aspect: 4 / 3 };
+
+  it('maps onto a photo of the same shape, at any size', () => {
+    expect(toMatchingPhoto(upright, 4000, 3000)).toEqual([
+      [400, 600],
+      [3600, 600],
+      [3600, 2400],
+      [400, 2400],
+    ]);
+    expect(toMatchingPhoto(upright, 4032, 3016)).not.toBeNull();
+  });
+
+  it('gives nothing for a photo of another shape', () => {
+    expect(toMatchingPhoto(upright, 1920, 1080)).toBeNull();
+    expect(toMatchingPhoto(upright, 3000, 4000)).toBeNull();
   });
 });

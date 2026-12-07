@@ -1050,6 +1050,45 @@
       "works": "Eserlerim"
     }
   },
+  "liveCamera": {
+    "title": "Kamera",
+    "close": "Kamerayı kapat",
+    "capture": "Çek",
+    "starting": "Kamera açılıyor…",
+    "auto": "Otomatik çekim",
+    "ready": "Hazır. Çekebilirsin.",
+    "holdStill": "Sabit tut, otomatik çekiliyor…",
+    "failed": "Fotoğraf çekilemedi. Yeniden dene.",
+    "fallback": "Telefonun kamerasıyla çek",
+    "level": {
+      "ok": {
+        "wall": "Telefon duvara paralel",
+        "table": "Telefon masaya paralel"
+      },
+      "tilted": {
+        "wall": "Telefon {degrees}° eğik. Dik tut, esere paralel olsun.",
+        "table": "Telefon {degrees}° eğik. Yere paralel tut."
+      }
+    },
+    "checks": {
+      "UNDEREXPOSED": "Karanlık. Daha aydınlık bir yere geç.",
+      "GLARE": "Parlama var. Telefonu ışığa göre biraz açılı tut.",
+      "OVEREXPOSED": "Açık renkler patlıyor. Doğrudan ışıktan uzaklaş.",
+      "BLUR": "Bulanık. Telefonu sabit tut, odaklanmasını bekle."
+    },
+    "framing": {
+      "NONE": "Eserin dört kenarı da kadrajda görünsün.",
+      "CLOSER": "Biraz yaklaş, eser kadrajı doldursun.",
+      "FARTHER": "Biraz uzaklaş, eserin çevresinde duvar görünsün.",
+      "FACE_ON": "Esere tam karşıdan dur."
+    },
+    "problem": {
+      "denied": "Kamera izni verilmedi. Tarayıcının site ayarlarından kameraya izin verebilir ya da telefonun kamerasıyla çekebilirsin.",
+      "unsupported": "Bu cihazda canlı kamera açılamadı. Telefonun kamerasıyla çekebilirsin.",
+      "busy": "Kamera başka bir uygulamada açık. Onu kapatıp yeniden dene ya da telefonun kamerasıyla çek.",
+      "failed": "Kamera açılamadı. Telefonun kamerasıyla çekebilirsin."
+    }
+  },
   "uploadFallback": {
     "metaTitle": "Eser ekle",
     "eyebrow": "Eser ekle",

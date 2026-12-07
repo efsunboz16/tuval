@@ -109,6 +109,22 @@ export function toPhoto(
   return [at(0), at(1), at(2), at(3)];
 }
 
+/**
+ * Like `toPhoto`, for a photo that may not be the picture the frames showed (the browser,
+ * ROADMAP 12.2: `takePhoto` can come out at another aspect than the video): null unless
+ * the photo has the frames' shape within `tolerance`, so a corner is never moved off.
+ */
+export function toMatchingPhoto(
+  upright: Upright,
+  photoWidth: number,
+  photoHeight: number,
+  tolerance = 0.03,
+): ReturnType<typeof toPhoto> {
+  const aspect = photoWidth / photoHeight;
+  if (Math.abs(aspect - upright.aspect) / upright.aspect > tolerance) return null;
+  return toPhoto(upright, photoWidth, photoHeight);
+}
+
 /** Any four points as TL TR BR BL: by angle round the centre, TL nearest the origin. */
 function reorder(points: number[]): number[] {
   const cx = ((points[0] ?? 0) + (points[2] ?? 0) + (points[4] ?? 0) + (points[6] ?? 0)) / 4;

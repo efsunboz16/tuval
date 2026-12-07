@@ -1,4 +1,4 @@
-// Measures the camera's live corner detection (src/features/camera/quad-detect.ts) on the
+// Measures the camera's live corner detection (packages/shared/src/camera/quad-detect.ts) on the
 // digitizer's evaluation sets, at the size the camera analyses (a 640 px long edge), with
 // the digitizer's metric: mean corner distance as a percentage of the photo's diagonal.
 // It also writes each set's detections to `device-quads.json`, which the digitizer's
@@ -18,7 +18,11 @@ import { crc32 } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { detectQuad, QUAD_PARAMS, type QuadParams } from '../src/features/camera/quad-detect.ts';
+import {
+  detectQuad,
+  QUAD_PARAMS,
+  type QuadParams,
+} from '../../../packages/shared/src/camera/quad-detect.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dataRoot = path.resolve(here, '../../digitizer/eval/data');

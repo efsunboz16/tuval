@@ -147,11 +147,10 @@ Doğrulama: k6 ile **100 sanal katılımcının** uçtan uca senaryosu: katıl, 
 ## §9 Telefonun web tarayıcısından katılım
 
 Uygulamayı indirmeyen biri, etkinlik sayfasını telefonun tarayıcısında açıp katılabilir, fotoğraf çekebilir ve oy verebilir.
-- Çekim için `<input type="file" accept="image/*" capture="environment">` kullanılır: telefonun kendi kamerası açılır, yeni bağımlılık gerekmez.
+- Çekim, eser eklemedeki tarayıcı rehberli kamerasıyla yapılır (ROADMAP 12.2, `ARCHITECTURE.md §8.2a`): canlı köşe, uyarılar, otomatik çekim. Köşeler sunucuya öneri olarak gider (`suggestedCorners`). Tarayıcı kamerayı açamazsa ya da izin verilmezse `<input type="file" accept="image/*" capture="environment">` ile telefonun kendi kamerası açılır.
 - Ham fotoğraf presigned PUT ile depoya gider, köşe ve dijitalleştirme sunucuda yapılır.
-- Rehberli kamera (canlı köşe, otomatik çekim) yalnızca uygulamada vardır; tarayıcıda sunucunun köşe tespitine güvenilir.
 
-**Kural değişikliği (karar, 2026-12-01):** kullanıcı öneriyi onayladı ve `CLAUDE.md` güncellendi: web'den yükleme yalnızca etkinlik gönderileri için; portfolyoya normal eser ekleme uygulamada kalır.
+**Kural değişikliği (karar, 2026-12-01):** kullanıcı öneriyi onayladı ve `CLAUDE.md` güncellendi: web'den yükleme yalnızca etkinlik gönderileri için. **2026-12-04'te kaldırıldı** (ROADMAP Faz 12): portfolyoya eser de web'den eklenir, iki istemci eşittir.
 
 ---
 
