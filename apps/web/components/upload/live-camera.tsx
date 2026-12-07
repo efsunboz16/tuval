@@ -1,6 +1,6 @@
 'use client';
 
-import { toView, type Upright } from '@tuval/shared';
+import { toView, type DigitizeIssueCode, type Upright } from '@tuval/shared';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
@@ -59,7 +59,10 @@ export function LiveCamera({
   onOpenChange,
   onShot,
   onFallback,
+  retake = null,
 }: {
+  /** Taken again from the review (ROADMAP 12.3): what the server noticed last time. */
+  retake?: readonly DigitizeIssueCode[] | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onShot: (shot: CameraShot) => void;
@@ -77,7 +80,7 @@ export function LiveCamera({
         >
           <DialogPrimitive.Title className="sr-only">{t('title')}</DialogPrimitive.Title>
           {/* Mounted while open: opening starts the camera, closing stops it. */}
-          <CameraView onShot={onShot} onFallback={onFallback} />
+          <CameraView onShot={onShot} onFallback={onFallback} retake={retake} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -87,9 +90,11 @@ export function LiveCamera({
 function CameraView({
   onShot,
   onFallback,
+  retake,
 }: {
   onShot: (shot: CameraShot) => void;
   onFallback: () => void;
+  retake: readonly DigitizeIssueCode[] | null;
 }) {
   const t = useTranslations('liveCamera');
   const autoId = useId();
@@ -226,33 +231,36 @@ function CameraView({
         ) : null}
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        {/* Without a motion sensor (a computer) there is no indicator. */}
-        <p
-          data-slot="live-camera-level"
-          className={cn(
-            'rounded-control bg-gece/70 px-3 py-2 type-label-info',
-            !level && 'invisible',
-            level && !level.ok && 'text-kadmiyum',
-          )}
-          aria-live="polite"
-        >
-          {level
-            ? level.ok
-              ? t(`level.ok.${level.mode}`)
-              : t(`level.tilted.${level.mode}`, { degrees: level.degrees })
-            : null}
-        </p>
-        <DialogPrimitive.Close asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 rounded-full bg-gece/70"
-            aria-label={t('close')}
+      <div className="absolute inset-x-0 top-0 grid gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex items-start justify-between gap-3">
+          {/* Without a motion sensor (a computer) there is no indicator. */}
+          <p
+            data-slot="live-camera-level"
+            className={cn(
+              'rounded-control bg-gece/70 px-3 py-2 type-label-info',
+              !level && 'invisible',
+              level && !level.ok && 'text-kadmiyum',
+            )}
+            aria-live="polite"
           >
-            <XIcon aria-hidden />
-          </Button>
-        </DialogPrimitive.Close>
+            {level
+              ? level.ok
+                ? t(`level.ok.${level.mode}`)
+                : t(`level.tilted.${level.mode}`, { degrees: level.degrees })
+              : null}
+          </p>
+          <DialogPrimitive.Close asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 rounded-full bg-gece/70"
+              aria-label={t('close')}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          </DialogPrimitive.Close>
+        </div>
+        {retake && retake.length > 0 ? <RetakeBanner issues={retake} /> : null}
       </div>
 
       <div className="absolute inset-x-0 bottom-0 grid justify-items-center gap-2 p-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -315,5 +323,22 @@ function CameraView({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The server's reasons from the last photo, over the picture (the app's `RetakeBanner`). */
+function RetakeBanner({ issues }: { issues: readonly DigitizeIssueCode[] }) {
+  const t = useTranslations('webUpload');
+  return (
+    <section
+      data-slot="live-camera-retake"
+      aria-label={t('retake.title')}
+      className="grid gap-1 rounded-control bg-gece/70 px-3 py-2 type-label-info"
+    >
+      <p className="type-label">{t('retake.title')}</p>
+      {issues.map((code) => (
+        <p key={code}>{t(`digitize.issues.${code}`)}</p>
+      ))}
+    </section>
   );
 }

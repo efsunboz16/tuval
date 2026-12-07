@@ -1,7 +1,7 @@
 'use client';
 
-import { toMatchingPhoto, type DigitizeCorners } from '@tuval/shared';
-import { CameraIcon, ImageIcon } from 'lucide-react';
+import { toMatchingPhoto, type DigitizeCorners, type DigitizeIssueCode } from '@tuval/shared';
+import { CameraIcon, ImageIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 
@@ -22,11 +22,14 @@ const unchanging = () => () => undefined;
  * or, on a phone, taken with the guided camera (`LiveCamera`; without one, the phone's own
  * camera app). It is drawn upright and encoded again as JPEG before anything is sent
  * (`prepareFrame`: no EXIF, no location). The camera's corners go along as a suggestion,
- * in the prepared frame's pixels.
+ * in the prepared frame's pixels. Taken again from the review (12.3), the server's reasons
+ * show here and in the camera.
  */
 export function PhotoStep({
+  retake,
   onReady,
 }: {
+  retake: DigitizeIssueCode[] | null;
   onReady: (frame: PreparedImage, suggested: DigitizeCorners | null) => void;
 }) {
   const t = useTranslations('webUpload.photo');
@@ -84,6 +87,7 @@ export function PhotoStep({
 
   return (
     <div className="grid gap-5">
+      {retake && retake.length > 0 ? <RetakeNote issues={retake} /> : null}
       <div
         data-slot="photo-drop"
         onDragOver={(event) => {
@@ -148,6 +152,7 @@ export function PhotoStep({
       />
 
       <LiveCamera
+        retake={retake}
         open={live}
         onOpenChange={setLive}
         onShot={(shot) => {
@@ -173,5 +178,29 @@ export function PhotoStep({
         </ul>
       </section>
     </div>
+  );
+}
+
+/** What the server noticed on the last photo (ROADMAP 12.3; the app's `RetakeNote`). */
+export function RetakeNote({ issues }: { issues: readonly DigitizeIssueCode[] }) {
+  const t = useTranslations('webUpload');
+  return (
+    <section
+      data-slot="retake-note"
+      aria-labelledby="retake-title"
+      className="flex gap-3 border border-cetvel px-4 py-3"
+    >
+      <RotateCcwIcon aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <div className="grid gap-1">
+        <h3 id="retake-title" className="type-label">
+          {t('retake.title')}
+        </h3>
+        <ul className="grid gap-1 text-muted-foreground type-label-info">
+          {issues.map((code) => (
+            <li key={code}>{t(`digitize.issues.${code}`)}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

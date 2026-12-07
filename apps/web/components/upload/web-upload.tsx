@@ -3,6 +3,7 @@
 import {
   EMPTY_DRAFT,
   type DigitizeCorners,
+  type DigitizeIssueCode,
   type DraftValues,
   type OwnArtwork,
 } from '@tuval/shared';
@@ -20,12 +21,14 @@ import { releaseFrame, type PreparedImage } from '@/lib/event-photo';
  * "Eser ekle" in the browser (ROADMAP 12.1), the app's flow (8.4, 9.4) for those without
  * it: a photo (chosen, dropped, or taken with the phone's camera) → the wall label → the
  * server digitizes it → the artist turns and accepts the result → the work is processed
- * into the portfolio. The label comes before digitizing, as in the app: the size and
- * surface help the server get the shape right.
+ * into the portfolio (12.3: the review compares before and after, moves the corners, and
+ * offers a retake with the server's reasons, keeping the label). The label comes before
+ * digitizing, as in the app: the size and surface help the server get the shape right.
  */
 
 type Step =
-  | { kind: 'photo' }
+  /** `retake`: what the server noticed on the last photo, when it is being taken again. */
+  | { kind: 'photo'; retake?: DigitizeIssueCode[] }
   | { kind: 'label'; frame: PreparedImage; suggested: Suggested }
   | { kind: 'digitize'; frame: PreparedImage; suggested: Suggested; label: LabelDraft }
   | { kind: 'done'; artwork: OwnArtwork };
@@ -84,6 +87,7 @@ export function WebUpload({ username }: { username: string }) {
 
       {step.kind === 'photo' ? (
         <PhotoStep
+          retake={step.retake ?? null}
           onReady={(ready, suggested) => setStep({ kind: 'label', frame: ready, suggested })}
         />
       ) : step.kind === 'label' ? (
@@ -103,6 +107,7 @@ export function WebUpload({ username }: { username: string }) {
           label={step.label}
           onBack={() => setStep({ kind: 'label', frame: step.frame, suggested: step.suggested })}
           onRestart={restart}
+          onRetake={(issues) => setStep({ kind: 'photo', retake: issues })}
           onAdded={(artwork) => setStep({ kind: 'done', artwork })}
         />
       ) : (

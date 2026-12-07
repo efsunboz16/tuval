@@ -304,7 +304,26 @@ Avatar paspartulu kare çerçevede (kırpma avatarda serbest). El yazısı, ata�
 └─────────────────────────────────────┘
 ```
 
-**Tarayıcıdan eser ekle `/panel/eser-ekle`** (ROADMAP 12.1): panel düzeninde, üstte sıralı adımlar (1. Fotoğraf · 2. Bilgiler · 3. Sonuç), her adımın başlığı odağı alır. Fotoğraf: kesikli çizgili bırakma alanı, telefonda önce **Fotoğraf çek**, sonra **Fotoğraf seç**; altında üç çekim ipucu. Bilgiler: geniş ekranda solda fotoğraf (kırpılmaz), sağda uygulamanın künye alanları. Sonuç: sunucunun düzelttiği eser `muted` zeminde sığdığı en büyük boyda (döndürülünce kutu yeniden boyutlanır, eser kırpılmaz), altında sunucunun kalite notları, **Sola / Sağa döndür**, birincil **Bu hâliyle ekle**. Sunucu düzeltemezse hata satırı + **Fotoğrafı olduğu gibi ekle**.
+**Tarayıcıdan eser ekle `/panel/eser-ekle`** (ROADMAP 12.1): panel düzeninde, üstte sıralı adımlar (1. Fotoğraf · 2. Bilgiler · 3. Sonuç), her adımın başlığı odağı alır. Fotoğraf: kesikli çizgili bırakma alanı, telefonda önce **Fotoğraf çek**, sonra **Fotoğraf seç**; altında üç çekim ipucu. Bilgiler: geniş ekranda solda fotoğraf (kırpılmaz), sağda uygulamanın künye alanları. Sonuç (12.3, uygulamanın inceleme ekranıyla aynı): `muted` zeminde sığdığı en büyük boyda **önce/sonra** karşılaştırması (döndürülünce kutu yeniden boyutlanır, eser kırpılmaz). Çizginin solunda yalnızca köşesi ve perspektifi düzeltilmiş fotoğraf, sağında sunucunun sonucu; çizgi 2 px `kadmiyum`, ortasında 36 px `kadmiyum` tutamaç, köşelerde `gece` zeminli "Önce" / "Sonra" etiketleri. Altında sunucunun kalite notları, **Kenar boşluğunu dahil et** (sunucu önerdiyse) ve **Otomatik iyileştirme** anahtarları açıklamalarıyla, **Sola / Sağa döndür**, **Köşeleri ayarla**; ayraçtan sonra birincil **Bu hâliyle ekle**, sunucu "yeniden çek" dediyse yanında **Yeniden çek**. Sunucu düzeltemezse hata satırı + **Fotoğrafı olduğu gibi ekle**.
+```
+┌─ Sonucu incele ───────────────────────┐
+│ ┌ muted ────────────────────────────┐ │
+│ │ [Önce]        ┃          [Sonra]  │ │
+│ │   düzeltilmiş ┃ sunucunun         │ │
+│ │   fotoğraf   (‹›) sonucu          │ │  ← kadmiyum çizgi, sürükle / ok tuşları
+│ │               ┃                   │ │
+│ └───────────────────────────────────┘ │
+│ Yeniden çekmeyi düşün.                │
+│ • Parlama var. …                      │
+│ (○ ) Kenar boşluğunu dahil et         │
+│ ( ●) Otomatik iyileştirme             │
+│ [↺ Sola] [↻ Sağa] [Köşeleri ayarla]   │
+│ ───────────────────────────────────── │
+│ [Bu hâliyle ekle] [Yeniden çek]       │
+│        Bilgilere dön · Başka fotoğraf │
+└───────────────────────────────────────┘
+```
+**Köşe ayarı** sonuç kutusunun yerinde açılır: üstte tek satır ipucu, `muted` zeminde fotoğrafın tamamı (kırpılmaz, tutamaçlar taşabilsin diye 24 px pay), köşelerin dışı `gece` %45 ile kısılır, köşeler 2 px `kadmiyum` çizgi (çapraz ya da bir çizgideyse `alizarin` ve uyarı). Tutamaçlar 44 px dokunma hedefi, 22 px `kadmiyum` nokta `payne` kenarlı; fare ve parmakla sürüklenir, odaktayken ok tuşlarıyla 2 px, Shift ile 20 px taşınır. Açılınca odak sol üst köşeye gider. Altta birincil **Köşelerle yeniden düzelt**, **Sıfırla** (sunucunun köşeleri), **Vazgeç** (odak "Köşeleri ayarla"ya döner). **Yeniden çek** fotoğraf adımına döner, künye korunur; fotoğraf adımında ve canlı kamerada "Son fotoğrafta:" ile sunucunun sebepleri görünür.
 
 **Tarayıcı kamerası** (ROADMAP 12.2; eser ekleme ve canlı etkinlik gönderisi): tam ekran, koyu (`gece`), uygulamanın kamera ekranıyla aynı dil. Video kırpılmadan (`contain`); eserin köşeleri `kadmiyum` çizgi ve noktalarla, otomatik çekim yaklaştıkça çizgi kalınlaşır. Üstte solda düzlük göstergesi (sensör yoksa yok), sağda kapat. Altta uyarı çipleri (`gece` %70), durum satırı ("Sabit tut, otomatik çekiliyor…"), ortada 76 px deklanşör, sağında **Otomatik çekim** anahtarı. Kamera açılamazsa sebep + **Telefonun kamerasıyla çek**.
 ```

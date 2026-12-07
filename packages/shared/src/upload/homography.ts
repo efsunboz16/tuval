@@ -169,3 +169,53 @@ export function mapQuad(
       : { x: (p.x - fit.x) / fit.scale, y: (p.y - fit.y) / fit.scale };
   return [map(quad[0]), map(quad[1]), map(quad[2]), map(quad[3])];
 }
+
+/**
+ * A homography as a CSS `matrix3d()` (ROADMAP 12.3: the web's "before" picture), for an
+ * element whose `transform-origin` is its top left. CSS lists the 4×4 matrix column by
+ * column; the third row and column leave z alone.
+ */
+export function cssMatrix3d(m: Matrix3): string {
+  const [a, b, c, d, e, f, g, h, i] = m;
+  return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, i].join(',')})`;
+}
+
+/** One corner of `quad` moved to `to`, kept inside a w×h image. */
+export function moveCorner(
+  quad: Quad,
+  index: number,
+  to: Point,
+  image: { width: number; height: number },
+): Quad {
+  const point = {
+    x: Math.min(image.width, Math.max(0, to.x)),
+    y: Math.min(image.height, Math.max(0, to.y)),
+  };
+  const next = [quad[0], quad[1], quad[2], quad[3]] as [Point, Point, Point, Point];
+  next[index] = point;
+  return next;
+}
+
+/**
+ * The step an arrow key moves a corner by (ROADMAP 12.3), in the image's pixels: about two
+ * screen pixels, ten times that with Shift. Null for any other key.
+ */
+export function arrowStep(
+  key: string,
+  shift: boolean,
+  screenScale: number,
+): { dx: number; dy: number } | null {
+  const size = (shift ? 20 : 2) / screenScale;
+  switch (key) {
+    case 'ArrowLeft':
+      return { dx: -size, dy: 0 };
+    case 'ArrowRight':
+      return { dx: size, dy: 0 };
+    case 'ArrowUp':
+      return { dx: 0, dy: -size };
+    case 'ArrowDown':
+      return { dx: 0, dy: size };
+    default:
+      return null;
+  }
+}

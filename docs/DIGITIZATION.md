@@ -208,6 +208,8 @@ Uygulama notu (9.4):
 - **Yedek akış.** Yedeğe şu durumlarda geçilir: digitizer yapılandırılmamış (503, uygulama hiç sormadan cihaza geçer), ağ yok, iş başarısız ya da 90 sn'yi geçti. Bu durumda telefon v0 düzenle ekranını sunucunun bulduğu köşelerle (bulduysa) açar ve sunucu taslağını siler; kalırsa gece temizliği siler.
 - **Yeniden deneme.** `digitize.run` iki deneme alır (5 sn arayla, 2 dk zaman aşımı). Doğrulama ve bozuk kare hataları yeniden denenmez.
 
+Uygulama notu (12.3, web): web'in inceleme adımı uygulamanınkiyle aynı kuralları izler (önce/sonra, köşe ayarı, "otomatik iyileştirme", kenar boşluğu, yeniden çek; her değişiklik yeni bir çalıştırma, yalnızca sonuncusu kabul edilir). Fark: "önce" görüntüsü üretilmez; tarayıcı fotoğrafı çalıştırmanın köşelerinden hesaplanan homografiyle CSS `matrix3d` olarak çizer (`cssMatrix3d`, `packages/shared/src/upload/homography.ts`). Web'de çevrimdışı/cihazda düzeltme yedeği yok: sunucu düzeltemezse fotoğraf olduğu gibi eklenir.
+
 Digitizer servis sözleşmesi:
 ```
 POST /v1/digitize                      (Header: X-Signature = HMAC-SHA256(body, DIGITIZER_SECRET))

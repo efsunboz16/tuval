@@ -1009,6 +1009,7 @@
       "resultAlt": "“{title}”, sunucunun düzelttiği hâliyle",
       "good": "İyi görünüyor.",
       "retake": "Yeniden çekmeyi düşün.",
+      "retakePhoto": "Yeniden çek",
       "issues": {
         "GLARE": "Parlama var. Işığa göre telefonu biraz açılı tutup yeniden çek.",
         "BLUR": "Görüntü biraz bulanık. Telefonu sabit tut, odaklanmasını bekle.",
@@ -1020,6 +1021,29 @@
       "card": {
         "used": "Renkler kalibrasyon kartıyla düzeltildi.",
         "unusable": "Kalibrasyon kartı görüldü ama renk için kullanılamadı. Kartı siyah-beyaz yazdır ve parlama almayacak bir yere koy."
+      },
+      "compare": "Önce ve sonra",
+      "compareValue": "Çizgi %{percent} konumunda",
+      "before": "Önce",
+      "after": "Sonra",
+      "enhance": "Otomatik iyileştirme",
+      "enhanceHint": "Kapalıyken yalnızca köşeler ve perspektif düzeltilir; ışık ve renk olduğu gibi kalır.",
+      "margin": "Kenar boşluğunu dahil et",
+      "marginHint": "Açıkken eserin çevresindeki boş kâğıt, paspartu ya da zemin de sonuca girer.",
+      "adjustCorners": "Köşeleri ayarla",
+      "corners": {
+        "hint": "Köşeleri eserin köşelerine sürükle. Klavyeyle: bir köşeye gel, ok tuşlarıyla taşı; Shift ile daha büyük adım.",
+        "photoAlt": "Gönderdiğin fotoğraf, köşe tutamaçlarıyla",
+        "names": {
+          "tl": "Sol üst köşe",
+          "tr": "Sağ üst köşe",
+          "br": "Sağ alt köşe",
+          "bl": "Sol alt köşe"
+        },
+        "invalid": "Köşeler çapraz ya da bir çizgide. Dört köşeyi eserin köşelerine yerleştir.",
+        "apply": "Köşelerle yeniden düzelt",
+        "reset": "Sıfırla",
+        "cancel": "Vazgeç"
       },
       "rotateLeft": "Sola döndür",
       "rotateRight": "Sağa döndür",
@@ -1048,6 +1072,9 @@
       "open": "Eserin sayfası",
       "portfolio": "Portfolyona git",
       "works": "Eserlerim"
+    },
+    "retake": {
+      "title": "Son fotoğrafta:"
     }
   },
   "liveCamera": {

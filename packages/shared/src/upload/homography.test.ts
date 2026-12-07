@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyHomography,
+  arrowStep,
+  cssMatrix3d,
   defaultQuad,
   fitInto,
   homography,
   isConvex,
   mapQuad,
+  moveCorner,
   outputSize,
   rotateQuad,
   warpOf,
@@ -106,5 +109,61 @@ describe('fitInto and mapQuad', () => {
     mapQuad(onScreen, fit, false).forEach((corner, i) =>
       close(corner, defaultQuad(3000, 4000)[i]!),
     );
+  });
+});
+
+describe('cssMatrix3d', () => {
+  it('lists the homography column by column with z left alone', () => {
+    const m = homography(skewed, defaultQuad(400, 600))!;
+    const values = cssMatrix3d(m)
+      .replace(/^matrix3d\(|\)$/g, '')
+      .split(',')
+      .map(Number);
+    expect(values).toHaveLength(16);
+    // CSS applies the column-major 4×4 to (x, y, 0, 1): the same point as the homography.
+    for (const p of skewed) {
+      const x = values[0]! * p.x + values[4]! * p.y + values[12]!;
+      const y = values[1]! * p.x + values[5]! * p.y + values[13]!;
+      const w = values[3]! * p.x + values[7]! * p.y + values[15]!;
+      close({ x: x / w, y: y / w }, applyHomography(m, p));
+    }
+    expect([
+      values[2],
+      values[6],
+      values[8],
+      values[9],
+      values[10],
+      values[11],
+      values[14],
+    ]).toEqual([0, 0, 0, 0, 1, 0, 0]);
+  });
+});
+
+describe('moveCorner', () => {
+  const image = { width: 1000, height: 1400 };
+
+  it('moves only the one corner', () => {
+    const moved = moveCorner(skewed, 2, { x: 800, y: 1250 }, image);
+    expect(moved[2]).toEqual({ x: 800, y: 1250 });
+    expect([moved[0], moved[1], moved[3]]).toEqual([skewed[0], skewed[1], skewed[3]]);
+    expect(skewed[2]).toEqual({ x: 860, y: 1300 });
+  });
+
+  it('keeps the corner inside the image', () => {
+    expect(moveCorner(skewed, 0, { x: -40, y: -5 }, image)[0]).toEqual({ x: 0, y: 0 });
+    expect(moveCorner(skewed, 2, { x: 1200, y: 1500 }, image)[2]).toEqual({ x: 1000, y: 1400 });
+  });
+});
+
+describe('arrowStep', () => {
+  it('moves about two screen pixels, twenty with Shift', () => {
+    expect(arrowStep('ArrowRight', false, 0.5)).toEqual({ dx: 4, dy: 0 });
+    expect(arrowStep('ArrowUp', true, 0.5)).toEqual({ dx: 0, dy: -40 });
+    expect(arrowStep('ArrowLeft', false, 2)).toEqual({ dx: -1, dy: 0 });
+    expect(arrowStep('ArrowDown', false, 1)).toEqual({ dx: 0, dy: 2 });
+  });
+
+  it('ignores other keys', () => {
+    expect(arrowStep('Enter', false, 1)).toBeNull();
   });
 });
