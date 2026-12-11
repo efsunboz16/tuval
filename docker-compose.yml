@@ -22,7 +22,7 @@ services:
 
   # S3-compatible object storage (stands in for Cloudflare R2 locally).
   storage:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     environment:
       RUSTFS_ACCESS_KEY: tuval
       RUSTFS_SECRET_KEY: tuval12345
@@ -41,7 +41,7 @@ services:
   # Creates the buckets, the public-read policy and CORS, then exits.
   # Uses the `rc` CLI bundled in the RustFS image.
   storage-init:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     depends_on:
       storage:
         condition: service_healthy
