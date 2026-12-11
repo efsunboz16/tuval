@@ -24,8 +24,8 @@
   "prettier": "@tuval/config/prettier",
   "devDependencies": {
     "@tuval/config": "workspace:*",
-    "prettier": "^3.10.1",
-    "turbo": "^2.11.11",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
     "typescript": "^6.0.3"
   }
 }
