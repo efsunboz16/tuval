@@ -72,3 +72,7 @@ desktop.ini
 
 # Load test runs (ROADMAP 11.7): session cookies and photos made by load:event prepare
 load/.run/
+
+# Design references: screenshots of third-party sites, kept locally only (copyright)
+docs/design/refs/*
+!docs/design/refs/README.md
