@@ -4,7 +4,7 @@ name: tuval
 
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: tuval
       POSTGRES_PASSWORD: tuval
